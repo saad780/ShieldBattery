@@ -92,6 +92,13 @@ impl BwScr {
                     let game = self.game();
                     if !game.is_null() && !data.is_null() {
                         let command = std::slice::from_raw_parts(data, len);
+                        if let Some(packets) = super::rally::expand(command) {
+                            for packet in packets {
+                                self.note_command_sent(&packet);
+                                orig(packet.as_ptr(), packet.len());
+                            }
+                            return;
+                        }
                         self.note_command_sent(command);
                         #[cfg(debug_assertions)]
                         {

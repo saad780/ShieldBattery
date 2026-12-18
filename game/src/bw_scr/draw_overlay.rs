@@ -60,6 +60,7 @@ mod wireframe;
 pub use self::wireframe::WireframeRemap;
 
 pub struct OverlayState {
+    rally: super::rally::Controls,
     ctx: egui::Context,
     start_time: Instant,
     /// Enables / disables UI interaction during OverlayState::step.
@@ -574,6 +575,7 @@ impl OverlayState {
         overlay_ui::install_fonts_and_style(&ctx, &load_dynamic_fonts());
 
         OverlayState {
+            rally: Default::default(),
             ctx,
             start_time: Instant::now(),
             ui_active: false,
@@ -785,6 +787,12 @@ impl OverlayState {
             .and_then(|chat_dlg| chat_dlg.children().find(|x| x.id() == 7))
             .map(|entry_textbox_ctrl| !entry_textbox_ctrl.is_hidden())
             .unwrap_or(false);
+        self.rally.step(
+            bw,
+            setup_info.and_then(|s| s.enhancements).unwrap_or_default(),
+            screen_rect.width(),
+            self.ui_active && !chat_textbox_open && self.shell.top_modal().is_none(),
+        );
         let host_frame = HostFrame {
             mode: if bw.is_replay {
                 Mode::Replay
@@ -984,6 +992,15 @@ impl OverlayState {
                 // steal a click from a modal of ours.
                 self.shell.update_held_keys(letter_key_is_down);
                 frame_output = self.shell.frame(&ctx, &host_frame, &mut views);
+                if let Some(area) =
+                    self.rally
+                        .draw(&ctx, bw, self.shell.top_modal() == Some(ModalId::GameMenu))
+                {
+                    self.ui_rects.push(UiRect {
+                        area,
+                        capture_mouse_scroll: true,
+                    });
+                }
                 for hit in &frame_output.hit_rects {
                     self.ui_rects.push(UiRect {
                         area: hit.rect,
@@ -1773,6 +1790,10 @@ impl OverlayState {
                             self.bw_mouse_down[button_idx]
                         };
                         self.bw_mouse_down[button_idx] = pressed && deliver;
+                        if deliver && button == PointerButton::Primary {
+                            self.rally
+                                .pointer(pos, pressed, current_egui_modifiers().shift);
+                        }
                         if pressed && deliver && button == PointerButton::Primary {
                             self.shell.game_took_primary_press(pos);
                         }
@@ -1911,6 +1932,10 @@ impl OverlayState {
                         }
                     }
                     if self.capture.blocks_game_key(key) {
+                        return Some(0);
+                    }
+                    if fresh_press && self.rally.key(vkey, modifiers) {
+                        self.shell_held_keys.push(scan_code);
                         return Some(0);
                     }
                     if pressed && let Some(down) = self.bw_keys_down.get_mut(wparam & 0xff) {

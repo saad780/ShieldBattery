@@ -91,6 +91,7 @@ mod monitors;
 mod network;
 mod patching;
 mod pe_image;
+mod rally;
 mod rendering;
 mod replay_playback;
 mod replay_save;
