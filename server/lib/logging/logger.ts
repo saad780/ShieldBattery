@@ -33,7 +33,14 @@ export function getLoggerOptions() {
     wrapSerializers: false,
     // The request/response serializers include every header, and these ones carry credentials that
     // would let anyone reading the logs act as the user
-    redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+    redact: [
+      'req.headers.authorization',
+      'req.headers.cookie',
+      'res.headers["set-cookie"]',
+      ...(process.env.RALLYROOM_PRIVATE === 'true'
+        ? ['req.url', 'req.headers.referer', 'res.headers.location']
+        : []),
+    ],
   }
 }
 

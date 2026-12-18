@@ -90,3 +90,13 @@ deployment/rallyroom/invite.sh "$RR_INSTANCE"
 Each command issues a single-use code valid for 24 hours. Give it to one person privately. The first account gets permission-management access. The supplied deployment has no outgoing email delivery and disables optional cloud-backed profile image processing. Configure mail separately before relying on password resets.
 
 Keep this an invite-only service. Do not commit deployment details, certificates, logs, invite codes or player recordings. To stop the server while preserving data use `rallyroom_compose stop`.
+
+### Account storage and private access
+
+The PostgreSQL volume holds user records, email and signup IP addresses, password hashes and permissions. Redis holds live sessions. Keep database dumps and all files from the instance directory private. Restrict access to Docker and the host account. Deleting the database volume removes accounts.
+
+The first account can edit permissions. To issue invitations in the app, open your profile, select **Admin** and **Permissions**, enable **Manage signup codes** and save. Use **Admin** → **Signup codes** and set a short lifetime and a single use for each friend. Keep the operator invitation separate from the public certificate.
+
+Run the gateway and web server from the same version. The gateway checks GraphQL requests against the web session, applies request limits and leaves only the gateway and game relay reachable from outside Docker. Anonymous clients can still fetch the launcher configuration and translations, sign in, and submit invitations. File links are temporary credentials. Avoid sharing or logging them. The native game authenticates its reports with a per-game code. Keep the gateway in front of both application services and never publish their internal ports.
+
+The private certificate authenticates the server. Anyone with the public certificate can try to connect. Membership depends on the invitation and account credentials. The unsigned client build provides no proof that a player is running an unmodified copy.

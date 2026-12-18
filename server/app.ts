@@ -36,6 +36,7 @@ import { Redis, RedisSubscriber } from './lib/redis/redis'
 import checkOrigin from './lib/security/check-origin'
 import { cors } from './lib/security/cors'
 import secureHeaders from './lib/security/headers'
+import { privateAccess } from './lib/security/private-access'
 import { jwtSessions, StateWithJwt } from './lib/session/jwt-session-middleware'
 import { AccountDeletionJob } from './lib/users/account-deletion-job'
 import { IdentifierReconciliationService } from './lib/users/identifier-reconciliation-service'
@@ -202,6 +203,7 @@ app
   .use(jwtMiddleware)
   .use(jwtSessionMiddleware)
   .use(secureHeaders())
+  .use(privateAccess)
   .use(userIpsMiddleware())
 
 const serverCallback = app.callback()

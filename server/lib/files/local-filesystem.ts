@@ -67,15 +67,17 @@ export default class LocalFsStore implements FileStore {
   }
 
   url(filename: string) {
+    // Image elements load these resources directly, without the Electron API token.
+    if (process.env.RALLYROOM_PRIVATE === 'true' && /\.(?:png|jpe?g|webp|gif)$/i.test(filename)) {
+      return privateUrl(filename, 3600)
+    }
     return `${process.env.SB_CANONICAL_HOST}/files/${path.posix.normalize(filename)}`
   }
 
   async signedUrl(filename: string, options: GetSignedUrlOptions = {}): Promise<string> {
     const params = new URLSearchParams()
-    if (process.env.RALLYROOM_PRIVATE === 'true' && filename.startsWith('replays/')) {
-      const expires = Math.floor(Date.now() / 1000) + (options.expires ?? 3600)
-      const signature = signReplay('/' + filename, String(expires))
-      return this.url(filename) + '?' + new URLSearchParams({ expires: String(expires), signature })
+    if (process.env.RALLYROOM_PRIVATE === 'true') {
+      return privateUrl(filename, options.expires ?? 3600)
     }
     // NOTE(tec27): This just simulates the cache-busting properties of having a signed URL in
     // a dev environment, it provides no actual signature protection :)
@@ -121,10 +123,18 @@ function encodeContentDisposition(value: string): string {
   return value.replace(filenameMatch[0], `filename="${asciiFilename}"; filename*=UTF-8''${encoded}`)
 }
 
-function signReplay(file: string, expires: string) {
+function signFile(file: string, expires: string) {
   return createHmac('sha256', process.env.SB_JWT_SECRET!)
-    .update(JSON.stringify(['replay', file, expires]))
+    .update(JSON.stringify(['private-file-v1', file, expires]))
     .digest('hex')
+}
+
+function privateUrl(filename: string, lifetime: number) {
+  const file = path.posix.resolve('/', filename)
+  const expires = String(Math.floor(Date.now() / 1000) + lifetime)
+  const params = new URLSearchParams({ expires, signature: signFile(file, expires) })
+  const encoded = file.split('/').map(encodeURIComponent).join('/')
+  return process.env.SB_CANONICAL_HOST + '/files' + encoded + '?' + params
 }
 
 function createFileMiddleware(root: string) {
@@ -132,24 +142,31 @@ function createFileMiddleware(root: string) {
 
   return async (ctx: Koa.Context, next: Koa.Next) => {
     if (process.env.RALLYROOM_PRIVATE === 'true') {
-      const file = path.posix.resolve('/', decodeURIComponent(ctx.path))
-      if (file.startsWith('/replays/')) {
-        const { expires, signature } = ctx.query
-        if (
-          typeof expires !== 'string' ||
-          !/^\d+$/.test(expires) ||
-          Number(expires) * 1000 <= Date.now() ||
-          typeof signature !== 'string' ||
-          !/^[0-9a-f]{64}$/.test(signature) ||
-          !timingSafeEqual(Buffer.from(signature), Buffer.from(signReplay(file, expires)))
-        ) {
-          ctx.throw(403)
-        }
-        const result = await staticMiddleware(ctx, next)
-        ctx.set('Cache-Control', 'private, no-store')
-        ctx.set('Content-Type', 'application/octet-stream')
-        return result
+      let file: string
+      try {
+        file = decodeURIComponent(ctx.path)
+      } catch {
+        ctx.throw(400)
       }
+      const { expires, signature } = ctx.query
+      if (
+        path.posix.resolve('/', file) !== file ||
+        typeof expires !== 'string' ||
+        !/^\d{1,12}$/.test(expires) ||
+        Number(expires) * 1000 <= Date.now() ||
+        typeof signature !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(signature) ||
+        !timingSafeEqual(Buffer.from(signature), Buffer.from(signFile(file, expires)))
+      ) {
+        ctx.throw(403)
+      }
+      const result = await staticMiddleware(ctx, next)
+      ctx.set('Cache-Control', 'private, no-store')
+      ctx.set('X-Content-Type-Options', 'nosniff')
+      if (!/\.(?:png|jpe?g|webp|gif)$/i.test(file)) {
+        ctx.set('Content-Type', 'application/octet-stream')
+      }
+      return result
     }
     const responseContentType =
       typeof ctx.query['response-content-type'] === 'string'

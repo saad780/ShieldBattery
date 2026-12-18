@@ -175,7 +175,7 @@ import { addPasswordResetCode, usePasswordResetCode } from './password-reset-mod
 import { genRandomCode } from './random-code'
 import { RestrictionService } from './restriction-service'
 import { SignupCodeCleanupJob } from './signup-code-cleanup'
-import { InvalidSignupCodeError } from './signup-code-models'
+import { canUseInvitation, InvalidSignupCodeError } from './signup-code-models'
 import { SignupProofService } from './signup-proof-service'
 import {
   convertUserApiErrors,
@@ -421,6 +421,11 @@ export class UserApi {
     if (!clientIds) throw new httpErrors.BadRequest('Client identifiers are required')
 
     const prepareCreationFn = async () => {
+      let useSignupCode = process.env.RALLYROOM_PRIVATE === 'true'
+      if (useSignupCode && (!signupCode || !(await canUseInvitation(signupCode)))) {
+        throw new UserApiError(UserErrorCode.InvalidCode, 'A valid invitation is required')
+      }
+
       const { allowed } = await got
         .post(serverRsUrl(urlPath`/users/names/check-allowed/${username}`), {
           timeout: { request: 5000 },
@@ -448,10 +453,6 @@ export class UserApi {
         throw new UserApiError(UserErrorCode.EmailBanned, EMAIL_BANNED_MESSAGE)
       }
 
-      let useSignupCode = process.env.RALLYROOM_PRIVATE === 'true'
-      if (useSignupCode && !signupCode) {
-        throw new UserApiError(UserErrorCode.InvalidCode, 'An invitation is required')
-      }
       // NOTE(tec27): We don't check this in dev because it is very likely we have created a ton of
       // accounts with the same session ID. It is separate from the throttling disable, however,
       // because we do want to be able to integration test it
@@ -613,6 +614,12 @@ export class UserApi {
         type: Joi.string().valid('login', 'display'),
       }),
     })
+
+    // The signup form needs a response before it sends an invitation. Defer the actual
+    // availability decision to the invited signup so guests cannot enumerate members.
+    if (process.env.RALLYROOM_PRIVATE === 'true' && !ctx.session?.user) {
+      return { available: true }
+    }
 
     const available = await isUsernameAvailable(username, type)
     if (!available) {

@@ -481,3 +481,12 @@ test('a refused signup keeps the session the client was holding', async () => {
   expect(ctx.deleteSession).not.toHaveBeenCalled()
   expect(ctx.beginSession).not.toHaveBeenCalled()
 })
+
+test('private signup requires an invitation before checking any account details', async () => {
+  vi.stubEnv('RALLYROOM_PRIVATE', 'true')
+  prepareUnsignedBootstrap(true)
+  await expect(api.createUser(ctx)).rejects.toMatchObject({ code: UserErrorCode.InvalidCode })
+  expect(got.post).not.toHaveBeenCalled()
+  expect(createUser).not.toHaveBeenCalled()
+  expect(ctx.beginSession).not.toHaveBeenCalled()
+})

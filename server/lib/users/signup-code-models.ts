@@ -1,4 +1,4 @@
-import { DbClient } from '../db'
+import { DbClient, withDbClient } from '../db'
 import { sql } from '../db/sql'
 import { Dbify } from '../db/types'
 
@@ -29,6 +29,20 @@ function toSignupCodeInfo(dbRow: DbSignupCodeInfo): SignupCodeInfo {
     uses: dbRow.uses,
     exhausted: dbRow.exhausted,
   }
+}
+
+/** Reject uninvited requests before looking up account details or hashing passwords.
+ * Account creation still locks and checks the invitation in its own transaction. */
+export async function canUseInvitation(code: string): Promise<boolean> {
+  return withDbClient(async client => {
+    const result = await client.query(sql`
+      SELECT 1 FROM user_signup_codes
+      WHERE code = ${code} AND NOT exhausted AND expires_at > now()
+        AND (max_uses IS NULL OR uses < max_uses)
+      LIMIT 1
+    `)
+    return result.rows.length > 0
+  })
 }
 
 /**
