@@ -13,6 +13,11 @@ const LISTED_VISIBILITY: LobbyVisibility = 'listed'
  *   access, where participants include team members and observers
  */
 export function canUserAccessReplay(game: GameRecord, userId: SbUserId | undefined): boolean {
+  // On an invite-only server, a public lobby is visible to the community on that server.
+  if (process.env.RALLYROOM_PRIVATE === 'true' && userId === undefined) {
+    return false
+  }
+
   if (game.config.gameSource === GameSource.Matchmaking) {
     return true
   }

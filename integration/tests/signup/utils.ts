@@ -22,9 +22,7 @@ export async function signupWith(
 ) {
   await emulateElectronClient(page)
 
-  // If signup code is provided, show the signup code input field
   if (signupCode) {
-    await page.click('[data-testid=have-signup-code-link]')
     await page.fill('input[name="signupCode"]', signupCode)
   }
 

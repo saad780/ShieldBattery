@@ -2,6 +2,13 @@ name: RallyRoom Windows
 on:
   push:
     branches: [rallyroom]
+    paths-ignore:
+      - 'server/lib/**'
+      - 'integration/**'
+      - 'deployment/**'
+      - 'docs/**'
+      - 'README.md'
+      - '.github/workflows/rallyroom.yml'
   workflow_dispatch:
 permissions:
   contents: read

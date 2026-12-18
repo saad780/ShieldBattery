@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { GameConfig, GameSource } from '../../../common/games/configuration'
 import { GameType } from '../../../common/games/game-type'
 import { GameRecord } from '../../../common/games/games'
@@ -135,4 +135,16 @@ describe('canUserAccessReplay', () => {
     // granted access via the computer's slot.
     expect(canUserAccessReplay(game, makeSbUserId(0))).toBe(false)
   })
+})
+
+test('a private server only gives recording links to logged-in members', () => {
+  vi.stubEnv('RALLYROOM_PRIVATE', 'true')
+  try {
+    const listed = makeGameRecord(lobbyConfig({ visibility: 'listed' }))
+    expect(canUserAccessReplay(listed, undefined)).toBe(false)
+    expect(canUserAccessReplay(listed, USER)).toBe(true)
+    expect(canUserAccessReplay(makeGameRecord(matchmakingConfig()), undefined)).toBe(false)
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
