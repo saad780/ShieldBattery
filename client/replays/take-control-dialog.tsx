@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { getGameDurationString } from '../../common/games/games'
 import { ReplayLibraryPlayer } from '../../common/replays-library'
+import { useSelfUser } from '../auth/auth-utils'
 import { CommonDialogProps } from '../dialogs/common-dialog-props'
 import { TextButton } from '../material/button'
 import { Dialog } from '../material/dialog'
@@ -52,7 +53,8 @@ export function TakeControlDialog({
 }: TakeControlDialogProps) {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
-  const humans = players.filter(player => !player.isComputer && player.sbUserId !== undefined)
+  const self = useSelfUser()
+  const humans = players.filter(player => !player.isComputer && self && player.sbUserId === self.id)
   const [playerSlot, setPlayerSlot] = useState(humans[0]?.slot ?? 0)
   // Taking control at the very end would leave nothing to play, so the last second is excluded.
   const maxSeconds = Math.max(1, Math.floor(durationFrames / FRAMES_PER_SECOND) - 1)
@@ -94,10 +96,8 @@ export function TakeControlDialog({
       <Content>
         <Explanation>
           {t(
-            'replays.takeControl.explanation',
-            'Starts a game in the state the replay shows at the chosen time, with you playing ' +
-              'the player you choose. Players no one takes over stand idle, and computers keep ' +
-              'playing. The game doesn’t count for results or rankings.',
+            'replays.takeControl.recoveryExplanation',
+            'Choose a time to resume in your original slot. Against computers, the game starts locally. For multiplayer, you will get a command for the original lobby host. Everyone must return to their original seat.',
           )}
         </Explanation>
         <RadioGroup

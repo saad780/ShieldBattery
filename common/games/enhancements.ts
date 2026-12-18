@@ -37,5 +37,6 @@ export function toggle(value: number, key: Enhancement) {
   return next & permissions.buildings ? next : next & ~permissions.production
 }
 export function presetName(value = CLASSIC) {
-  return value === CLASSIC ? 'Classic' : value === CASUAL ? 'Casual' : 'Custom'
+  if (value === CLASSIC) return 'Classic'
+  return value === CASUAL ? 'Casual' : 'Custom'
 }

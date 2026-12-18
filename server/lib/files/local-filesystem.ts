@@ -3,6 +3,7 @@ import { mkdir, open, readFile, unlink } from 'fs/promises'
 import Koa from 'koa'
 import koaMount from 'koa-mount'
 import koaStatic from 'koa-static'
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import path from 'path'
 import { rimraf } from 'rimraf'
 import { Readable } from 'stream'
@@ -71,6 +72,11 @@ export default class LocalFsStore implements FileStore {
 
   async signedUrl(filename: string, options: GetSignedUrlOptions = {}): Promise<string> {
     const params = new URLSearchParams()
+    if (process.env.RALLYROOM_PRIVATE === 'true' && filename.startsWith('replays/')) {
+      const expires = Math.floor(Date.now() / 1000) + (options.expires ?? 3600)
+      const signature = signReplay('/' + filename, String(expires))
+      return this.url(filename) + '?' + new URLSearchParams({ expires: String(expires), signature })
+    }
     // NOTE(tec27): This just simulates the cache-busting properties of having a signed URL in
     // a dev environment, it provides no actual signature protection :)
     params.set('signature', String(Date.now()))
@@ -115,10 +121,36 @@ function encodeContentDisposition(value: string): string {
   return value.replace(filenameMatch[0], `filename="${asciiFilename}"; filename*=UTF-8''${encoded}`)
 }
 
-function createFileMiddleware(path: string) {
-  const staticMiddleware = koaStatic(path, { maxage: FILE_MAX_AGE_MS })
+function signReplay(file: string, expires: string) {
+  return createHmac('sha256', process.env.SB_JWT_SECRET!)
+    .update(JSON.stringify(['replay', file, expires]))
+    .digest('hex')
+}
+
+function createFileMiddleware(root: string) {
+  const staticMiddleware = koaStatic(root, { maxage: FILE_MAX_AGE_MS })
 
   return async (ctx: Koa.Context, next: Koa.Next) => {
+    if (process.env.RALLYROOM_PRIVATE === 'true') {
+      const file = path.posix.resolve('/', decodeURIComponent(ctx.path))
+      if (file.startsWith('/replays/')) {
+        const { expires, signature } = ctx.query
+        if (
+          typeof expires !== 'string' ||
+          !/^\d+$/.test(expires) ||
+          Number(expires) * 1000 <= Date.now() ||
+          typeof signature !== 'string' ||
+          !/^[0-9a-f]{64}$/.test(signature) ||
+          !timingSafeEqual(Buffer.from(signature), Buffer.from(signReplay(file, expires)))
+        ) {
+          ctx.throw(403)
+        }
+        const result = await staticMiddleware(ctx, next)
+        ctx.set('Cache-Control', 'private, no-store')
+        ctx.set('Content-Type', 'application/octet-stream')
+        return result
+      }
+    }
     const responseContentType =
       typeof ctx.query['response-content-type'] === 'string'
         ? ctx.query['response-content-type']

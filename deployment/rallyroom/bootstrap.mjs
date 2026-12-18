@@ -56,9 +56,9 @@ config('tenants', {
       id: 'rallyroom',
       state: 'active',
       kid: 'rr1',
-      signing_key_env: 'RR_SIGNING',
-      client_pubkeys: [app.pub],
-      notify_url: 'http://web:5555/webhooks/netcode-v2/game-events',
+      ['signing_key_env']: 'RR_SIGNING',
+      ['client_pubkeys']: [app.pub],
+      ['notify_url']: 'http://web:5555/webhooks/netcode-v2/game-events',
       bounds: { min: 1, max: 12 },
     },
   ],
@@ -67,7 +67,7 @@ config('regions', {
   regions: [
     {
       id: 'home',
-      display_name: 'Home',
+      ['display_name']: 'Home',
       beacon: advertised + ':14900',
       fallback: advertised + ':443',
     },

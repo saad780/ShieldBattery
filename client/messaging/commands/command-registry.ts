@@ -12,6 +12,7 @@ import { leaveCommand } from './commands/leave'
 import { meCommand } from './commands/me'
 import { quoteCommand } from './commands/quote'
 import { replyCommand } from './commands/reply'
+import { resumeCommand } from './commands/resume'
 import { eightBallCommand, flipCommand, rollCommand } from './commands/rolls'
 import { shrugCommand, tableflipCommand, unflipCommand } from './commands/text-transforms'
 import { topicCommand } from './commands/topic'
@@ -53,6 +54,7 @@ export const ALL_COMMANDS: ReadonlyArray<ChatCommand> = [
   flipCommand,
   eightBallCommand,
   inviteCommand,
+  resumeCommand,
 ]
 
 /**

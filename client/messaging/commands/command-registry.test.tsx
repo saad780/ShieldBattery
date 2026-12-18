@@ -94,6 +94,7 @@ describe('messaging/commands/command-registry', () => {
       'flip',
       '8ball',
       'invite',
+      'resume',
     ])
   })
 
@@ -128,6 +129,7 @@ describe('messaging/commands/command-registry', () => {
       ['flip', 'fun'],
       ['8ball', 'fun'],
       ['invite', 'matchmaking'],
+      ['resume', 'matchmaking'],
     ])
   })
 
@@ -211,6 +213,7 @@ describe('messaging/commands/command-registry', () => {
       'flip',
       '8ball',
       'invite',
+      'resume',
     ])
   })
 

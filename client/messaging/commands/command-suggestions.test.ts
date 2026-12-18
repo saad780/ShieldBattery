@@ -162,6 +162,7 @@ describe('messaging/commands/command-suggestions/matchCommands', () => {
       'flip',
       '8ball',
       'invite',
+      'resume',
     ])
   })
 

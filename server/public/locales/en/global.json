@@ -2753,6 +2753,11 @@
     "recovery": "Resume from replay",
     "rejoin": "Wait for disconnected players",
     "restore": "Restore defaults",
+    "resume": {
+      "description": "Resume a recorded game with the original players.",
+      "failed": "Check the recording and frame. Match the original host, map, teams, seats, races and computers. Everyone must be ready and recovery enabled.",
+      "invalid": "Enter a game ID and a positive frame number."
+    },
     "save": "Save preset",
     "zoom": "Extended zoom (1.5×)"
   },
@@ -2871,13 +2876,13 @@
       "watch": "Watch"
     },
     "takeControl": {
-      "explanation": "Starts a game in the state the replay shows at the chosen time, with you playing the player you choose. Players no one takes over stand idle, and computers keep playing. The game doesn’t count for results or rankings.",
       "failureBody": "The game couldn't be started from this replay.",
       "failureTitle": "Error taking control",
       "gameName": "Replay take-over",
       "inGameBody": "A replay can't be taken control of while you're in a game.",
       "inGameTitle": "Can't take control",
       "playerLabel": "Player",
+      "recoveryExplanation": "Choose a time to resume in your original slot. Against computers, the game starts locally. For multiplayer, you will get a command for the original lobby host. Everyone must return to their original seat.",
       "start": "Start game",
       "timeLabel": "Take control at",
       "title": "Take control"

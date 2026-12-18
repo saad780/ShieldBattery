@@ -93,7 +93,7 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
     }
     picker.webContents.on('will-navigate', (event, url) => {
       event.preventDefault()
-      void submit(url).catch(() => {
+      submit(url).catch(() => {
         if (!picker.isDestroyed()) picker.close()
       })
     })

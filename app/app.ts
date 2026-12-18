@@ -1542,7 +1542,7 @@ async function createWindow() {
   return mainWindow.loadURL('shieldbattery://app')
 }
 
-app.on('ready', async () => {
+async function startRallyRoom() {
   const picker = await chooseServer()
   if (!picker) {
     app.quit()
@@ -1650,7 +1650,15 @@ app.on('ready', async () => {
       )
       quitApp('initialization error')
     })
-})
+}
+app
+  .whenReady()
+  .then(startRallyRoom)
+  .catch(err => {
+    logger.error(`Startup failed: ${getErrorStack(err)}`)
+    dialog.showErrorBox('RallyRoom', 'Could not open the server picker.')
+    app.quit()
+  })
 app.on('window-all-closed', () => {
   // On OS X it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
