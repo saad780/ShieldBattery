@@ -2,7 +2,11 @@
 
 An experimental private-server fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The Windows client requires a separate installation of StarCraft: Remastered. This project does not include the game or connect to Battle.net.
 
-Development in progress. Windows builds are experimental. The replay continuation code builds on [WillemKauf’s prototype](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). See the original [MIT license](LICENSE) and upstream documentation below.
+[Server setup and controls](deployment/rallyroom/README.md) · [Windows builds](https://github.com/saad780/ShieldBattery/actions/workflows/rallyroom.yml)
+
+Hosts can switch between Classic and Casual, set a 12–48 unit limit, and choose individual controls. Players can toggle available controls in the F10 menu. Replay continuation is experimental. Temporary disconnects can reconnect, but a crashed game cannot yet rejoin in place.
+
+Windows builds are experimental. The replay continuation code builds on [WillemKauf’s prototype](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). See the original [MIT license](LICENSE) and upstream documentation below.
 
 # ShieldBattery
 

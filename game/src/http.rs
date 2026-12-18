@@ -11,7 +11,7 @@
 //! well past the point the result matters.
 
 use std::io::Read;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -86,6 +86,49 @@ static CLIENT: LazyLock<HyperClient> = LazyLock::new(|| {
     Client::builder(TokioExecutor::new()).build(https)
 });
 
+// Explicit private installations trust only the operator's local certificate for this IP.
+// rustls still validates the IP, validity and server authentication on every new connection.
+static PRIVATE_SERVER: OnceLock<(String, HyperClient)> = OnceLock::new();
+
+pub fn configure_private_server(origin: &str) {
+    use rally_point_client::transport::rustls::{
+        ClientConfig, RootCertStore, pki_types::CertificateDer,
+    };
+    let Ok(uri) = origin.parse::<Uri>() else {
+        return;
+    };
+    let Some(host) = uri.host() else {
+        return;
+    };
+    if uri.scheme_str() != Some("https") || host.parse::<std::net::Ipv4Addr>().is_err() {
+        return;
+    }
+    let Some(home) = std::env::var_os("USERPROFILE") else {
+        return;
+    };
+    let path = std::path::PathBuf::from(home)
+        .join(".rallyroom")
+        .join(format!("{host}.der"));
+    let Ok(cert) = std::fs::read(path) else {
+        return;
+    };
+    let mut store = RootCertStore::empty();
+    if store.add(CertificateDer::from(cert)).is_err() {
+        error!("Invalid private server certificate");
+        return;
+    }
+    let config = ClientConfig::builder()
+        .with_root_certificates(store)
+        .with_no_client_auth();
+    let connector = HttpsConnectorBuilder::new()
+        .with_tls_config(config)
+        .https_only()
+        .enable_http1()
+        .wrap_connector(ProxyConnector::new());
+    let client = Client::builder(TokioExecutor::new()).build(connector);
+    let _ = PRIVATE_SERVER.set((host.to_owned(), client));
+}
+
 /// A `multipart/form-data` part: either a plain text field or a file with a name and content type.
 pub enum Part {
     Text {
@@ -152,7 +195,11 @@ fn base_request(url: &str) -> Result<hyper::http::request::Builder, Error> {
 
 /// Sends a request under `timeout`, checking the status and decoding the body.
 async fn send(request: Request<Full<Bytes>>, timeout: Duration) -> Result<Bytes, Error> {
-    let response = tokio::time::timeout(timeout, CLIENT.request(request))
+    let client = PRIVATE_SERVER
+        .get()
+        .filter(|(host, _)| request.uri().host() == Some(host.as_str()))
+        .map_or(&*CLIENT, |(_, client)| client);
+    let response = tokio::time::timeout(timeout, client.request(request))
         .await
         .map_err(|_| Error::Timeout)??;
 

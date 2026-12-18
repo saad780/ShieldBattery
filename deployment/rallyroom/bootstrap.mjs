@@ -3,6 +3,7 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { isIPv4 } from 'node:net'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const [directory, bind, advertised = bind] = process.argv.slice(2)
 if (!directory || !isIPv4(bind) || !isIPv4(advertised))
@@ -74,22 +75,7 @@ config('regions', {
   ],
 })
 mkdirSync(root + '/tls', { mode: 0o700 })
-execFileSync('openssl', [
-  'req',
-  '-x509',
-  '-newkey',
-  'ec',
-  '-pkeyopt',
-  'ec_paramgen_curve:P-256',
-  '-nodes',
-  '-days',
-  '30',
-  '-subj',
-  '/CN=RallyRoom',
-  '-addext',
-  'subjectAltName=IP:' + advertised,
-  '-keyout',
-  root + '/tls/key.pem',
-  '-out',
-  root + '/tls/cert.pem',
+execFileSync(process.execPath, [
+  fileURLToPath(new URL('./private-certificate.mjs', import.meta.url)),
+  root,
 ])

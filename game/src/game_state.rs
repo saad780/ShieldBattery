@@ -237,6 +237,7 @@ impl GameState {
 
     fn set_server_config(&mut self, config: ServerConfig) {
         if let InitState::WaitingForInput(ref mut state) = self.init_state {
+            crate::http::configure_private_server(&config.server_url);
             state.server_config = Some(config);
         } else {
             error!("Received server config after game was started");

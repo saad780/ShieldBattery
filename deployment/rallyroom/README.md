@@ -1,0 +1,92 @@
+# RallyRoom operator guide
+
+RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The server runs on Linux. Each player runs the same Windows build alongside a separately installed StarCraft: Remastered. Each PC simulates the match. The server handles accounts, maps, lobbies, recordings and a [rally-point2](https://github.com/ShieldBattery/rally-point2) relay for game commands. Only the server needs incoming ports.
+
+## Play
+
+1. Download the same **RallyRoom-Windows** artifact from a successful **RallyRoom Windows** workflow run on the `rallyroom` branch. Extract the archive. The automated build is unsigned. Windows application control may prevent installation or game launch. Keep Windows security enabled.
+2. Open the app, enter the operator's IPv4 address and connect over HTTPS. Use **Copy server address** to share the address privately. The launcher saves up to eight successful addresses on this PC. Accounts are kept separate by server.
+3. Create an account with a one-use invitation. The operator should create the first account, which has permission to grant administrative rights. A lobby join code and a registration invitation serve different purposes.
+4. Host a custom lobby. Choose a map that everyone has permission to use. Add players or computers and choose the usual match options. Use **Gameplay enhancements** when hosting or editing the lobby. Use Map Settings games keep the original controls.
+5. **Casual** enables the wider view, 48-unit selection, multiple buildings, extended control groups, shortcuts and recovery options. **Disable all** selects **Classic**. Check individual options or set a limit from 12 to 48 to customize the lobby. **Save preset** stores one custom preset locally. The host decides what is available to everyone.
+6. During play, open the **F10** menu to switch permitted controls off or back on locally. Recovery and the disconnect timer stay fixed at match start.
+
+| Control | Effect when enabled |
+| --- | --- |
+| Wider view | Up to 1.5 times the initial width, limited by the map edges |
+| Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
+| Drag over buildings | Select several buildings. The primary building supplies the command card. |
+| Ctrl + number, Shift + number, number | Save, extend or recall a group |
+| F2 | Select available army units up to the current limit |
+| F3 | Cycle and center idle workers |
+| Tab | Cycle through types in the selection |
+| Train | Send one training order to a matching building with a short queue |
+
+The native panel shows up to 12 units or one building. Extra selections are indicated by circles and a total. The client splits movement, targeted orders, stop and hold into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
+
+## Continue a recording
+
+This experimental feature extends [WillemKauf's replay work](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). It requires a RallyRoom recording with recovery enabled, its original game record, and access to the map. A continuation starts a new game and replays the recorded commands to a chosen frame. Use a frame before anyone left.
+
+* Against computers, open the replay inspector, choose **Take control**, select the time, and start in your original seat.
+* For multiplayer, use **Take control** to get a command of the form `/resume <gameId> <frame>`. Recreate the lobby with the same host, players, seats, teams, races, computers, map, alliance settings and simulation options. Enable recovery. Use a game without observers. Everyone marks ready and the host enters the command in lobby chat. The server checks the seats, chooses its stored recording and distributes the same file hash, seed and frame to everyone.
+* For a temporary network outage, leave the game process open. The existing transport retries the connection while the simulation waits. **Wait for disconnected players** extends the manual drop countdown from 45 seconds to five minutes. **A game process that exits cannot yet rejoin the same running match.** Starting a recording is a separate path that requires a saved replay.
+
+The controls and multiplayer continuation require live validation on Windows. Test a small melee game, free-for-all and fixed teams with computers before depending on recovery. Use the same client build and game version on every PC.
+
+## Host a server
+
+Run shell commands from the repository root. Use a Linux host with Docker Engine and Compose, Node.js, Git, OpenSSL and curl. The initial container builds compile Rust locally and may take a while.
+
+```sh
+export RR_INSTANCE="$HOME/.local/state/rallyroom/instance"
+deployment/rallyroom/build.sh
+node deployment/rallyroom/bootstrap.mjs "$RR_INSTANCE" "$LAN_IPV4"
+rallyroom_compose() {
+  docker compose --env-file "$RR_INSTANCE/private.env" -f deployment/rallyroom/compose.yml "$@"
+}
+rallyroom_compose up -d
+rallyroom_compose ps -a
+deployment/rallyroom/check.sh "$RR_INSTANCE"
+```
+
+Set `LAN_IPV4` to a local IPv4 address assigned to the server. Bootstrap runs once. Back up the entire private directory and the database and uploaded-files volumes. Put the directory outside the checkout. The migration container should exit successfully. Seven services stay up. The local check returns exit code 2 when a private certificate is required. For a private match, use the certificate file described below. A publicly trusted certificate allows IP-only setup.
+
+### Direct Internet access
+
+Use a reachable public IPv4 address. If the server is behind a router, forward **TCP 443** and **UDP 14900** to its fixed LAN address. These are the gateway and the game relay. Keep the database, coordinator and monitoring ports private. Carrier-grade NAT requires arranging a reachable public address with the ISP. Clients on the same LAN as the server need a router that permits connections to its public address from inside.
+
+#### Option A — Private certificate
+
+Bootstrap creates a self-signed certificate for the LAN IP. For a different advertised IP, set `PUBLIC_IPV4` locally and run these commands between matches.
+
+```sh
+node deployment/rallyroom/private-certificate.mjs "$RR_INSTANCE" "$PUBLIC_IPV4"
+rallyroom_compose up -d --force-recreate coordinator relay graphql web gateway
+```
+
+Give each player **only** the public file named after the address, e.g. `192.0.2.1.der`. The player should compare its SHA-256 fingerprint with the operator through an independent trusted channel. On Windows use `Get-FileHash -Algorithm SHA256`. Put the verified file in `%USERPROFILE%\.rallyroom\` with its original name. Keep it out of the Windows certificate store. Restart RallyRoom and enter the server IP. Replace the file if the address or certificate changes and before the 180-day expiration. The app checks the exact leaf certificate, address and validity period. Delete the per-IP file to return to ordinary public trust.
+
+#### Option B — Public certificate
+
+Obtain a trusted TLS certificate that includes that IPv4 address in its subject alternative names. Keep the full chain and key outside Git. Certificate issuance can publish the address in certificate transparency logs. Sharing the address also reveals it to recipients. Consider this before making a home service reachable.
+
+Set `PUBLIC_IPV4`, `FULLCHAIN` and `PRIVATE_KEY` locally. With no active games, apply the address and certificate and restart the affected services.
+
+```sh
+node deployment/rallyroom/configure.mjs "$RR_INSTANCE" "$PUBLIC_IPV4" "$FULLCHAIN" "$PRIVATE_KEY"
+rallyroom_compose up -d --force-recreate coordinator relay graphql web gateway
+deployment/rallyroom/check.sh "$RR_INSTANCE"
+```
+
+Renew before expiry. Repeat the configuration command on renewal. When the IP is unchanged, reload only the gateway with `rallyroom_compose exec -T gateway nginx -s reload`. Validate access from a second network by connecting with the app and completing a two-player match. An HTTPS request alone cannot test UDP.
+
+### Invitations
+
+```sh
+deployment/rallyroom/invite.sh "$RR_INSTANCE"
+```
+
+Each command issues a single-use code valid for 24 hours. Give it to one person privately. The first account gets permission-management access. The supplied deployment has no outgoing email delivery and disables optional cloud-backed profile image processing. Configure mail separately before relying on password resets.
+
+Keep this an invite-only service. Do not commit deployment details, certificates, logs, invite codes or player recordings. To stop the server while preserving data use `rallyroom_compose stop`.

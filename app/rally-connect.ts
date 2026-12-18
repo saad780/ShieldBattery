@@ -1,8 +1,10 @@
-import { app, BrowserWindow, clipboard, net } from 'electron'
+import { app, BrowserWindow, clipboard, net, Session, session } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import currentSession from './current-session'
 import { serverOrigin } from './rally-server'
+import { privateCertificate, verifyPrivateCertificate } from './rally-trust'
 
 /** Runs before the site renderer, without network access, preload or access to saved accounts. */
 export async function chooseServer() {
@@ -59,6 +61,27 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
       pending = true
       try {
         await status('Checking the server…')
+        const ip = new URL(origin).hostname
+        const pin = await privateCertificate(ip)
+        const configureTrust = (target: Session) => {
+          if (!pin) {
+            target.setCertificateVerifyProc(null)
+            return
+          }
+          target.setCertificateVerifyProc((req, done) => {
+            // Preserve normal validation everywhere except the explicitly provisioned host.
+            if (req.hostname !== ip) {
+              done(req.errorCode)
+              return
+            }
+            // Chromium's ERR_CERT_AUTHORITY_INVALID is expected for a private self-signed leaf.
+            const trusted =
+              (req.errorCode === 0 || req.errorCode === -202) &&
+              verifyPrivateCertificate(ip, pin, req.certificate.data)
+            done(trusted ? 0 : -2)
+          })
+        }
+        configureTrust(session.defaultSession)
         const reply = await net.fetch(origin + '/config', {
           redirect: 'error',
           signal: AbortSignal.timeout(8000),
@@ -82,6 +105,7 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
           .update(JSON.stringify([install, process.env.SB_SESSION, origin]))
           .digest('hex')
           .slice(0, 24)
+        configureTrust(currentSession())
         picker.hide()
         resolve(picker)
       } catch {
