@@ -6,7 +6,7 @@
  * channel's server, which beats rejecting it as unrecognizable.
  */
 export const DEEP_LINK_SCHEMES = {
-  production: 'shieldbattery',
+  production: 'rallyroom',
   staging: 'shieldbattery-staging',
   local: 'shieldbattery-local',
 } as const

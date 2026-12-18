@@ -119,7 +119,11 @@ export class ImageService {
     @inject(IMAGE_ANNOTATOR_CLIENT, { isOptional: true })
     private visionClient?: ImageAnnotatorClient,
   ) {
-    if (process.env.NODE_ENV === 'production' && !this.visionClient) {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      !this.visionClient &&
+      process.env.RALLYROOM_PRIVATE !== 'true'
+    ) {
       throw new Error('Google Cloud Vision client not initialized')
     }
   }
@@ -132,6 +136,8 @@ export class ImageService {
    */
   async isImageSafe(image: string | Buffer): Promise<boolean> {
     if (!this.visionClient) {
+      // A self-hosted server without a moderation provider declines uploads.
+      if (process.env.RALLYROOM_PRIVATE === 'true') return false
       // Just always let images through in dev if we don't have an API to ask, the prod case will
       // be handled in the constructor
       return true

@@ -90,6 +90,7 @@ export interface Lobby {
    * play back differently in StarCraft: Remastered without ShieldBattery.
    */
   readonly starcraftCompatibleReplays: boolean
+  readonly enhancements?: number
   /**
    * Whether in-game alliance changes are disabled, keeping the lobby's teams fixed for the whole
    * game. Only takes effect for game types where alliances can change in-game (see

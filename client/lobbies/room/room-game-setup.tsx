@@ -58,6 +58,7 @@ export function RoomGameSetup({ onClose }: { onClose: () => void }) {
     gameType: lobby.gameType,
     gameSubType: lobby.gameSubType,
     useLegacyLimits: lobby.useLegacyLimits,
+    enhancements: lobby.enhancements,
     starcraftCompatibleReplays: lobby.starcraftCompatibleReplays,
     lockedAlliances: lobby.lockedAlliances,
     allowObservers: hasObservers(lobby),
@@ -174,6 +175,8 @@ export function RoomGameSetup({ onClose }: { onClose: () => void }) {
           if (model.useLegacyLimits !== initialModel.useLegacyLimits) {
             settings.useLegacyLimits = model.useLegacyLimits
           }
+          if (model.enhancements !== initialModel.enhancements)
+            settings.enhancements = model.enhancements
           if (model.starcraftCompatibleReplays !== initialModel.starcraftCompatibleReplays) {
             settings.starcraftCompatibleReplays = model.starcraftCompatibleReplays
           }

@@ -247,7 +247,7 @@ container.resolve(EarlyLeavePenaltyService)
   container.resolve(StaffActionRetentionJob)
   container.resolve(AccountDeletionJob)
 
-  if (!isDev) {
+  if (!isDev && process.env.RALLYROOM_PRIVATE !== 'true') {
     if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
       throw new Error('GOOGLE_APPLICATION_CREDENTIALS must be specified')
     } else {

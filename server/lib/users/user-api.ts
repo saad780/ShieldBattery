@@ -448,7 +448,10 @@ export class UserApi {
         throw new UserApiError(UserErrorCode.EmailBanned, EMAIL_BANNED_MESSAGE)
       }
 
-      let useSignupCode = false
+      let useSignupCode = process.env.RALLYROOM_PRIVATE === 'true'
+      if (useSignupCode && !signupCode) {
+        throw new UserApiError(UserErrorCode.InvalidCode, 'An invitation is required')
+      }
       // NOTE(tec27): We don't check this in dev because it is very likely we have created a ton of
       // accounts with the same session ID. It is separate from the throttling disable, however,
       // because we do want to be able to integration test it

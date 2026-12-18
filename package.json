@@ -33,6 +33,7 @@
     "check-orphans": "madge --orphans --extensions ts,tsx,js,jsx --exclude \"/dist/|[.]test[.]|/migrations/|/testing/\" ./app ./client ./server",
     "clean": "rimraf app/dist",
     "dev": "vite -c vite.electron.config.ts",
+    "dist:rallyroom": "pnpm run clean && pnpm run build-app-client && pnpm run build-game && electron-builder build --win --x64 -p never -c rallyroom.yml",
     "dist": "node tools/codesign/with-pin.cjs pnpm run dist:signed",
     "build:release": "node tools/fetch-discord-sdk.cjs && pnpm run clean && node tools/prebuild.mjs --release && pnpm run build-app-client && pnpm run build-game",
     "dist:signed": "pnpm run build:release && electron-builder build --win --x64 -p always -c prod.yml",

@@ -1868,6 +1868,70 @@ impl BwScr {
         }
     }
 
+    /// Runs commands a replay recorded for `storm_player` the way replay playback does.
+    /// `are_recorded_replay_commands` is BW's third argument to `process_game_commands`: `0`
+    /// records them into the replay this game saves, as a live game's own commands are.
+    pub(crate) unsafe fn run_recorded_commands(
+        &self,
+        commands: &[u8],
+        storm_player: StormPlayerId,
+        are_recorded_replay_commands: u32,
+    ) {
+        unsafe {
+            let Some(unique_player) = self.unique_player_for_storm(storm_player) else {
+                return;
+            };
+            let game_player = self.command_game_player(unique_player);
+            self.command_user.write(game_player as u32);
+            self.unique_command_user.write(unique_player as u32);
+            self.enable_rng.write(1);
+            let game = self.game();
+            let frame = if game.is_null() {
+                0
+            } else {
+                (*game).frame_count
+            };
+            // SC:R keeps a per-player history of recent multi-unit selections in hotkey groups
+            // 10-17, which an Alt+click recalls. Each selection overwrites the entry stamped with
+            // the oldest network turn count. A live game only runs commands on turn frames, so its
+            // stamps order exactly like the commands' frames. Playback's turn count follows its own
+            // timer instead: slower than a turn rate 24 game's, rescaled by the replay speed, and
+            // stopped while seeking, which files selections into other groups than the live game
+            // did. The commands run with a count that goes up once per frame, which orders like
+            // the live game's for any turn rate and is the count a turn rate 24 game had.
+            let turns = self.netcode_v2.game_frame_count.resolve();
+            self.netcode_v2
+                .game_frame_count
+                .write(frame.wrapping_add(1));
+            (self.process_game_commands)(
+                commands.as_ptr(),
+                commands.len(),
+                are_recorded_replay_commands,
+            );
+            self.netcode_v2.game_frame_count.write(turns);
+            if commands.first() == Some(&commands::id::LEAVE_GAME) {
+                // A live game applies a player's departure through the pending-leave drain, which
+                // besides removing the player also forces the trigger step to run on the next
+                // frame. The leave command it records into the replay reproduces the removal on
+                // playback but not that forced trigger pass, leaving playback's 30-frame trigger
+                // cycle out of phase with the live game's from the departure onward; any later
+                // trigger-driven elimination then lands on a different frame and the replay
+                // diverges. Restoring the write here keeps playback on the live schedule (both
+                // run the command handling before the trigger step, so the pass fires on the same
+                // frame either way).
+                self.trigger_execution_timer.write(1);
+                debug!(
+                    "Replay: storm player {} left at frame {}; forcing the next trigger pass",
+                    storm_player.0, frame,
+                );
+            }
+            self.command_user.write(self.local_player_id.resolve());
+            self.unique_command_user
+                .write(self.local_unique_player_id.resolve());
+            self.enable_rng.write(0);
+        }
+    }
+
     /// Feeds `commands` through the native command processor as if it had arrived from
     /// `storm_player`'s own turn — the mechanism
     /// [`process_replay_commands`](Self::process_replay_commands) uses to re-feed a saved replay's
@@ -2547,7 +2611,7 @@ impl BwScr {
         }
     }
 
-    unsafe fn center_screen(&self, pos: &bw::Point) {
+    pub unsafe fn center_screen(&self, pos: &bw::Point) {
         unsafe {
             let width = self.game_screen_width_bwpx.resolve();
             let height = self.game_screen_height_bwpx.resolve();
@@ -3712,6 +3776,19 @@ impl BwScr {
                 base.add(2).write_unaligned(saved_draws);
                 self.use_rgb_colors.write(1);
             }
+        }
+    }
+
+    /// Shows the players in `colors` in place of drawn ones, the way replay playback shows the
+    /// colors a replay recorded. A no-op when the `rgb_colors` pointer is null.
+    pub fn set_base_player_colors(&self, colors: &bw::RgbColors) {
+        unsafe {
+            let rgb_ptr = self.rgb_colors.resolve();
+            if rgb_ptr.is_null() {
+                return;
+            }
+            *rgb_ptr = *colors;
+            self.use_rgb_colors.write(1);
         }
     }
 
@@ -5518,55 +5595,7 @@ impl bw::Bw for BwScr {
     }
 
     unsafe fn process_replay_commands(&self, commands: &[u8], storm_player: StormPlayerId) {
-        unsafe {
-            let Some(unique_player) = self.unique_player_for_storm(storm_player) else {
-                return;
-            };
-            let game_player = self.command_game_player(unique_player);
-            self.command_user.write(game_player as u32);
-            self.unique_command_user.write(unique_player as u32);
-            self.enable_rng.write(1);
-            let game = self.game();
-            let frame = if game.is_null() {
-                0
-            } else {
-                (*game).frame_count
-            };
-            // SC:R keeps a per-player history of recent multi-unit selections in hotkey groups
-            // 10-17, which an Alt+click recalls. Each selection overwrites the entry stamped with
-            // the oldest network turn count. A live game only runs commands on turn frames, so its
-            // stamps order exactly like the commands' frames. Playback's turn count follows its own
-            // timer instead: slower than a turn rate 24 game's, rescaled by the replay speed, and
-            // stopped while seeking, which files selections into other groups than the live game
-            // did. The commands run with a count that goes up once per frame, which orders like
-            // the live game's for any turn rate and is the count a turn rate 24 game had.
-            let turns = self.netcode_v2.game_frame_count.resolve();
-            self.netcode_v2
-                .game_frame_count
-                .write(frame.wrapping_add(1));
-            (self.process_game_commands)(commands.as_ptr(), commands.len(), 1);
-            self.netcode_v2.game_frame_count.write(turns);
-            if commands.first() == Some(&commands::id::LEAVE_GAME) {
-                // A live game applies a player's departure through the pending-leave drain, which
-                // besides removing the player also forces the trigger step to run on the next
-                // frame. The leave command it records into the replay reproduces the removal on
-                // playback but not that forced trigger pass, leaving playback's 30-frame trigger
-                // cycle out of phase with the live game's from the departure onward; any later
-                // trigger-driven elimination then lands on a different frame and the replay
-                // diverges. Restoring the write here keeps playback on the live schedule (both
-                // run the command handling before the trigger step, so the pass fires on the same
-                // frame either way).
-                self.trigger_execution_timer.write(1);
-                debug!(
-                    "Replay: storm player {} left at frame {}; forcing the next trigger pass",
-                    storm_player.0, frame,
-                );
-            }
-            self.command_user.write(self.local_player_id.resolve());
-            self.unique_command_user
-                .write(self.local_unique_player_id.resolve());
-            self.enable_rng.write(0);
-        }
+        unsafe { self.run_recorded_commands(commands, storm_player, 1) }
     }
 
     unsafe fn replay_visions(&self) -> bw::ReplayVisions {
@@ -6994,6 +7023,17 @@ unsafe fn step_game_logic_hook(
             bw.record_replay_notice();
         }
     }
+    let ret = step_game_logic_frame(bw, param, orig);
+    // A game taking control of a replay simulates the replay's part of it as fast as it can.
+    crate::replay_prefix::fast_forward(bw, || step_game_logic_frame(bw, param, orig), ret)
+}
+
+/// Simulates one frame for [`step_game_logic_hook`].
+unsafe fn step_game_logic_frame(
+    bw: &'static BwScr,
+    param: usize,
+    orig: unsafe extern "C" fn(usize) -> usize,
+) -> usize {
     // Observer / replay UI in SC:R has a bug with toggling player visions:
     // In order to immediately update un/detected sprite to match what players see,
     // BW calls update_detection_status(unit) that in addition to updating sprite
@@ -7016,6 +7056,7 @@ unsafe fn step_game_logic_hook(
     // The state hash's components follow. A live game that rolls back logs each probe frame
     // once it is confirmed instead (see `rollback::desync_evidence`): the state a step leaves
     // here can be a prediction there.
+    crate::replay_prefix::before_logic_step(bw);
     {
         let game = bw.game();
         if !game.is_null() && !crate::rollback_live::logs_confirmed_sync_probes() {

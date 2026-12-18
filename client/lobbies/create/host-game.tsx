@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { ReadonlyDeep } from 'type-fest'
 import { LOBBY_NAME_MAXLENGTH } from '../../../common/constants'
+import { CASUAL } from '../../../common/games/enhancements'
 import { GameType, gameTypeToLabel, isTeamType } from '../../../common/games/game-type'
 import { LobbyVisibility, NUM_RECENT_MAPS } from '../../../common/lobbies'
 import { UpdateLobbyPreferencesRequest } from '../../../common/lobbies/lobby-network'
@@ -158,6 +159,7 @@ function HostGameContent({
     gameType: initial.gameType,
     gameSubType: initial.gameSubType,
     useLegacyLimits: initial.useLegacyLimits,
+    enhancements: CASUAL,
     starcraftCompatibleReplays: initial.starcraftCompatibleReplays,
     lockedAlliances: initial.lockedAlliances,
     allowObservers: initial.allowObservers,
@@ -253,6 +255,7 @@ function HostGameContent({
     gameType: initial.gameType,
     gameSubType: initial.gameSubType,
     useLegacyLimits: initial.useLegacyLimits,
+    enhancements: CASUAL,
     starcraftCompatibleReplays: initial.starcraftCompatibleReplays,
     lockedAlliances: initial.lockedAlliances,
     allowObservers: initial.allowObservers,
@@ -348,6 +351,7 @@ function HostGameContent({
             gameType: model.gameType,
             gameSubType: isTeamType(model.gameType) ? model.gameSubType : undefined,
             useLegacyLimits: model.useLegacyLimits,
+            enhancements: model.enhancements,
             starcraftCompatibleReplays: model.starcraftCompatibleReplays,
             lockedAlliances: model.lockedAlliances,
             allowObservers: model.allowObservers,

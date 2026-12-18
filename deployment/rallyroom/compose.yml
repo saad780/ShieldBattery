@@ -1,0 +1,119 @@
+name: rallyroom
+x-shared: &shared
+  SB_CANONICAL_HOST: https://${RR_ADDRESS:?}
+  SB_GQL_ORIGIN: https://${RR_ADDRESS}
+  SB_DB_HOST: db
+  SB_DB_PORT: "5432"
+  SB_DB: rallyroom
+  SB_DB_USER: shieldbattery
+  SB_DB_PASSWORD: ${RR_DB:?}
+  SB_JWT_SECRET: ${RR_JWT:?}
+  SB_REDIS_HOST: redis
+  SB_REDIS_PORT: "6379"
+  SB_SESSION_TTL: "2592000"
+  SB_FILE_STORE: '{"filesystem":{"path":"server/uploaded_files"}}'
+  SB_RP2_COORDINATOR_URL: http://coordinator:14910
+  SB_RP2_TENANT: rallyroom
+  SB_RP2_CLIENT_KEY: ${RR_APP_KEY:?}
+volumes:
+  postgres:
+  files:
+  redis:
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${RR_POSTGRES:?}
+      SB_DB: rallyroom
+      SB_DB_USER: shieldbattery
+      SB_DB_PASSWORD: ${RR_DB}
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ../appserver/db/init-scripts:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","shieldbattery","-d","rallyroom"]
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7.4
+    restart: unless-stopped
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["redis:/data"]
+  migrate:
+    image: rallyroom/web:local
+    environment:
+      DATABASE_URL: postgres://shieldbattery:${RR_DB}@db/rallyroom
+    command: ["./tools/sqlx","migrate","run"]
+    depends_on:
+      db: {condition: service_healthy}
+  web:
+    image: rallyroom/web:local
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *shared
+      DATABASE_URL: postgres://shieldbattery:${RR_DB}@db/rallyroom
+      SB_HTTP_PORT: "5555"
+      SB_SERVER_RS_URL: http://graphql:5556
+      SB_HTTPS_REVERSE_PROXY: "true"
+      SB_RP2_RELAY_SERVER_NAME: localhost
+      SB_RP2_ROLLBACK: "true"
+      SB_MAP_PARSER_MAX_CONCURRENT: "2"
+      SB_REPLAY_WORKER_CONCURRENCY: "2"
+      SB_DISABLE_CRAWLERS: "true"
+      SB_ALLOW_UNSIGNED_SIGNUP: "true"
+      RALLYROOM_PRIVATE: "true"
+    volumes: ["files:/home/node/shieldbattery/server/uploaded_files"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+      graphql: {condition: service_started}
+      coordinator: {condition: service_started}
+  graphql:
+    image: rallyroom/graphql:local
+    restart: unless-stopped
+    environment:
+      <<: *shared
+      SB_GQL_HOST: 0.0.0.0
+      SB_GQL_PORT: "5556"
+    volumes: ["files:/server/uploaded_files"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+  coordinator:
+    image: rallyroom/coordinator:local
+    restart: unless-stopped
+    environment:
+      COORDINATOR_LISTEN: 0.0.0.0:14910
+      COORDINATOR_BOOTSTRAP_SECRET: ${RR_BOOTSTRAP:?}
+      COORDINATOR_TENANTS: /tenants.json
+      COORDINATOR_REGIONS: /regions.json
+      RR_SIGNING: ${RR_SIGNING:?}
+    volumes:
+      - ${RR_ROOT:?}/tenants.json:/tenants.json:ro
+      - ${RR_ROOT}/regions.json:/regions.json:ro
+  relay:
+    image: rallyroom/relay:local
+    restart: unless-stopped
+    environment:
+      RELAY_LISTEN: 0.0.0.0:14900
+      RELAY_ADVERTISE_ADDR: ${RR_ADDRESS}:14900
+      RELAY_TENANT: rallyroom
+      RELAY_TENANT_PUBKEY: ${RR_VERIFY:?}
+      RELAY_KID: rr1
+      RELAY_ID: "1"
+      RELAY_REGION: home
+      RELAY_COORDINATOR_URL: ws://coordinator:14910
+      RELAY_COORDINATOR_SECRET: ${RR_BOOTSTRAP}
+    ports: ["${RR_BIND:?}:14900:14900/udp"]
+    depends_on: [coordinator]
+  gateway:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports: ["${RR_BIND}:443:443/tcp"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${RR_ROOT}/tls:/tls:ro
+    depends_on: [web, graphql]

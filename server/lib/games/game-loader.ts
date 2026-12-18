@@ -467,7 +467,8 @@ function getGeneralGameSetup({
 
     return {
       gameId,
-      name: 'ShieldBattery Lobby',
+      name: 'RallyRoom Lobby',
+      enhancements: gameConfig.gameSourceExtra?.enhancements,
       map: toMapInfoJson(map),
       gameType: gameConfig.gameType,
       gameSubType: gameConfig.gameSubType,

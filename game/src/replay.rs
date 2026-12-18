@@ -217,7 +217,11 @@ pub unsafe fn add_shieldbattery_data(
     let mut buffer = Vec::with_capacity(128);
     buffer.write_u32::<LE>(SECTION_ID)?;
     buffer.write_u32::<LE>(0)?;
-    buffer.write_u16::<LE>(3)?;
+    buffer.write_u16::<LE>(if setup_info.enhancements.is_some() {
+        4
+    } else {
+        3
+    })?;
     buffer.write_u32::<LE>(exe_build)?;
     let version = env!("SHIELDBATTERY_VERSION").as_bytes();
     let mut version_buf = [0u8; 16];
@@ -239,7 +243,7 @@ pub unsafe fn add_shieldbattery_data(
             .unwrap_or_else(|| 0.into());
         buffer.write_u32::<LE>(user_id.into())?;
     }
-    buffer.write_u16::<LE>(GAME_LOGIC_VERSION)?;
+    buffer.write_u16::<LE>(game_thread::sb_game_logic_version())?;
     buffer.write_u32::<LE>(game_thread::disabled_logic_fixes())?;
     let players = unsafe { bw.players() };
     // SAFETY: the player table is the game's, with a slot for each of the eight player ids.
@@ -248,6 +252,9 @@ pub unsafe fn add_shieldbattery_data(
     };
     buffer.write_u8(game_thread::lobby_random_picks(setup_info, is_computer))?;
 
+    if let Some(value) = setup_info.enhancements {
+        buffer.write_u32::<LE>(value)?;
+    }
     let length = buffer.len() as u32 - 8;
     (&mut buffer[4..]).write_u32::<LE>(length)?;
     unsafe {

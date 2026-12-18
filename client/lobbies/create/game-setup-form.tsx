@@ -2,6 +2,7 @@ import { useId, useImperativeHandle } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { ReadonlyDeep } from 'type-fest'
+import { CLASSIC } from '../../../common/games/enhancements'
 import {
   ALL_GAME_TYPES,
   GameType,
@@ -23,6 +24,7 @@ import { InputError } from '../../material/input-error'
 import { useAppDispatch, useAppSelector } from '../../redux-hooks'
 import { bodyLarge, bodySmall, labelLarge, singleLine } from '../../styles/typography'
 import { warpFieldDescription, WarpFieldFixesInfo } from '../warp-field'
+import { EnhancementOptions } from './enhancement-options'
 import { SlotsPreview } from './slots-preview'
 import { TeamSplitPicker } from './team-split-picker'
 
@@ -252,6 +254,7 @@ export interface GameSetupModel {
   gameSubType: number
   useLegacyLimits: boolean
   starcraftCompatibleReplays: boolean
+  enhancements?: number
   lockedAlliances: boolean
   allowObservers: boolean
 }
@@ -537,6 +540,13 @@ export function GameSetupForm({
             </OptionsRow>
           </Section>
 
+          {gameType !== GameType.UseMapSettings && (
+            <EnhancementOptions
+              disabled={disabled}
+              value={getInputValue('enhancements') ?? CLASSIC}
+              onChange={v => setInputValue('enhancements', v)}
+            />
+          )}
           <Section>
             <SectionHeader>{t('lobbies.createLobby.advancedHeader', 'Advanced')}</SectionHeader>
             <AdvancedOption>

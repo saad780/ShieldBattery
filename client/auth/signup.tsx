@@ -93,7 +93,7 @@ export function Signup() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
 
-  const [showCodeInput, setShowCodeInput] = useState(false)
+  const [showCodeInput, setShowCodeInput] = useState(true)
   const [isLoading, setIsLoading] = useState(false)
   const [lastError, setLastError] = useState<Error>()
 
@@ -175,7 +175,7 @@ export function Signup() {
           <TextField
             {...bindInput('signupCode')}
             inputProps={textInputProps}
-            label={t('auth.signup.signupCode', 'Signup code (optional)')}
+            label={t('rallyroom.invite', 'Server invitation code')}
             floatingLabel
             disabled={isLoading}
           />

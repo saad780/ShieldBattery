@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled, { css } from 'styled-components'
 import { assertUnreachable } from '../../../common/assert-unreachable'
+import { presetName, selectionLimit, CLASSIC } from '../../../common/games/enhancements'
 import { GameType, gameTypeToLabel, isTeamType } from '../../../common/games/game-type'
 import { getGameDurationString } from '../../../common/games/games'
 import {
@@ -841,6 +842,12 @@ export function RoomMapBanner({
     mapStats.push([
       t('lobbies.room.banner.statAlliances', 'Alliances'),
       t('lobbies.room.banner.alliancesLocked', 'Locked'),
+    ])
+  }
+  if (lobby.enhancements && lobby.enhancements !== CLASSIC) {
+    mapStats.push([
+      'RallyRoom',
+      presetName(lobby.enhancements) + ' · ' + selectionLimit(lobby.enhancements) + ' units',
     ])
   }
   if (!lobby.starcraftCompatibleReplays) {

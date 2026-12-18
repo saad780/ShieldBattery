@@ -3,6 +3,7 @@ import httpErrors from 'http-errors'
 import Joi from 'joi'
 import { assertUnreachable } from '../../../common/assert-unreachable'
 import { isValidLobbyName } from '../../../common/constants'
+import { validEnhancements } from '../../../common/games/enhancements'
 import { ALL_GAME_TYPES } from '../../../common/games/game-type'
 import {
   ALL_LOBBY_VISIBILITIES,
@@ -142,6 +143,10 @@ const lobbyOutcomeBody = Joi.object<SendLobbyOutcomeRequest>({
   ...ROLLED_OUTCOME_REQUEST_KEYS,
 })
 
+const enhancementsSchema = Joi.number()
+  .integer()
+  .custom((v, helpers) => (validEnhancements(v) ? v : helpers.error('any.invalid')))
+
 /** The body every operation on a single slot shares. */
 const lobbySlotBody = Joi.object<LobbySlotRequest>({
   clientId: clientIdSchema,
@@ -165,6 +170,7 @@ const updateLobbySettingsBody = Joi.object<UpdateLobbySettingsRequest>({
   allowObservers: Joi.boolean(),
   useLegacyLimits: Joi.boolean(),
   starcraftCompatibleReplays: Joi.boolean(),
+  enhancements: enhancementsSchema,
   lockedAlliances: Joi.boolean(),
   mapQueue: Joi.array().items(Joi.string()).max(MAX_MAP_QUEUE),
 })
@@ -177,6 +183,7 @@ const updateLobbySettingsBody = Joi.object<UpdateLobbySettingsRequest>({
     'allowObservers',
     'useLegacyLimits',
     'starcraftCompatibleReplays',
+    'enhancements',
     'lockedAlliances',
     'mapQueue',
   )
@@ -301,6 +308,7 @@ export class LobbyApi {
         allowObservers: Joi.boolean(),
         useLegacyLimits: Joi.boolean(),
         starcraftCompatibleReplays: Joi.boolean(),
+        enhancements: enhancementsSchema,
         lockedAlliances: Joi.boolean(),
         visibility: Joi.string().valid(...ALL_LOBBY_VISIBILITIES),
         region: regionSchema,
@@ -322,6 +330,7 @@ export class LobbyApi {
       allowObservers: body.allowObservers,
       useLegacyLimits: body.useLegacyLimits,
       starcraftCompatibleReplays: body.starcraftCompatibleReplays,
+      enhancements: body.enhancements,
       lockedAlliances: body.lockedAlliances,
       visibility: body.visibility,
       region: body.region,
@@ -534,6 +543,7 @@ export class LobbyApi {
       allowObservers: body.allowObservers,
       useLegacyLimits: body.useLegacyLimits,
       starcraftCompatibleReplays: body.starcraftCompatibleReplays,
+      enhancements: body.enhancements,
       lockedAlliances: body.lockedAlliances,
       mapQueue: body.mapQueue,
     })

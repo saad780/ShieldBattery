@@ -198,6 +198,7 @@ export function toSummaryJson(
     host: { id: lobby.host.userId! },
     useLegacyLimits: lobby.useLegacyLimits,
     starcraftCompatibleReplays: lobby.starcraftCompatibleReplays,
+    enhancements: lobby.enhancements,
     lockedAlliances: lobby.lockedAlliances,
     ...toSummarySlotCounts(lobby),
     benchCount: lobby.bench.length,
@@ -363,6 +364,7 @@ export function createLobby({
   allowObservers,
   useLegacyLimits = false,
   starcraftCompatibleReplays = true,
+  enhancements,
   lockedAlliances = false,
   visibility = 'listed',
 }: {
@@ -378,6 +380,7 @@ export function createLobby({
   allowObservers: boolean
   useLegacyLimits?: boolean
   starcraftCompatibleReplays?: boolean
+  enhancements?: number
   lockedAlliances?: boolean
   visibility?: LobbyVisibility
 }) {
@@ -417,6 +420,7 @@ export function createLobby({
     host,
     useLegacyLimits,
     starcraftCompatibleReplays,
+    enhancements: gameType === 'ums' ? undefined : enhancements,
     lockedAlliances,
     visibility,
     createdAt: Date.now(),
@@ -1284,6 +1288,7 @@ export interface LobbySettings {
   allowObservers: boolean
   useLegacyLimits: boolean
   starcraftCompatibleReplays: boolean
+  enhancements?: number
   lockedAlliances: boolean
 }
 
@@ -1340,6 +1345,7 @@ export function applySettingsChange(lobby: Lobby, next: LobbySettings): Lobby {
       gameSubType: next.gameSubType,
       useLegacyLimits: next.useLegacyLimits,
       starcraftCompatibleReplays: next.starcraftCompatibleReplays,
+      enhancements: next.enhancements,
       lockedAlliances: next.lockedAlliances,
     }
   }
@@ -1390,6 +1396,7 @@ export function applySettingsChange(lobby: Lobby, next: LobbySettings): Lobby {
     gameSubType: next.gameSubType,
     useLegacyLimits: next.useLegacyLimits,
     starcraftCompatibleReplays: next.starcraftCompatibleReplays,
+    enhancements: next.enhancements,
     lockedAlliances: next.lockedAlliances,
     teams,
     bench: [],

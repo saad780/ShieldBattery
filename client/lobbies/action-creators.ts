@@ -94,6 +94,7 @@ export interface CreateLobbyParams {
   gameSubType?: number
   useLegacyLimits?: boolean
   starcraftCompatibleReplays?: boolean
+  enhancements?: number
   lockedAlliances?: boolean
   allowObservers?: boolean
   visibility?: LobbyVisibility
@@ -112,6 +113,7 @@ export function createLobby(
     gameSubType,
     useLegacyLimits,
     starcraftCompatibleReplays,
+    enhancements,
     lockedAlliances,
     allowObservers,
     visibility,
@@ -135,6 +137,7 @@ export function createLobby(
         race,
         useLegacyLimits,
         starcraftCompatibleReplays,
+        enhancements,
         lockedAlliances,
         allowObservers,
         visibility,

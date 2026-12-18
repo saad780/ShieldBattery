@@ -1,3 +1,9 @@
+# RallyRoom
+
+An experimental private-server fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The Windows client requires a separate installation of StarCraft: Remastered. This project does not include the game or connect to Battle.net.
+
+Development in progress. Windows builds are experimental. The replay continuation code builds on [WillemKauf’s prototype](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). See the original [MIT license](LICENSE) and upstream documentation below.
+
 # ShieldBattery
 
 The modern way to play StarCraft 1.

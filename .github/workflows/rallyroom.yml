@@ -1,0 +1,46 @@
+name: RallyRoom Windows
+on:
+  push:
+    branches: [rallyroom]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc,x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./game
+          cache-on-failure: true
+      - name: Build and test the game runtime
+        run: |
+          node game/gates.mjs --build
+      - name: Install packaging tools
+        run: |
+          corepack enable
+          corepack pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Push-Location app
+          corepack pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          cargo install cargo-about --locked --features cli
+      - name: Package local installer
+        run: corepack pnpm run dist:rallyroom
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RallyRoom-Windows
+          path: dist/RallyRoom-setup-*.exe
+          if-no-files-found: error

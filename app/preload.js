@@ -13,6 +13,10 @@ contextBridge.exposeInMainWorld('SHIELDBATTERY_ELECTRON_API', {
     removeAllListeners: ipcRenderer.removeAllListeners.bind(ipcRenderer),
     removeListener: ipcRenderer.removeListener.bind(ipcRenderer),
   },
-  env: { ...process.env },
+  env: {
+    SB_SERVER: process.argv
+      .find(arg => arg.startsWith('--rr-server='))
+      ?.slice('--rr-server='.length),
+  },
   webUtils,
 })

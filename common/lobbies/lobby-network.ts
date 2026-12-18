@@ -117,6 +117,7 @@ export interface CreateLobbyRequest extends LobbyClientRequest, LobbyNetworkPara
   allowObservers?: boolean
   useLegacyLimits?: boolean
   starcraftCompatibleReplays?: boolean
+  enhancements?: number
   lockedAlliances?: boolean
   visibility?: LobbyVisibility
   /**
@@ -430,6 +431,7 @@ export interface LobbySummaryJson {
   host: { id: SbUserId }
   useLegacyLimits: boolean
   starcraftCompatibleReplays: boolean
+  enhancements?: number
   lockedAlliances: boolean
   playerSlots: LobbyPlayerSlotCounts
   observerSlots: LobbyObserverSlotCounts
@@ -797,6 +799,7 @@ export interface UpdateLobbySettingsRequest {
   gameSubType?: number
   useLegacyLimits?: boolean
   starcraftCompatibleReplays?: boolean
+  enhancements?: number
   lockedAlliances?: boolean
   allowObservers?: boolean
   /**
@@ -815,6 +818,7 @@ export type LobbyChangedSetting =
   | 'gameSubType'
   | 'useLegacyLimits'
   | 'starcraftCompatibleReplays'
+  | 'enhancements'
   | 'lockedAlliances'
   | 'allowObservers'
   | 'mapQueue'

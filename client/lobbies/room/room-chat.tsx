@@ -383,6 +383,8 @@ function changedSettingLabel(setting: ListedChangedSetting, t: TFunction): strin
       return t('lobbies.messageLayout.settingsChangeGameType', 'game type')
     case 'gameSubType':
       return t('lobbies.messageLayout.settingsChangeGameSubType', 'teams')
+    case 'enhancements':
+      return t('rallyroom.controls', 'Gameplay enhancements')
     case 'useLegacyLimits':
       return t('lobbies.messageLayout.settingsChangeUnitLimit', 'unit limit')
     case 'lockedAlliances':

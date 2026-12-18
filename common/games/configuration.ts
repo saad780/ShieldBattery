@@ -85,6 +85,7 @@ export interface LobbyExtra {
    * field existed won't have it set; readers should treat a missing value as `false`.
    */
   starcraftCompatibleReplays?: boolean
+  enhancements?: number
   /**
    * The lobby's visibility when the game started. Records created before this field existed won't
    * have it set, and what a missing value means depends on the reader. The public games list and

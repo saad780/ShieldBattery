@@ -1,10 +1,10 @@
 {
   "name": "shieldbattery-app",
-  "productName": "ShieldBattery-Local",
-  "productFilename": "ShieldBattery-Local",
+  "productName": "RallyRoom-Local",
+  "productFilename": "RallyRoom-Local",
   "private": true,
   "version": "12.5.5",
-  "description": "The standalone client for ShieldBattery",
+  "description": "RallyRoom multiplayer, based on ShieldBattery",
   "main": "dist/index.js",
   "license": "MIT",
   "author": "Travis Collins <travis@tec27.com> (http://tec27.com)",

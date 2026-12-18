@@ -168,6 +168,9 @@ pub enum GameThreadMessage {
     },
     /// The local user reported a player from the in-game alliances screen; the app files it.
     ReportPlayer(crate::app_messages::ReportPlayer),
+    /// The viewer of a replay asked to take control of one of its players from where it is; the
+    /// app starts that game in place of the replay.
+    TakeControl(crate::app_messages::TakeControl),
     /// Current minimap color/terrain toggle values, read once when the game loop ends so they can
     /// be persisted to settings. Either field is `None` if its game global wasn't located.
     MinimapSettings {
@@ -271,7 +274,9 @@ unsafe fn handle_game_request(request: GameThreadRequestType) {
                 let bw = get_bw();
                 let turn_seq = bw.snet_next_turn_sequence_number();
                 debug!("Doing lobby game init, turn seq = {turn_seq}");
-                bw.do_lobby_game_init(SETUP_INFO.get().unwrap().seed);
+                let seed = SETUP_INFO.get().unwrap().seed;
+                let seed = crate::replay_prefix::seed(seed);
+                bw.do_lobby_game_init(seed);
 
                 loop {
                     let sleep_time = until_next_lobby_init_step();
@@ -708,7 +713,10 @@ pub unsafe fn after_init_game_data() {
         // colors and replays play back recorded colors, so both are left untouched. Runs before
         // init_team_colors so the custom-color engine snapshots this randomized baseline, not
         // slot-order colors.
-        if !is_ums() && !is_replay() {
+        // A game taking control of a replay shows the colors the replay did.
+        if let Some(colors) = crate::replay_prefix::colors() {
+            bw.set_base_player_colors(colors);
+        } else if !is_ums() && !is_replay() {
             bw.randomize_base_player_colors();
         }
         // A shared-control team plays as one player, so all of its members' slots show one color.
@@ -1025,14 +1033,14 @@ pub fn replay_commands<'a>(
     commands
 }
 
-struct ReplayFrame<'a> {
-    frame: u32,
+pub(crate) struct ReplayFrame<'a> {
+    pub frame: u32,
     // (u8 storm_player, u8 command[...]) pairs repeated.
     // (Command length must be known from the data)
     commands: &'a [u8],
 }
 
-fn replay_next_frame(input: &[u8]) -> Option<(ReplayFrame<'_>, &[u8])> {
+pub(crate) fn replay_next_frame(input: &[u8]) -> Option<(ReplayFrame<'_>, &[u8])> {
     let &commands_len = input.get(4)?;
     let frame = LittleEndian::read_u32(input.get(..4)?);
     let rest = input.get(5..)?;
@@ -1211,13 +1219,19 @@ fn forced_game_logic_version() -> Option<u16> {
     })
 }
 
-fn sb_game_logic_version() -> u16 {
+/// The game logic version this game or replay plays with. A game taking control of a replay plays
+/// with the replay's, as replay playback does.
+pub fn sb_game_logic_version() -> u16 {
     #[cfg(debug_assertions)]
     if let Some(version) = forced_game_logic_version() {
         return version;
     }
     if is_replay() {
         sbat_replay_data()
+            .map(|x| x.game_logic_version)
+            .unwrap_or(0)
+    } else if crate::replay_prefix::is_active() {
+        crate::replay_prefix::shieldbattery_data()
             .map(|x| x.game_logic_version)
             .unwrap_or(0)
     } else {
@@ -1229,6 +1243,10 @@ fn sb_game_logic_version() -> u16 {
 pub fn disabled_logic_fixes() -> u32 {
     if is_replay() {
         sbat_replay_data()
+            .map(|x| x.disabled_logic_fixes)
+            .unwrap_or(0)
+    } else if crate::replay_prefix::is_active() {
+        crate::replay_prefix::shieldbattery_data()
             .map(|x| x.disabled_logic_fixes)
             .unwrap_or(0)
     } else if setup_info().is_some_and(|x| x.starcraft_compatible_replays == Some(true)) {

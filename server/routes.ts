@@ -77,7 +77,7 @@ export default function applyRoutes(app: Koa, graphqlOrigin: string) {
   }
 
   router.get('/config', async ctx => {
-    ctx.body = serverConfig
+    ctx.body = { ...serverConfig, rallyRoomProtocol: 1 }
     ctx.type = 'application/json'
   })
 

@@ -36,6 +36,6 @@ export function makePublicAssetUrl(path: string) {
   if (publicAssetsUrl) {
     return publicAssetsUrl + slashlessPath
   } else {
-    return 'https://cdn.shieldbattery.net/public/' + slashlessPath
+    return makeServerUrl('/' + slashlessPath)
   }
 }

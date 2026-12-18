@@ -1,0 +1,29 @@
+appId: org.rallyroom.client
+productName: RallyRoom
+extraResources:
+  - from: game/dist
+    to: game/dist
+  - from: LICENSE
+    to: LICENSE-ShieldBattery.txt
+files:
+  - 'assets/**/*'
+  - 'dist/**/*'
+  # Exclusions last: a later pattern wins, so these would be undone by the includes above.
+  # node_modules is excluded because everything the app runs is bundled into dist/.
+  - '!node_modules/**/*'
+  - '!build/**/*'
+  - '!**/*.map'
+# Keep these identical to staging.yml, which is where a fuse that breaks the app gets caught.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  grantFileProtocolExtraPrivileges: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+nsis:
+  artifactName: '${productName}-setup-${version}.${ext}'
+win:
+  icon: icon.ico
+  target: nsis
+publish: null

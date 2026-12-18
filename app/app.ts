@@ -14,7 +14,8 @@ import {
 } from 'electron'
 import isDev from 'electron-is-dev'
 import localShortcut from 'electron-localshortcut'
-import { autoUpdater, NsisUpdater } from 'electron-updater'
+import { chooseServer } from './rally-connect'
+
 import { readFile } from 'fs/promises'
 import { createReadStream } from 'node:fs'
 import fsPromises, { copyFile, mkdtemp } from 'node:fs/promises'
@@ -26,8 +27,7 @@ import { buffer } from 'node:stream/consumers'
 import { container } from 'tsyringe'
 import { URL } from 'url'
 import swallowNonBuiltins from '../common/async/swallow-non-builtins'
-import { DEEP_LINK_SCHEMES } from '../common/deep-links'
-import { DISCORD_APPLICATION_IDS } from '../common/discord-presence'
+
 import { getErrorStack } from '../common/errors'
 import { FsDirent, TwitchOauthFlowResult, TypedIpcMain, TypedIpcSender } from '../common/ipc'
 import { LocalSettings } from '../common/settings/local-settings'
@@ -38,7 +38,7 @@ import { getClientShellTemplate, renderClientShell } from './client-shell'
 import currentSession from './current-session'
 import { findNewestDesyncTables } from './desync-evidence-tables'
 import { logCrashDumps, logMachineInfo, startLocalCrashReporter } from './diagnostics'
-import { DiscordPresence, isDiscordRunning } from './discord-presence'
+
 import { logElevationStatus } from './elevation'
 import { registerCurrentProgram } from './file-association'
 import { findInstallPath } from './find-install-path'
@@ -63,7 +63,6 @@ import SystemTray from './system-tray'
 import { hideToTray, showWindow } from './tray-window'
 import { getUserDataPath } from './user-data-path'
 import { DEFAULT_IDLE_THRESHOLD_MS, UserIdleWatcher } from './user-idle-watcher'
-import { isRunningUnderWine } from './wine'
 
 const collectPromise = import('./security/client').then(m => m.collect)
 /** Resolves to `undefined` unless the build configured an implementation to prefer. */
@@ -119,70 +118,10 @@ app
     )
   })
 
-let modelId: string
-// We override the default auto-updater URL so that we can use our Spaces CDN instead, should be
-// faster for people not in US East
-let updateUrl: string
-/**
- * The custom URL scheme this channel's build registers as an OS-level protocol handler
- * (`setAsDefaultProtocolClient`, below). The prod value reuses the "shieldbattery" name that also
- * serves as the renderer's in-app origin scheme (`protocol.registerSchemesAsPrivileged` and the
- * `will-navigate` handler): the two never interact, since an OS-launched link arrives as an argv
- * string parsed in `handleLaunchArgs`, never as a URL loaded into a webContents.
- */
-let deepLinkScheme: string
-/** The Discord application this channel publishes Rich Presence as. */
-let discordApplicationId: string
-switch ((app.name.split('-')[1] ?? '').toLowerCase()) {
-  case 'local':
-    modelId = 'net.shieldbattery.client.local'
-    // We don't auto-update on this client so this doesn't really matter
-    updateUrl = 'https://example.org/'
-    deepLinkScheme = DEEP_LINK_SCHEMES.local
-    discordApplicationId = DISCORD_APPLICATION_IDS.local
-    break
-  case 'staging':
-    modelId = 'net.shieldbattery.client.staging'
-    updateUrl = 'https://staging-cdn.shieldbattery.net/app/'
-    deepLinkScheme = DEEP_LINK_SCHEMES.staging
-    discordApplicationId = DISCORD_APPLICATION_IDS.staging
-    break
-  default:
-    modelId = 'net.shieldbattery.client'
-    updateUrl = 'https://cdn.shieldbattery.net/app/'
-    deepLinkScheme = DEEP_LINK_SCHEMES.production
-    discordApplicationId = DISCORD_APPLICATION_IDS.production
-    break
-}
+const modelId = 'org.rallyroom.client'
+const deepLinkScheme = 'rallyroom'
 setAppId(modelId)
 app.setAppUserModelId(modelId)
-
-autoUpdater.logger = logger
-// We control the download ourselves to avoid problems with double-downloading that this library
-// sometimes has
-autoUpdater.autoDownload = false
-autoUpdater.disableWebInstaller = true
-// The default check that an update was signed by us shells out to PowerShell, which Wine can't
-// run, so every update failed there. Under Wine the downloaded installer is still checked against
-// the SHA-512 the update feed lists.
-const nsisUpdater = autoUpdater as NsisUpdater
-const verifyUpdatePublisher = nsisUpdater.verifyUpdateCodeSignature
-nsisUpdater.verifyUpdateCodeSignature = async (publisherNames, updateFile) => {
-  if (await isRunningUnderWine()) {
-    logger.warn('Skipping the update publisher check under Wine')
-    return null
-  }
-  return verifyUpdatePublisher(publisherNames, updateFile)
-}
-let downloadingUpdate = false
-
-logger.info('Setting auto-updater url to: ' + updateUrl)
-autoUpdater.setFeedURL({
-  provider: 'generic',
-  url: updateUrl,
-  // NOTE(tec27): This is false for S3 because it doesn't support it, but I think Spaces will?
-  useMultipleRangeRequest: true,
-})
 
 // Set up our main file's protocol to enable the necessary features
 protocol.registerSchemesAsPrivileged([
@@ -220,7 +159,7 @@ let pendingReplaysToOpen: string[] = []
 // replaces an older pending one: clicking several links in a row should open the last one clicked,
 // not queue up every click.
 let pendingDeepLink: DeepLink | undefined
-let discordPresence: DiscordPresence | undefined
+
 // Only one Twitch OAuth flow can run at a time (it binds a fixed loopback port).
 let twitchOauthFlowActive = false
 // Settles the in-flight Twitch OAuth flow early (set while one is running).
@@ -746,76 +685,9 @@ function setupIpc(localSettings: LocalSettingsManager, scrSettings: ScrSettingsM
       mainWindow.minimize()
     })
 
-  let updateState:
-    | 'updaterUpToDate'
-    | 'updaterNewVersionFound'
-    | 'updaterNewVersionDownloaded'
-    | 'updaterDownloadError' = 'updaterUpToDate'
-  const sendUpdateState = () => {
-    if (mainWindow) {
-      mainWindow.webContents.send(updateState)
-    }
-  }
-  autoUpdater
-    .on('update-available', () => {
-      updateState = 'updaterNewVersionFound'
-      if (!downloadingUpdate) {
-        downloadingUpdate = true
-        autoUpdater.downloadUpdate().catch(err => {
-          logger.error(`Error downloading update: ${err?.stack ?? err}`)
-        })
-      }
-      sendUpdateState()
-    })
-    .on('update-not-available', () => {
-      updateState = 'updaterUpToDate'
-      sendUpdateState()
-    })
-    .on('update-downloaded', () => {
-      updateState = 'updaterNewVersionDownloaded'
-      downloadingUpdate = false
-      sendUpdateState()
-    })
-    .on(
-      'download-progress',
-      (progressInfo: {
-        total: number
-        delta: number
-        transferred: number
-        percent: number
-        bytesPerSecond: number
-      }) => {
-        mainWindow?.webContents.send('updaterDownloadProgress', {
-          bytesTransferred: progressInfo.transferred,
-          totalBytes: progressInfo.total,
-          bytesPerSecond: progressInfo.bytesPerSecond,
-        })
-      },
-    )
-    .on('error', () => {
-      if (updateState === 'updaterNewVersionFound') {
-        updateState = 'updaterDownloadError'
-        downloadingUpdate = false
-        sendUpdateState()
-      }
-    })
-
-  ipcMain
-    .on('updaterQuitAndInstall', () => {
-      quitReason ??= 'installing update'
-      autoUpdater.quitAndInstall()
-    })
-    .on('updaterGetState', event => {
-      TypedIpcSender.from(event.sender).send(updateState)
-    })
-
-  if (!isDev) {
-    ipcMain.on('networkSiteConnected', () => {
-      autoUpdater.checkForUpdates().catch(err => {
-        logger.error(`Error checking for updates: ${err?.stack ?? err}`)
-      })
-    })
-  }
+  ipcMain.on('updaterGetState', event => {
+    TypedIpcSender.from(event.sender).send('updaterUpToDate')
+  })
 
   ipcMain.on('chatNewMessage', (event, data) => {
     if (mainWindow && !mainWindow.isFocused()) {
@@ -841,13 +713,7 @@ function setupIpc(localSettings: LocalSettingsManager, scrSettings: ScrSettingsM
     }
   })
 
-  ipcMain.handle(
-    'discordCanShowActivity',
-    async () => !!discordPresence?.isLoaded && (await isDiscordRunning()),
-  )
-  ipcMain.on('discordSetActivity', (event, activity) => {
-    discordPresence?.setActivity(activity)
-  })
+  ipcMain.handle('discordCanShowActivity', async () => false)
 
   ipcMain.handle('pathsGetDocumentsPath', async event => {
     return app.getPath('documents')
@@ -1005,6 +871,9 @@ function setupIpc(localSettings: LocalSettingsManager, scrSettings: ScrSettingsM
     })
     .on('reportPlayer', (gameId, request) => {
       TypedIpcSender.from(mainWindow?.webContents).send('activeGameReportPlayer', gameId, request)
+    })
+    .on('takeControl', (gameId, request) => {
+      TypedIpcSender.from(mainWindow?.webContents).send('activeGameTakeControl', gameId, request)
     })
 
   app.on('will-quit', () => activeGameManager.quitWatchOnlyGamesOnAppExit())
@@ -1508,10 +1377,13 @@ async function createWindow() {
     frame: false,
     transparent: false,
     show: false,
-    title: 'ShieldBattery',
+    title: 'RallyRoom',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      additionalArguments: app.isPackaged ? [] : ['--sb-development-client'],
+      additionalArguments: [
+        '--rr-server=' + process.env.SB_SERVER,
+        ...(app.isPackaged ? [] : ['--sb-development-client']),
+      ],
       session: curSession,
       nodeIntegration: false,
       contextIsolation: true,
@@ -1605,7 +1477,6 @@ async function createWindow() {
     rendererReady = false
     // Without a renderer nothing keeps the activity current (a lobby's Join button would stay up
     // after the user's connection to it is gone). A new renderer sends its own once it loads.
-    discordPresence?.setActivity(null)
   })
   mainWindow.on('unresponsive', () => {
     logger.warning('Main window became unresponsive')
@@ -1664,16 +1535,6 @@ async function createWindow() {
     })
   }
 
-  if (!isDev) {
-    mainWindow.once('ready-to-show', () => {
-      ipcMain.on('networkSiteConnected', () => {
-        autoUpdater.checkForUpdates().catch(err => {
-          logger.error(`Error checking for updates: ${err?.stack ?? err}`)
-        })
-      })
-    })
-  }
-
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -1681,7 +1542,13 @@ async function createWindow() {
   return mainWindow.loadURL('shieldbattery://app')
 }
 
-app.on('ready', () => {
+app.on('ready', async () => {
+  const picker = await chooseServer()
+  if (!picker) {
+    app.quit()
+    return
+  }
+
   const localSettingsPromise = createLocalSettings()
   const scrSettingsPromise = createScrSettings()
   const programRegistrationPromise = registerCurrentProgram()
@@ -1709,12 +1576,6 @@ app.on('ready', () => {
   // Ctrl+W to close, Ctrl+R to refresh [which we don't want outside of dev])
   Menu.setApplicationMenu(null)
 
-  if (!isDev) {
-    autoUpdater.checkForUpdates().catch(err => {
-      logger.error(`Error checking for updates: ${err?.stack ?? err}`)
-    })
-  }
-
   Promise.resolve()
     .then(async () => {
       const [localSettings, scrSettings] = await Promise.all([
@@ -1739,6 +1600,7 @@ app.on('ready', () => {
       setupRefererOverrides(currentSession())
       gameServer = createGameServer(localSettings, scrSettings)
       await createWindow()
+      picker.destroy()
 
       try {
         const watchedFolders = resolveReplayFolders(await localSettings.get())
@@ -1774,23 +1636,9 @@ app.on('ready', () => {
         handleLaunchArgs(process.argv.slice(1))
       }
 
-      discordPresence = new DiscordPresence({
-        sdkPath: discordSdkPath('discord_partner_sdk.dll'),
-        applicationId: discordApplicationId,
-        // Like the deep link scheme, only packaged builds register how Discord can start the app:
-        // a dev build would point it at whichever checkout's electron.exe ran last.
-        launchCommand: isDev ? undefined : `"${process.execPath}"`,
-        onJoinLobby: lobbyId => {
-          openDeepLink({ type: 'lobby', lobbyId })
-          bringWindowForward()
-        },
-      })
-      discordPresence.start()
-
       app.on('will-quit', () => {
         localSettings.saveSettingsToDiskSync()
         scrSettings.saveSettingsToDiskSync()
-        discordPresence?.dispose()
       })
     })
     .catch(err => {

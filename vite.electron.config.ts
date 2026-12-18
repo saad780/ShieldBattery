@@ -49,7 +49,7 @@ function resolveServerUrl(isProd: boolean): string {
     return process.env.SB_SERVER
   }
   if (isProd) {
-    return 'https://shieldbattery.net'
+    return 'https://unconfigured.invalid'
   }
 
   // Read into a scratch object rather than `process.env`: this is the bundler's environment, and

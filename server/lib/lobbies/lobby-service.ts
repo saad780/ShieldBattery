@@ -339,6 +339,7 @@ function validatedLobbySettings({
   allowObservers,
   useLegacyLimits,
   starcraftCompatibleReplays,
+  enhancements,
   lockedAlliances,
 }: Omit<Lobbies.LobbySettings, 'numSlots'>): Lobbies.LobbySettings {
   if (isUms(gameType) && !hasUmsPlayerSlots(map)) {
@@ -372,6 +373,7 @@ function validatedLobbySettings({
     allowObservers,
     useLegacyLimits,
     starcraftCompatibleReplays,
+    enhancements: isUms(gameType) ? undefined : enhancements,
     lockedAlliances,
   }
 }
@@ -422,6 +424,7 @@ function advanceMapQueue(lobby: Lobby): { lobby: Lobby; skippedMapIds: SbMapId[]
         allowObservers: hasObservers(lobby),
         useLegacyLimits: lobby.useLegacyLimits,
         starcraftCompatibleReplays: lobby.starcraftCompatibleReplays,
+        enhancements: lobby.enhancements,
         lockedAlliances: lobby.lockedAlliances,
       })
       const updated = Lobbies.applySettingsChange(lobby, settings)
@@ -697,6 +700,7 @@ export class LobbyService {
     allowObservers,
     useLegacyLimits,
     starcraftCompatibleReplays,
+    enhancements,
     lockedAlliances,
     visibility,
     region,
@@ -715,6 +719,7 @@ export class LobbyService {
     allowObservers?: boolean
     useLegacyLimits?: boolean
     starcraftCompatibleReplays?: boolean
+    enhancements?: number
     lockedAlliances?: boolean
     visibility?: LobbyVisibility
     region?: GameServerRegionId
@@ -769,6 +774,7 @@ export class LobbyService {
       allowObservers: allowObservers ?? false,
       useLegacyLimits,
       starcraftCompatibleReplays,
+      enhancements,
       lockedAlliances,
       visibility: lobbyVisibility,
     })
@@ -1393,6 +1399,7 @@ export class LobbyService {
     allowObservers,
     useLegacyLimits,
     starcraftCompatibleReplays,
+    enhancements,
     lockedAlliances,
     mapQueue,
   }: {
@@ -1406,6 +1413,7 @@ export class LobbyService {
     allowObservers?: boolean
     useLegacyLimits?: boolean
     starcraftCompatibleReplays?: boolean
+    enhancements?: number
     lockedAlliances?: boolean
     mapQueue?: SbMapId[]
   }): Promise<void> {
@@ -1445,6 +1453,9 @@ export class LobbyService {
     const nextUseLegacyLimits = useLegacyLimits ?? current.useLegacyLimits
     const nextStarcraftCompatibleReplays =
       starcraftCompatibleReplays ?? current.starcraftCompatibleReplays
+    const nextEnhancements = isUms(nextGameType)
+      ? undefined
+      : (enhancements ?? current.enhancements)
     const nextLockedAlliances = lockedAlliances ?? current.lockedAlliances
     const nextMapQueue = fetchedQueue ?? current.mapQueue
 
@@ -1455,6 +1466,7 @@ export class LobbyService {
       allowObservers: nextAllowObservers,
       useLegacyLimits: nextUseLegacyLimits,
       starcraftCompatibleReplays: nextStarcraftCompatibleReplays,
+      enhancements: nextEnhancements,
       lockedAlliances: nextLockedAlliances,
     })
 
@@ -1466,6 +1478,7 @@ export class LobbyService {
     if (nextGameSubType !== current.gameSubType) changedSettings.push('gameSubType')
     if (nextAllowObservers !== hasObservers(current)) changedSettings.push('allowObservers')
     if (nextUseLegacyLimits !== current.useLegacyLimits) changedSettings.push('useLegacyLimits')
+    if (nextEnhancements !== current.enhancements) changedSettings.push('enhancements')
     if (nextStarcraftCompatibleReplays !== current.starcraftCompatibleReplays) {
       changedSettings.push('starcraftCompatibleReplays')
     }
@@ -2525,6 +2538,7 @@ export class LobbyService {
         host: lobby.host.userId,
         useLegacyLimits: lobby.useLegacyLimits,
         starcraftCompatibleReplays: lobby.starcraftCompatibleReplays,
+        enhancements: lobby.enhancements,
         visibility: lobby.visibility,
       },
       lockedAlliances: hasLockedAlliances(lobby),
