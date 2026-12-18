@@ -85,7 +85,7 @@ function RoutedPlayRoot({ routeParams }: { routeParams: { tab?: string } }) {
   const routeTab = normalizeTab(routeParams.tab)
   const [storedLastActiveTab, setLastActiveTab] =
     useUserLocalStorageValue<PlayTab>('play.lastActiveTab')
-  const lastActiveTab = normalizeTab(storedLastActiveTab) ?? PlayTab.Matchmaking
+  const lastActiveTab = normalizeTab(storedLastActiveTab) ?? PlayTab.Lobbies
   const [activeTab, setActiveTab] = useState(routeTab ?? lastActiveTab)
   const onTabChange = useStableCallback((tab: PlayTab) => {
     setLastActiveTab(tab)

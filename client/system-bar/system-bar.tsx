@@ -4,7 +4,6 @@ import { DEV_INDICATOR } from '../../common/flags'
 import { useIsAdmin } from '../admin/admin-permissions'
 import { AdminReportCounts } from '../admin/admin-report-counts'
 import { MaterialIcon } from '../icons/material/material-icon'
-import Lockup from '../logos/lockup-system-bar-24px.svg?react'
 import { Tooltip } from '../material/tooltip'
 import { push } from '../navigation/routing'
 import { labelLarge, labelMedium } from '../styles/typography'
@@ -52,11 +51,13 @@ const DevIndicator = styled.div`
   -webkit-app-region: no-drag;
 `
 
-const StyledLockup = styled(Lockup)`
-  width: auto;
-  height: 24px;
-  flex-grow: 0;
-  flex-shrink: 0;
+const StyledLockup = styled.strong`
+  ${labelLarge};
+  margin-left: 8px;
+  letter-spacing: 0.5px;
+  & span {
+    color: #81ecd3;
+  }
 `
 
 const VersionTextRoot = styled.div`
@@ -86,7 +87,9 @@ export function SystemBar() {
       <SizeLeft />
       <SizeRight />
       <LeftSide>
-        <StyledLockup />
+        <StyledLockup>
+          Rally<span>Room</span>
+        </StyledLockup>
         <VersionText />
         <HistoryButtons />
         {DEV_INDICATOR ? (

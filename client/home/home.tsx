@@ -32,6 +32,7 @@ import {
 import { BottomLinks } from './bottom-links'
 import { HomeSection, HomeSectionTitle } from './home-section'
 import { useLastSeenUrgentMessage } from './last-seen-urgent-message'
+import { RallyHome } from './rally-home'
 import { SplashContent } from './splash'
 
 const Root = styled.div`
@@ -157,6 +158,10 @@ const HomeLiveQuery = graphql(/* GraphQL */ `
 `)
 
 export function Home() {
+  return IS_ELECTRON ? <RallyHome /> : <WebsiteHome />
+}
+
+function WebsiteHome() {
   const { t } = useTranslation()
   const [{ data: homeData, error: homeError }] = useQuery({
     query: HomeQuery,
