@@ -3,7 +3,7 @@
   "productName": "RallyRoom-Local",
   "productFilename": "RallyRoom-Local",
   "private": true,
-  "version": "12.5.5",
+  "version": "12.5.6",
   "description": "RallyRoom multiplayer, based on ShieldBattery",
   "main": "dist/index.js",
   "license": "MIT",

@@ -8,15 +8,17 @@ pub(super) const IDLE: u32 = 16;
 pub(super) const CYCLE: u32 = 32;
 pub(super) const TRAIN: u32 = 64;
 pub(super) const LIMIT: u32 = 63 << 9;
+pub(super) const AUTO_MINE: u32 = 1 << 15;
 pub(super) const VERSION: u32 = 1 << 16;
 
 pub(super) fn controls(value: u32) -> u32 {
-    if !(VERSION..=VERSION + (36 << 9) + 511).contains(&value)
+    if !(VERSION..=VERSION + AUTO_MINE + (36 << 9) + 511).contains(&value)
+        || limit(value) > 48
         || (value & TRAIN != 0 && value & BUILDINGS == 0)
     {
         return 0;
     }
-    value & (LIMIT | 127)
+    value & (AUTO_MINE | LIMIT | 127)
 }
 
 pub(super) fn limit(value: u32) -> usize {
@@ -69,6 +71,11 @@ mod tests {
         assert_eq!(controls(84479) & (ARMY | IDLE | CYCLE | ZOOM | GROUPS), 61);
         assert_eq!(limit(controls(0)), 12);
         assert_eq!(controls(84480), 0);
+        assert_eq!(controls(84479) & AUTO_MINE, 0);
+        assert_eq!(controls(VERSION | AUTO_MINE), AUTO_MINE);
+        assert_eq!(controls(84479 | AUTO_MINE), controls(84479) | AUTO_MINE);
+        assert_eq!(limit(controls(84479 | AUTO_MINE)), 48);
+        assert_eq!(controls(84480 | AUTO_MINE), 0);
         assert_eq!(controls(VERSION | TRAIN), 0);
         assert_eq!(controls(VERSION | 256 | 128), 0);
     }

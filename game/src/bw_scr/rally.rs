@@ -1,5 +1,6 @@
 //! Local controls for opt-in private lobbies. Never put a raw unit pointer in retained state.
 //! Each order is issued through the game's normal local selection and command path.
+mod mining;
 mod plan;
 use self::plan::*;
 use super::draw_overlay::BwVars;
@@ -36,7 +37,11 @@ fn resolve(array: UnitArray, tag: u32, player: u8) -> Option<Unit> {
 // forwards returned packets directly so synthetic selects cannot recurse through this hook.
 pub(super) fn expand(command: &[u8]) -> Option<Vec<Vec<u8>>> {
     let &op = command.first()?;
+    if mining::sending() {
+        return None;
+    }
     let mut active = ACTIVE.lock();
+    mining::manual_order(op, active.as_ref());
     let selection = active.as_mut()?;
     match op {
         id::SELECT
@@ -243,6 +248,7 @@ impl Controls {
                 ..Default::default()
             };
         }
+        mining::step(bw, self.enabled & AUTO_MINE != 0);
         if allowed == 0 {
             return;
         }
@@ -467,6 +473,7 @@ impl Controls {
                     (IDLE, "F3 · Idle worker"),
                     (CYCLE, "Tab · Cycle types"),
                     (TRAIN, "Distribute training"),
+                    (AUTO_MINE, "Auto-mine at resource rally points"),
                 ] {
                     if self.allowed & flag == 0 {
                         continue;

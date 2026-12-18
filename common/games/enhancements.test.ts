@@ -34,6 +34,22 @@ describe('RallyRoom lobby permissions', () => {
     }
     expect(() => withLimit(CASUAL, 49)).toThrow()
   })
+  test('auto-mining is independent of selection size, race and building controls', () => {
+    const oldCasual = 84479
+    expect(validEnhancements(oldCasual)).toBe(true)
+    expect(oldCasual & permissions.autoMine).toBe(0)
+    expect(toggle(oldCasual, 'autoMine')).toBe(CASUAL)
+    expect(validEnhancements(oldCasual + 1)).toBe(false)
+    for (const limit of [12, 24, 48]) {
+      const base = withLimit(CLASSIC, limit)
+      const enabled = toggle(base, 'autoMine')
+      expect(validEnhancements(enabled)).toBe(true)
+      expect(selectionLimit(enabled)).toBe(limit)
+      expect(toggle(enabled, 'autoMine')).toBe(base)
+      expect(enabled & permissions.buildings).toBe(0)
+    }
+  })
+
   test('changing rules clears readiness and removing building support disables production', () => {
     expect(changesGameSettings(['enhancements'])).toBe(true)
     const noBuildings = toggle(CASUAL, 'buildings')

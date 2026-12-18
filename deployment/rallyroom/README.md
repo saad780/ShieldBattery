@@ -21,6 +21,9 @@ RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/Sh
 | F3 | Cycle and center idle workers |
 | Tab | Cycle through types in the selection |
 | Train | Send one training order to a matching building with a short queue |
+| Auto-mine at resource rally points | Newly trained SCVs, Probes and Drones gather from the selected mineral patch or gas building. |
+
+Use RallyRoom 12.5.6 or later on every PC for auto-mining. In a Casual game the host can uncheck **Auto-mine at resource rally points**. In a Classic game the host can enable just that option. Players can switch it off in the F10 menu. Rally a Command Center, Nexus, Hatchery, Lair or Hive directly onto the resource. Workers rallied to a bare geyser wait for an Extractor, Refinery or Assimilator you own to finish there. Giving a worker a different order cancels its assignment. Ground rallies and workers already in the field keep their usual behavior.
 
 The native panel shows up to 12 units or one building. Extra selections are indicated by circles and a total. The client splits movement, targeted orders, stop and hold into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
 

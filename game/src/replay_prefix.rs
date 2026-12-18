@@ -195,6 +195,11 @@ pub fn is_active() -> bool {
     prefix().is_some()
 }
 
+/// Local input must wait until playback hands control back to the players.
+pub fn is_fast_forwarding() -> bool {
+    is_active() && !FINISHED.load(Ordering::Relaxed)
+}
+
 /// The colors the replay this game takes control of showed its players in, so that the game shows
 /// them the same.
 pub fn colors() -> Option<&'static bw::RgbColors> {

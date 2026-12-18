@@ -1,4 +1,4 @@
-/** The low nine bits are permissions. Bits 9–14 hold the selection limit minus 12.
+/** Bits 0–8 and 15 are permissions. Bits 9–14 hold the selection limit minus 12.
  * Bit 16 marks version 1 so older clients never interpret a future schema as this one. */
 export const permissions = {
   zoom: 1,
@@ -8,12 +8,13 @@ export const permissions = {
   idle: 16,
   cycle: 32,
   production: 64,
+  autoMine: 1 << 15,
   recovery: 128,
   rejoin: 256,
 } as const
 export type Enhancement = keyof typeof permissions
 export const CLASSIC = 1 << 16
-export const CASUAL = CLASSIC | (36 << 9) | 511
+export const CASUAL = CLASSIC | permissions.autoMine | (36 << 9) | 511
 export function selectionLimit(value: number) {
   return 12 + ((value >> 9) & 63)
 }
@@ -28,6 +29,7 @@ export function validEnhancements(value: unknown): value is number {
     Number.isInteger(value) &&
     value >= CLASSIC &&
     value <= CASUAL &&
+    selectionLimit(value) <= 48 &&
     (!(value & permissions.production) || !!(value & permissions.buildings))
   )
 }

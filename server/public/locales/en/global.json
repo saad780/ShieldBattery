@@ -2739,6 +2739,7 @@
   "rallyroom": {
     "all": "Enable all",
     "army": "Select all army",
+    "autoMine": "Auto-mine at resource rally points",
     "buildings": "Multiple building selection",
     "controls": "Gameplay enhancements",
     "cycle": "Cycle unit types with Tab",

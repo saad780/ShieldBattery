@@ -46,6 +46,8 @@ jobs:
           corepack pnpm install --frozen-lockfile
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Pop-Location
+      - name: Check both release builds
+        run: node game/gates.mjs --build --only clippy-release,clippy-release-x86
       - name: Package local installer
         run: corepack pnpm run dist:rallyroom
         env:
