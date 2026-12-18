@@ -263,15 +263,6 @@ impl GameState {
             }
         };
 
-        if info.replay_prefix.is_some() && (info.is_replay() || self.netcode_v2_setup.is_some()) {
-            let err =
-                GameInitError::ReplayPrefix("only a solo game can start from a replay".into());
-            return future::err(err).boxed();
-        }
-        if let Err(e) = crate::replay_prefix::configure(info.replay_prefix.as_ref()) {
-            return future::err(GameInitError::ReplayPrefix(e)).boxed();
-        }
-
         let info = Arc::new(info);
         // The complete initialization logic is split between the future in this function and
         // InitInProgress, both places poking bw's state as well.. It may probably be better to move
@@ -286,6 +277,11 @@ impl GameState {
             }
         };
         let local_user = init_state.local_user.clone();
+        if let Err(e) =
+            crate::replay_prefix::configure(&info, local_user.id, self.netcode_v2_setup.as_deref())
+        {
+            return future::err(GameInitError::ReplayPrefix(e)).boxed();
+        }
         // Set before BW initializes, so the loading screen knows which participant is this client
         // from its first frame.
         game_thread::set_local_user_id(local_user.id);

@@ -241,6 +241,36 @@ function ConnectedLobby() {
     <LobbyRoom
       viewerId={selfUser.id}
       onSendChatMessage={(message, onError) => {
+        if (/^\/resume\b/i.test(message.trim())) {
+          const match = /^\/resume\s+([0-9a-f-]{36})\s+(\d+)$/i.exec(message.trim())
+          if (!match) {
+            dispatch(
+              openSimpleDialog(
+                'Resume a game',
+                'Use /resume followed by the original game ID and frame number.',
+              ),
+            )
+            return
+          }
+          dispatch(
+            startCountdown(
+              false,
+              {
+                ...actionSpec,
+                onError: () => {
+                  dispatch(
+                    openSimpleDialog(
+                      'Unable to resume',
+                      'Check the recording and frame. The original host, map, teams, races and slots must match. Everyone must be ready and recovery enabled.',
+                    ),
+                  )
+                },
+              },
+              { sourceGameId: match[1], resumeFrame: Number(match[2]) },
+            ),
+          )
+          return
+        }
         dispatch(
           sendChat(message, {
             onSuccess: () => {},

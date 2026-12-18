@@ -253,6 +253,7 @@ impl UiState {
 pub fn build_view(knobs: &Knobs, elapsed: f64) -> DisconnectView {
     let tick = if knobs.auto_tick { elapsed as u64 } else { 0 };
     DisconnectView {
+        drop_after_seconds: overlay_ui::disconnect::DROP_UNLOCK_UI.as_secs(),
         rows: knobs
             .rows
             .iter()

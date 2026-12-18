@@ -2,10 +2,7 @@
 //! initializing it with the replay's seed and player table and running the replay's recorded
 //! commands for every frame before that one. BW is deterministic, so a game initialized like the
 //! replay's and given the same commands reproduces it frame for frame; from the chosen frame on,
-//! the local user plays the player they took over, and the other players stand idle.
-//!
-//! Only a solo game (no other users) can take control: the players the local user doesn't take
-//! over are seated as humans with no one behind them, which no network session could carry.
+//! the original players continue in their own seats. Network games use a fresh locked roster.
 //!
 //! The prefix is simulated as fast as the game can step, a time budget at a time, with the game
 //! drawing in between. The local player's own commands, other than the turn's sync, are dropped
@@ -16,7 +13,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::app_messages::{MapPoint, ReplayPrefixSetup};
+use crate::app_messages::{GameSetupInfo, MapPoint, NetcodeV2Setup, ReplayPrefixSetup, SbUserId};
 use crate::bw::commands;
 use crate::bw::players::StormPlayerId;
 use crate::bw::{self, Bw};
@@ -54,27 +51,90 @@ static FINISHED: AtomicBool = AtomicBool::new(false);
 
 /// Reads the replay a game's setup takes control of. Called once per game process, before the
 /// game is initialized.
-pub fn configure(setup: Option<&ReplayPrefixSetup>) -> Result<(), String> {
-    let prefix = setup.map(load).transpose()?;
+pub fn configure(
+    info: &GameSetupInfo,
+    local: SbUserId,
+    network: Option<&NetcodeV2Setup>,
+) -> Result<(), String> {
+    let prefix = info
+        .replay_prefix
+        .as_ref()
+        .map(|setup| load(setup, info, local, network))
+        .transpose()?;
     if PREFIX.set(prefix).is_err() {
         return Err("a replay prefix was already configured".into());
     }
     Ok(())
 }
 
-fn load(setup: &ReplayPrefixSetup) -> Result<Prefix, String> {
+fn load(
+    setup: &ReplayPrefixSetup,
+    info: &GameSetupInfo,
+    local: SbUserId,
+    network: Option<&NetcodeV2Setup>,
+) -> Result<Prefix, String> {
+    if info.is_replay() || info.enhancements.unwrap_or_default() & 128 == 0 {
+        return Err("this match does not allow replay recovery".into());
+    }
+    if std::fs::metadata(&setup.path)
+        .map_err(|e| e.to_string())?
+        .len()
+        > 64 * 1024 * 1024
+    {
+        return Err("recording is too large".into());
+    }
     let data = std::fs::read(&setup.path)
         .map_err(|e| format!("can't read replay {:?}: {e}", setup.path))?;
     let file =
         replay_file::read(&data).map_err(|e| format!("can't read replay {:?}: {e}", setup.path))?;
-    let storm_ids = seat_storm_ids(&file.players(), setup.player_id)?;
-    let shieldbattery = match file.shieldbattery.as_deref() {
-        Some(data) => Some(
-            replay::parse_shieldbattery_data(data)
-                .ok_or("the replay's ShieldBattery section can't be read")?,
-        ),
-        None => None,
-    };
+    if setup.frame == 0 || setup.frame > file.header().replay_end_frame {
+        return Err("frame outside recording".into());
+    }
+    let data = file
+        .shieldbattery
+        .as_deref()
+        .filter(|data| data.len() >= 0x61)
+        .ok_or("missing RallyRoom recording data")?;
+    let mut source = Vec::new();
+    replay::write_uuid(&mut source, &setup.source_game_id).map_err(|e| e.to_string())?;
+    if data[..2] != 4u16.to_le_bytes() || data[0x26..0x36] != source || data[0x5d] & 128 == 0 {
+        return Err("the recording does not match the recovery request".into());
+    }
+    let parsed = replay::parse_shieldbattery_data(data).ok_or("invalid recording metadata")?;
+    if parsed.user_ids.get(usize::from(setup.player_id)) != Some(&local) {
+        return Err("this slot belongs to another player".into());
+    }
+    let players = file.players();
+    let mut storm_ids = seat_storm_ids(&players, setup.player_id)?;
+    if let Some(network) = network {
+        if file.seed() != info.seed
+            || network.roster.len() != parsed.user_ids.iter().filter(|id| id.0 != 0).count()
+        {
+            return Err("the original seed and player roster are required".into());
+        }
+        for seat in &network.roster {
+            let i = parsed
+                .user_ids
+                .iter()
+                .position(|id| *id == seat.user_id)
+                .ok_or("player not in recording")?;
+            if !info
+                .slots
+                .get(i)
+                .is_some_and(|slot| slot.is_human() && slot.user_id == Some(seat.user_id))
+                || players[i].player_type != bw::PLAYER_TYPE_HUMAN
+            {
+                return Err("the starting slots do not match the recording".into());
+            }
+            let index = players[i].storm_id as usize;
+            *storm_ids
+                .get_mut(index)
+                .ok_or("invalid recorded player number")? = u32::from(seat.slot);
+        }
+    } else if parsed.user_ids.iter().filter(|id| id.0 != 0).count() != 1 {
+        return Err("all original players are required".into());
+    }
+    let shieldbattery = Some(parsed);
     info!(
         "Replay prefix: {:?} runs to frame {}, player {} takes control, seed {:#x}, {} command \
          bytes",

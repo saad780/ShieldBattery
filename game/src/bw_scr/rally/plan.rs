@@ -86,8 +86,10 @@ mod tests {
                     if p[0] == 0x63 {
                         assert!(usize::from(p[1]) <= width);
                         group = p[2..]
-                            .chunks_exact(4)
-                            .map(|v| u32::from_le_bytes(v.try_into().unwrap()))
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .map(|v| u32::from_le_bytes(*v))
                             .collect();
                         assert_eq!(group.len(), p[1] as usize);
                     } else {

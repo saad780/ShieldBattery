@@ -840,13 +840,19 @@ impl OverlayState {
             (false, _) => None,
         };
         self.self_link_lost_since = self_since;
-        let disconnect_view = disconnect::build_disconnect_view(
+        let mut disconnect_view = disconnect::build_disconnect_view(
             disconnect_status,
             users,
             &self.disconnect_roster(bw, disconnect_status, now),
             self_since.map_or(0, |since| now.saturating_duration_since(since).as_secs()),
             now,
         );
+        if setup_info.and_then(|s| s.enhancements).unwrap_or_default() & 256 != 0 {
+            disconnect_view.drop_after_seconds = 300;
+            for row in &mut disconnect_view.rows {
+                row.drop_unlocked &= row.seconds >= disconnect_view.drop_after_seconds;
+            }
+        }
         let net_stats_view =
             net_stats.map(|status| netstat::build_netstat_view(status, net_rollback, users));
         // The log is built only while its modal is up, and lives beside the shell for the frame

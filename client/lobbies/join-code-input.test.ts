@@ -42,23 +42,21 @@ describe('client/lobbies/join-code-input', () => {
     })
 
     test('accepts the prod scheme URL', () => {
-      expect(parseJoinCodeInput(`shieldbattery://lobbies/${LOBBY_ID}`)).toEqual({
+      expect(parseJoinCodeInput(`rallyroom://lobbies/${LOBBY_ID}`)).toEqual({
         kind: 'lobbyId',
         id: LOBBY_ID,
       })
     })
 
     test('accepts a channel-suffixed scheme URL', () => {
-      expect(
-        parseJoinCodeInput(`shieldbattery-staging://lobbies/${LOBBY_ID}/my-cool-lobby`),
-      ).toEqual({
+      expect(parseJoinCodeInput(`rallyroom-staging://lobbies/${LOBBY_ID}/my-cool-lobby`)).toEqual({
         kind: 'lobbyId',
         id: LOBBY_ID,
       })
     })
 
     test('accepts a scheme URL in any case', () => {
-      expect(parseJoinCodeInput(`SHIELDBATTERY://lobbies/${LOBBY_ID}`)).toEqual({
+      expect(parseJoinCodeInput(`RALLYROOM://lobbies/${LOBBY_ID}`)).toEqual({
         kind: 'lobbyId',
         id: LOBBY_ID,
       })

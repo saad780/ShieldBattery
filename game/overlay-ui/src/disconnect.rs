@@ -188,6 +188,7 @@ pub struct DisconnectRowView {
 /// setup. The render path takes only this (plus an egui context), so it renders identically in the
 /// game DLL and the host preview.
 pub struct DisconnectView {
+    pub drop_after_seconds: u64,
     /// Every player of this game other than the local one, in roster order.
     pub rows: Vec<DisconnectRowView>,
     pub self_state: SelfState,
@@ -432,7 +433,7 @@ fn draw_roster(ui: &mut Ui, view: &DisconnectView) -> DisconnectOutcome {
             if index > 0 {
                 ui.add_space(ROW_SPACING);
             }
-            draw_row(ui, row, &mut clicked);
+            draw_row(ui, row, &mut clicked, view.drop_after_seconds);
         }
         clicked
     });
@@ -443,7 +444,7 @@ fn draw_roster(ui: &mut Ui, view: &DisconnectView) -> DisconnectOutcome {
                 "disconnect.dropRule",
                 "Drop unlocks {{seconds}} seconds after a player disconnects, per player. Dropped \
                  players lose the game.",
-                seconds = DROP_UNLOCK_UI.as_secs()
+                seconds = view.drop_after_seconds
             ),
             tr!(
                 "disconnect.waitingCost",
@@ -527,7 +528,7 @@ fn draw_title_block(ui: &mut Ui, title: &str, subtitle: &str, clock: Option<&str
 
 /// Draws one player's row: who they are, what their connection is doing, and — for a player the
 /// game is waiting on — the manual drop.
-fn draw_row(ui: &mut Ui, row: &DisconnectRowView, clicked: &mut Vec<u8>) {
+fn draw_row(ui: &mut Ui, row: &DisconnectRowView, clicked: &mut Vec<u8>, drop_after_seconds: u64) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(width, ROW_HEIGHT), Sense::hover());
     let corner_radius = theme::radius(theme::RADIUS_TIGHT);
@@ -627,7 +628,7 @@ fn draw_row(ui: &mut Ui, row: &DisconnectRowView, clicked: &mut Vec<u8>) {
             );
             if has_drop {
                 ui.add_space(BUTTON_MARGIN);
-                draw_drop_button(ui, row, clicked);
+                draw_drop_button(ui, row, clicked, drop_after_seconds);
             }
         },
     );
@@ -647,10 +648,15 @@ fn color_bar(ui: &mut Ui, color: Color32) {
 
 /// Draws the drop control for a row whose player is known to be gone: an outlined countdown while
 /// the relay would refuse the request, then a lit, clickable one.
-fn draw_drop_button(ui: &mut Ui, row: &DisconnectRowView, clicked: &mut Vec<u8>) {
+fn draw_drop_button(
+    ui: &mut Ui,
+    row: &DisconnectRowView,
+    clicked: &mut Vec<u8>,
+    drop_after_seconds: u64,
+) {
     let spec = text::button_label(12.5).with_letter_spacing(1.4).tabular();
     if !row.drop_unlocked {
-        let remaining = DROP_UNLOCK_UI.as_secs().saturating_sub(row.seconds);
+        let remaining = drop_after_seconds.saturating_sub(row.seconds);
         let label = tr!(
             "disconnect.dropCountdown",
             "Drop in {{time}}",
@@ -777,6 +783,7 @@ mod tests {
 
     fn peers(rows: Vec<DisconnectRowView>) -> DisconnectView {
         DisconnectView {
+            drop_after_seconds: DROP_UNLOCK_UI.as_secs(),
             rows,
             self_state: SelfState::Healthy,
             self_seconds: 0,
@@ -853,6 +860,7 @@ mod tests {
         );
         assert!(
             !DisconnectView {
+                drop_after_seconds: DROP_UNLOCK_UI.as_secs(),
                 rows: Vec::new(),
                 self_state: SelfState::Reconnecting,
                 self_seconds: 3,

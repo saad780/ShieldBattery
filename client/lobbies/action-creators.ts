@@ -385,11 +385,15 @@ export function leaveLobby(spec: RequestHandlingSpec<void>): ThunkAction {
  * Starts the countdown into the lobby's next game. Without `force`, a lobby whose seated members
  * haven't all marked themselves ready refuses to start.
  */
-export function startCountdown(force: boolean, spec: RequestHandlingSpec<void>): ThunkAction {
+export function startCountdown(
+  force: boolean,
+  spec: RequestHandlingSpec<void>,
+  recovery?: { sourceGameId: string; resumeFrame: number },
+): ThunkAction {
   return currentLobbyRequest(spec, lobbyId =>
     fetchJson<void>(apiUrl`lobbies/${lobbyId}/start-countdown`, {
       method: 'POST',
-      body: encodeBodyAsParams<StartLobbyCountdownRequest>({ clientId, force }),
+      body: encodeBodyAsParams<StartLobbyCountdownRequest>({ clientId, force, ...recovery }),
       signal: spec.signal,
     }),
   )

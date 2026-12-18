@@ -230,6 +230,8 @@ export interface GetLobbyMapUrlResponse {
 
 /** The body of a request by the host to start the lobby's game. */
 export interface StartLobbyCountdownRequest extends LobbyClientRequest {
+  sourceGameId?: string
+  resumeFrame?: number
   /**
    * When set, the countdown begins even though some of the lobby's seated members have not marked
    * themselves ready. Without it, a lobby that isn't fully ready refuses to start. A seated member

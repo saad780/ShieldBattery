@@ -7,8 +7,8 @@
  */
 export const DEEP_LINK_SCHEMES = {
   production: 'rallyroom',
-  staging: 'shieldbattery-staging',
-  local: 'shieldbattery-local',
+  staging: 'rallyroom-staging',
+  local: 'rallyroom-local',
 } as const
 
 /** Every deep-link scheme any channel registers; the allowlist for parsing pasted links. */

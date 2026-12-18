@@ -56,7 +56,15 @@ export function isReplayMapInfo(map: MapInfoJson | ReplayMapInfo): map is Replay
   return (map as ReplayMapInfo).isReplay
 }
 
+export interface RecoverySource {
+  gameId: string
+  hash: string
+  url: string
+  frame: number
+  seed: number
+}
 export interface GameSetup {
+  recovery?: RecoverySource
   /**
    * The id of the game, used by the server to identify it for sending commands and receiving
    * results.
@@ -145,6 +153,7 @@ export interface GameSetup {
 
 /** Starts a solo game in the state a replay shows at a given frame. */
 export interface ReplayPrefixSetup {
+  sourceGameId: string
   /** The path of the replay file. */
   path: string
   /** The first frame the game is played live. */

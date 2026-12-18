@@ -4,7 +4,9 @@ import createDeferred, { Deferred } from '../../../common/async/deferred'
 import swallowNonBuiltins from '../../../common/async/swallow-non-builtins'
 import { GameServerRegion, GameServerRegionId } from '../../../common/game-server-regions'
 import { GameConfig, GameSource } from '../../../common/games/configuration'
+import { RecoverySource } from '../../../common/games/game-launch-config'
 import { GameType, isTeamType } from '../../../common/games/game-type'
+import { GameRecord } from '../../../common/games/games'
 import {
   adjustedGameSubType,
   BenchedUser,
@@ -102,6 +104,7 @@ import {
   setLobbySeatsGetter,
   setLobbySummaryGetter,
 } from './lobby-summaries'
+import { matchesOriginalGame } from './recovery'
 
 export class LobbyServiceError extends CodedError<LobbyServiceErrorCode> {}
 
@@ -2462,6 +2465,8 @@ export class LobbyService {
   }
 
   startCountdown({
+    original,
+    recovery,
     client,
     lobbyId: expectedLobbyId,
     force,
@@ -2474,6 +2479,8 @@ export class LobbyService {
      * all.
      */
     force?: boolean
+    original?: GameRecord
+    recovery?: RecoverySource
   }): void {
     const lobby = this.getLobbyForClient(client, expectedLobbyId)
     if (!hasOpposingSides(lobby)) {
@@ -2514,22 +2521,6 @@ export class LobbyService {
       }
     }
 
-    // Warm the lobby's regions during the countdown, before its session is created.
-    this._warmLobbyRegions(lobby)
-
-    const lobbyId = lobby.id
-    const countdownTimer = createDeferred<void>()
-    countdownTimer.catch(swallowNonBuiltins)
-    const countdown: Countdown = {
-      timer: countdownTimer,
-      timeout: this.clock.setTimeout(() => countdownTimer.resolve(), COUNTDOWN_MS),
-      endsAt: this.clock.monotonicNow() + COUNTDOWN_MS,
-    }
-    this.lobbyCountdowns.set(lobbyId, countdown)
-
-    this._publishTo(lobby, { type: 'startCountdown', countdown: this._countdownJson(countdown) })
-    this._publishListChange('delete', lobby)
-
     const gameConfig: GameConfig = {
       gameType: lobby.gameType,
       gameSubType: lobby.gameSubType,
@@ -2560,17 +2551,41 @@ export class LobbyService {
         ),
     }
 
+    if (recovery && (!original || !matchesOriginalGame(original, lobby.map!.id, gameConfig))) {
+      throw new LobbyServiceError(
+        LobbyServiceErrorCode.InvalidSlotOperation,
+        'Restore the original map, host, seats, races and game settings to resume',
+      )
+    }
+
+    // Warm the lobby's regions during the countdown, before its session is created.
+    this._warmLobbyRegions(lobby)
+
+    const lobbyId = lobby.id
+    const countdownTimer = createDeferred<void>()
+    countdownTimer.catch(swallowNonBuiltins)
+    const countdown: Countdown = {
+      timer: countdownTimer,
+      timeout: this.clock.setTimeout(() => countdownTimer.resolve(), COUNTDOWN_MS),
+      endsAt: this.clock.monotonicNow() + COUNTDOWN_MS,
+    }
+    this.lobbyCountdowns.set(lobbyId, countdown)
+
+    this._publishTo(lobby, { type: 'startCountdown', countdown: this._countdownJson(countdown) })
+    this._publishListChange('delete', lobby)
+
     // The countdown and game load run to completion on their own: every failure downstream of
     // this point resolves into cancel events published to the lobby rather than an error to the
     // caller, so the operation is done (as far as the caller is concerned) once the countdown has
     // begun.
-    this._runCountdownAndLoad(lobby, gameConfig, countdownTimer).catch(swallowNonBuiltins)
+    this._runCountdownAndLoad(lobby, gameConfig, countdownTimer, recovery).catch(swallowNonBuiltins)
   }
 
   private async _runCountdownAndLoad(
     lobby: Lobby,
     gameConfig: GameConfig,
     countdownTimer: Deferred<void>,
+    recovery?: RecoverySource,
   ): Promise<void> {
     const lobbyId = lobby.id
     let usersAtFault: SbUserId[] | undefined
@@ -2593,6 +2608,7 @@ export class LobbyService {
         netcodeV2Pubkey: networkByUser.get(s.userId!)?.netcodeV2Pubkey,
       }))
       const gameLoadResult = await this.gameLoader.loadGame({
+        recovery,
         players: loadedPlayers,
         playerInfos: getPlayerInfos(lobby),
         mapId: lobby.map!.id,

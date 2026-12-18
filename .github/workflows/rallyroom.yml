@@ -8,6 +8,10 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,9 +26,10 @@ jobs:
         with:
           workspaces: ./game
           cache-on-failure: true
-      - name: Build and test the game runtime
-        run: |
-          node game/gates.mjs --build
+      # game-ci.yml runs tests and clippy separately on both Windows architectures.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
       - name: Install packaging tools
         run: |
           corepack enable
@@ -34,7 +39,6 @@ jobs:
           corepack pnpm install --frozen-lockfile
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Pop-Location
-          cargo install cargo-about --locked --features cli
       - name: Package local installer
         run: corepack pnpm run dist:rallyroom
         env:

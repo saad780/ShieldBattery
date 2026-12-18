@@ -210,6 +210,9 @@ pub unsafe fn add_shieldbattery_data(
     // --- Format version 3 ---
     // 0x5c     u8 random_picks (one bit per BW player id that picked Random in the lobby)
     //
+    // --- Format version 4 ---
+    // 0x5d     u32 RallyRoom lobby settings
+    //
     // A new format version only ever appends fields, so a build that knows an older version
     // still reads every field it knows from a newer one (see `parse_shieldbattery_data`). A change
     // that can't be made by appending needs a new section id instead, which older builds skip.
@@ -268,7 +271,7 @@ pub unsafe fn add_shieldbattery_data(
 /// Writes as big-endian bytes 0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, ...
 /// (Just doing this by hand as it's just 30 lines,
 /// could use uuid crate otherwise to be more efficient)
-fn write_uuid<W: io::Write>(mut out: W, id: &str) -> Result<(), io::Error> {
+pub(crate) fn write_uuid<W: io::Write>(mut out: W, id: &str) -> Result<(), io::Error> {
     fn bad_format() -> io::Error {
         io::Error::other("Invalid UUID string")
     }

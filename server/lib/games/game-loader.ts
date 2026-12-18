@@ -7,6 +7,7 @@ import { extendableDeadline } from '../../../common/async/extendable-deadline'
 import { timeoutPromise } from '../../../common/async/timeout-promise'
 import { GameServerRegionId } from '../../../common/game-server-regions'
 import { GameConfig, GameSource } from '../../../common/games/configuration'
+import { RecoverySource } from '../../../common/games/game-launch-config'
 import { GamePlayerRank, GameSetup, PlayerInfo } from '../../../common/games/game-launch-config'
 import { GameLoaderEvent } from '../../../common/games/game-loader-network'
 import { GameType } from '../../../common/games/game-type'
@@ -383,6 +384,7 @@ const LoadingDatas = {
  * Parameters to `GameLoader.loadGame`.
  */
 export interface GameLoadRequest {
+  recovery?: RecoverySource
   /** Associates the registered game with the caller before any setup events are delivered. */
   onGameRegistered?: (gameId: string) => void
   /**
@@ -621,6 +623,7 @@ export class GameLoader {
    *   or be rejected if the load failed.
    */
   loadGame({
+    recovery,
     players,
     playerInfos,
     mapId,
@@ -654,6 +657,7 @@ export class GameLoader {
         onGameRegistered?.(gameId)
 
         this.doGameLoad({
+          recovery,
           gameId,
           mapId,
           gameConfig,
@@ -1283,6 +1287,7 @@ export class GameLoader {
   }
 
   private doGameLoad({
+    recovery,
     gameId,
     mapId,
     gameConfig,
@@ -1293,6 +1298,7 @@ export class GameLoader {
     gameId: string
     mapId: SbMapId
     gameConfig: GameConfig
+    recovery?: RecoverySource
     resultCodes: Map<SbUserId, string>
     playerInfos: PlayerInfo[]
     ranks?: GamePlayerRank[]
@@ -1381,7 +1387,7 @@ export class GameLoader {
           .get(gameId)
           ?.extendDeadline(LOCAL_ONLY_GAME_LOAD_TIMEOUT - GAME_LOAD_TIMEOUT)
       }
-      const seed = generateSeed()
+      const seed = recovery?.seed ?? generateSeed()
       // Persist the networking mode and initialization seed before distributing setup. A failed
       // write must fail the load so the recorded config agrees with the setup players receive and
       // result reconciliation knows whether results must come from the relay.
@@ -1452,6 +1458,7 @@ export class GameLoader {
           gameId,
           setup: {
             ...generalSetup,
+            recovery,
             useNetcodeV2,
             resultCode: resultCodes.get(userId)!,
             isChatRestricted: restrictionsSet.has(userId),
@@ -1531,7 +1538,9 @@ export class GameLoader {
               slots,
               // EUD triggers can write to memory the rollback snapshot doesn't cover. They only run
               // in UMS games (a melee game on an EUD map runs melee triggers instead).
-              canRollBack: !(gameConfig.gameType === GameType.UseMapSettings && map.mapData.isEud),
+              canRollBack:
+                !recovery &&
+                !(gameConfig.gameType === GameType.UseMapSettings && map.mapData.isEud),
               signal,
               onProvisioning: regions => this.handleGameServerProvisioning(gameId, regions),
             }),

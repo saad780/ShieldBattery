@@ -44,6 +44,7 @@ pub(super) fn build_disconnect_view(
     // beyond the check: no names are resolved and no roster is walked.
     if troubled.is_empty() && self_state == ViewSelfState::Healthy {
         return DisconnectView {
+            drop_after_seconds: crate::netcode_v2::DROP_UNLOCK_UI.as_secs(),
             rows: Vec::new(),
             self_state,
             self_seconds,
@@ -100,6 +101,7 @@ pub(super) fn build_disconnect_view(
         });
     }
     DisconnectView {
+        drop_after_seconds: crate::netcode_v2::DROP_UNLOCK_UI.as_secs(),
         rows,
         self_state,
         self_seconds,

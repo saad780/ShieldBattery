@@ -41,11 +41,15 @@ import { ALL_RACE_CHARS } from '../../../common/races'
 import { SbUserId } from '../../../common/users/sb-user-id'
 import { makeErrorConverterMiddleware } from '../errors/coded-error'
 import { asHttpError, HttpErrorWithPayload } from '../errors/error-with-payload'
+import { getSignedUrl } from '../files'
+import { getGameRecord } from '../games/game-models'
 import { httpApi, httpBeforeAll } from '../http/http-api'
 import { httpBefore, httpGet, httpPost } from '../http/route-decorators'
 import logger from '../logging/logger'
 import { ROLLED_OUTCOME_REQUEST_KEYS } from '../messaging/rolled-outcome-request-schema'
 import NotificationService from '../notifications/notification-service'
+import { replayPath } from '../replays/paths'
+import { getBestReplayForGame } from '../replays/replay-models'
 import ensureLoggedIn from '../session/ensure-logged-in'
 import { AccountSettingsService } from '../settings/account-settings-service'
 import createThrottle from '../throttle/create-throttle'
@@ -760,10 +764,41 @@ export class LobbyApi {
       body: Joi.object<StartLobbyCountdownRequest>({
         clientId: clientIdSchema,
         force: Joi.boolean(),
+        sourceGameId: Joi.string().uuid(),
+        resumeFrame: Joi.number().integer().min(1).max(0x7fffffff),
       }),
     })
     const client = this.getClientSockets(ctx.session!.user.id, body.clientId)
 
+    if (body.sourceGameId !== undefined || body.resumeFrame !== undefined) {
+      if (!body.sourceGameId || !body.resumeFrame || body.force) throw new httpErrors.BadRequest()
+      const original = await getGameRecord(body.sourceGameId)
+      if (
+        !original ||
+        original.config.seed === undefined ||
+        !original.config.teams.flat().some(p => !p.isComputer && p.id === client.userId)
+      ) {
+        throw new httpErrors.Forbidden('Only original players can resume a game')
+      }
+      const replay = await getBestReplayForGame(body.sourceGameId)
+      if (!replay || body.resumeFrame > replay.header.frames) {
+        throw new httpErrors.BadRequest('No recording at this frame')
+      }
+      const url = await getSignedUrl(replayPath(replay.id), { expires: 600 })
+      this.lobbyService.startCountdown({
+        client,
+        lobbyId: params.lobbyId,
+        original,
+        recovery: {
+          gameId: original.id,
+          seed: original.config.seed,
+          frame: body.resumeFrame,
+          hash: replay.hash.toString('hex'),
+          url,
+        },
+      })
+      return
+    }
     this.lobbyService.startCountdown({ client, lobbyId: params.lobbyId, force: body.force })
   }
 

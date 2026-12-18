@@ -28,7 +28,7 @@ export function getServerOrigin() {
 
 /**
  * Returns an URL for a path that is supposed to be in a public assets directory. In case it's not
- * set (should be very rare), we default to our production server CDN.
+ * set (should be very rare), we use the selected server.
  */
 export function makePublicAssetUrl(path: string) {
   const slashlessPath = path.startsWith('/') ? path.substring(1) : '' + path

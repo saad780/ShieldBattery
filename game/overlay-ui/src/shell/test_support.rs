@@ -297,6 +297,7 @@ pub(super) fn run_frame(
 pub(super) fn disconnect_view(self_state: SelfState) -> DisconnectView {
     use crate::disconnect::{DisconnectRowView, PeerState};
     DisconnectView {
+        drop_after_seconds: crate::disconnect::DROP_UNLOCK_UI.as_secs(),
         rows: vec![DisconnectRowView {
             slot: 3,
             name: "Rhynso".to_string(),

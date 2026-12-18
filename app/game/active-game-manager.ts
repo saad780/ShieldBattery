@@ -1,5 +1,5 @@
 import { HKCU, REG_SZ, WindowsRegistry } from '@shieldbattery/windows-registry'
-import { app, screen } from 'electron'
+import { app, net, screen } from 'electron'
 import isDev from 'electron-is-dev'
 import { EventEmitter } from 'node:events'
 import { promises as fsPromises } from 'node:fs'
@@ -63,6 +63,7 @@ import { holdHighPerformanceGpu } from './gpu-preference'
 import { MapStore } from './map-store'
 import { NetcodeV2KeyRing } from './netcode-v2-key-ring'
 import { generateNetcodeV2KeyPair, NetcodeV2KeyPair } from './netcode-v2-keys'
+import { ReplayStore } from './replay-store'
 import { findRecentGameCrashEvents } from './windows-crash-events'
 
 // Fixed local UDP port for the game's netcode endpoint (normally ephemeral). A dev aid: pinning a
@@ -194,7 +195,7 @@ function reportedStatus(game: ActiveGameInfo): ReportedGameStatus {
     extra: game.status?.extra,
     launchErrorKind: game.status?.launchErrorKind,
     isReplay: game.config ? isReplayLaunchConfig(game.config) : false,
-    isLocalOnly: game.config?.setup.replayPrefix !== undefined,
+    isLocalOnly: game.config?.setup.replayPrefix !== undefined && !game.config.setup.recovery,
     networkStatus: game.networkStatus,
   }
 }
@@ -554,6 +555,58 @@ export class ActiveGameManager extends EventEmitter<ActiveGameManagerEvents> {
    * game, which tells the server so it cancels the load right away.
    */
   private prepareMap(game: ActiveGameInfo) {
+    const recovery = game.config!.setup.recovery
+    if (!recovery) {
+      this.prepareGameMap(game)
+      return
+    }
+    game.mapReady = false
+    this.downloadRecovery(game.config!).then(
+      () => {
+        if (this.activeGame !== game) return
+        this.prepareGameMap(game)
+        this.maybeSendGameSetup(game)
+      },
+      err => {
+        if (this.activeGame !== game) return
+        log.error(`Could not prepare recording for ${game.id}: ${getErrorStack(err)}`)
+        this.sendQuit(game.id, game.processConnected === true)
+        this.setStatus(game, GameStatus.Error, new Error('Recording unavailable or invalid'))
+        this.activeGame = null
+      },
+    )
+  }
+
+  private async downloadRecovery(config: GameLaunchConfig) {
+    const { setup, localUser } = config
+    const { hash, url, frame, gameId } = setup.recovery!
+    const endpoint = new URL(url)
+    const playerId = setup.slots.findIndex(slot => slot.userId === localUser.id)
+    if (
+      playerId < 0 ||
+      playerId > 7 ||
+      !/^[a-f0-9]{64}$/.test(hash) ||
+      endpoint.origin !== process.env.SB_SERVER ||
+      !endpoint.pathname.startsWith('/files/replays/')
+    ) {
+      throw new Error('Invalid recovery source')
+    }
+    const store = new ReplayStore(path.join(app.getPath('userData'), 'replays'))
+    let file = await store.getPathIfExists(hash, hash)
+    if (!file) {
+      const response = await net.fetch(endpoint.href, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(30000),
+      })
+      const size = Number(response.headers.get('content-length'))
+      if (!response.ok || !size || size > 64 * 1024 * 1024)
+        throw new Error('Invalid recording response')
+      file = await store.storeReplay(hash, hash, await response.arrayBuffer())
+    }
+    setup.replayPrefix = { path: file, frame, playerId, sourceGameId: gameId }
+  }
+
+  private prepareGameMap(game: ActiveGameInfo) {
     const { map } = game.config!.setup
     if (isReplayMapInfo(map) || !map.mapUrl) {
       game.mapReady = true

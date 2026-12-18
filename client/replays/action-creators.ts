@@ -417,13 +417,22 @@ export function takeControlOfReplay(request: TakeControlOfReplayRequest): ThunkA
     if (
       game.config.gameSource !== GameSource.Lobby ||
       !((game.config.gameSourceExtra?.enhancements ?? 0) & permissions.recovery) ||
-      request.sbUserId !== self.user.id ||
-      game.config.teams.flat().filter(p => !p.isComputer).length !== 1
+      request.sbUserId !== self.user.id
     ) {
       dispatch(
         openSimpleDialog(
           'Replay recovery',
-          'Solo recovery requires your own game against computers with recovery enabled.',
+          'Choose your original slot in a game recorded with recovery enabled.',
+        ),
+      )
+      return
+    }
+    if (game.config.teams.flat().filter(p => !p.isComputer).length > 1) {
+      const command = `/resume ${game.id} ${request.frame}`
+      dispatch(
+        openSimpleDialog(
+          'Resume with the original players',
+          `Recreate the original lobby with the same host, map, teams, races and computers. Once everyone is ready, the host can enter this in lobby chat. ${command}`,
         ),
       )
       return
@@ -484,6 +493,7 @@ export function takeControlOfReplay(request: TakeControlOfReplayRequest): ThunkA
           // The game seeds itself with the replay's seed.
           seed: 0,
           replayPrefix: {
+            sourceGameId: game.id,
             path: request.path,
             frame: request.frame,
             playerId: request.playerSlot,

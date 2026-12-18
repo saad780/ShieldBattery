@@ -563,6 +563,7 @@ pub struct GameSetupInfo {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayPrefixSetup {
+    pub source_game_id: String,
     pub path: String,
     /// The first frame the game is played live.
     pub frame: u32,

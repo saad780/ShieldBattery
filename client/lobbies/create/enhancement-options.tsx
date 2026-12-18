@@ -88,6 +88,13 @@ export function EnhancementOptions({
           onClick={() => onChange(CLASSIC)}
         />
       </Actions>
+      <CheckBox
+        name='rr-limit'
+        label={t('rallyroom.expanded', 'Expanded unit selection')}
+        disabled={disabled}
+        checked={selectionLimit(value) > 12}
+        onChange={() => onChange(withLimit(value, selectionLimit(value) > 12 ? 12 : 48))}
+      />
       <label>
         {t('rallyroom.limit', 'Selection limit')}{' '}
         <input

@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, clipboard, net } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -18,7 +18,7 @@ export async function chooseServer() {
     : []
   const picker = new BrowserWindow({
     width: 525,
-    height: 410,
+    height: 465,
     resizable: false,
     autoHideMenuBar: true,
     title: 'RallyRoom',
@@ -35,7 +35,7 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
 </style><h1>Rally<b>Room</b></h1><p>Private multiplayer for StarCraft</p>
 <form action="https://connect.invalid/"><label>Server IP address<input autofocus required autocomplete="off" name="ip" list="previous" placeholder="192.0.2.1 or 192.0.2.1:443" maxlength="21" value="${addresses[0] ?? ''}"></label>
 <datalist id="previous">${addresses.map(a => '<option value="' + a + '">').join('')}</datalist>
-<button>Connect to server</button><output id="status" aria-live="polite"></output></form></html>`
+<button>Connect to server</button><button name="copy" value="1" style="margin-top:8px;background:#25364d;color:#fff">Copy server address</button><output id="status" aria-live="polite"></output></form></html>`
   await picker.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page))
   return new Promise<BrowserWindow | undefined>(resolve => {
     picker.once('closed', () => resolve(undefined))
@@ -44,18 +44,22 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
       picker.webContents.executeJavaScript(
         'document.getElementById("status").textContent=' + JSON.stringify(message),
       )
-    picker.webContents.on('will-navigate', async (event, url) => {
-      event.preventDefault()
+    const submit = async (url: string) => {
       if (pending || !url.startsWith('https://connect.invalid/?')) return
       const origin = serverOrigin(new URL(url).searchParams.get('ip') ?? '')
       if (!origin) {
         await status('Enter a valid IPv4 address and optional port.')
         return
       }
+      if (new URL(url).searchParams.has('copy')) {
+        await clipboard.writeText(new URL(origin).host)
+        await status('Server address copied.')
+        return
+      }
       pending = true
       try {
         await status('Checking the server…')
-        const reply = await fetch(origin + '/config', {
+        const reply = await net.fetch(origin + '/config', {
           redirect: 'error',
           signal: AbortSignal.timeout(8000),
         })
@@ -86,6 +90,12 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
       } finally {
         pending = false
       }
+    }
+    picker.webContents.on('will-navigate', (event, url) => {
+      event.preventDefault()
+      void submit(url).catch(() => {
+        if (!picker.isDestroyed()) picker.close()
+      })
     })
   })
 }
