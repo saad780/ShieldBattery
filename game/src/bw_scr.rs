@@ -286,6 +286,7 @@ pub struct BwScr {
     /// The status panel's unit wireframes, one frame per unit id. `None` (unlocated) leaves the
     /// overlay drawing every unit with its command icon.
     wirefram: Option<Value<*mut scr::DdsGrpSet>>,
+    image_grps: Option<Value<*mut *mut c_void>>,
     /// The palette remap the wireframes' layers are colored through, read from the game's files on
     /// the first draw. Its outer `None` is a remap not yet read; its inner one a remap the game had
     /// no readable file for.

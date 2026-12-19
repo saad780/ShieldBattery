@@ -1,4 +1,4 @@
-//! Health bars under units that are not selected, drawn by the game itself.
+//! Native health bars for observer panels and selection visuals for extended groups.
 //!
 //! SC:R draws a selected unit's health bar as one more image of the unit's sprite: an image with
 //! a draw function of its own, put at the head of the sprite's image list so that it is the last
@@ -23,8 +23,9 @@ use hashbrown::HashMap;
 use libc::c_void;
 use parking_lot::Mutex;
 
-use super::selection::SPRITE_SELECTED;
+use super::selection::{SELECTION_CIRCLE_IMAGES, SPRITE_SELECTED, SPRITE_SELECTION_CIRCLE};
 use crate::bw;
+use crate::bw::Bw;
 
 /// The image the game's health bars are, and the draw function that makes an image one.
 const HEALTH_BAR_IMAGE: u16 = 0x230;
@@ -107,10 +108,9 @@ impl BarBox {
     }
 }
 
-/// The header of a GRP of one frame, which is all of a GRP the game reads for a bar image: the
-/// frame's width is how wide it draws the bar.
+/// GRP header and the first frame. The frame measures both the selection ring and its bar.
 #[repr(C)]
-struct BarGrp {
+struct SingleFrameGrp {
     frame_count: u16,
     width: u16,
     height: u16,
@@ -127,6 +127,9 @@ struct BarGrp {
 struct Bar {
     unit: Unit,
     bar_box: BarBox,
+    generation: u8,
+    player: u8,
+    extended: bool,
 }
 
 /// The units the game is to draw health bars under though they are not selected.
@@ -148,10 +151,14 @@ impl UnitHealthBars {
 
     /// Sets the units to draw bars under from the next frame on, until set again. A unit
     /// sprites.dat gives no bar gets none.
-    pub fn set_wanted(&self, units: impl IntoIterator<Item = Unit>) {
+    pub fn set_wanted(&self, units: impl IntoIterator<Item = Unit>, extra: Vec<Unit>) {
         let mut wanted = self.wanted.lock();
         wanted.clear();
-        for unit in units {
+        for (unit, extended) in units
+            .into_iter()
+            .map(|u| (u, false))
+            .chain(extra.into_iter().map(|u| (u, true)))
+        {
             let Some(sprite) = unit.sprite() else {
                 continue;
             };
@@ -170,7 +177,16 @@ impl UnitHealthBars {
                 id.has_shields(),
                 third_row,
             );
-            wanted.insert(*sprite as usize, Bar { unit, bar_box });
+            wanted.insert(
+                *sprite as usize,
+                Bar {
+                    unit,
+                    bar_box,
+                    extended,
+                    generation: unsafe { (**unit).minor_unique_index },
+                    player: unit.player(),
+                },
+            );
         }
     }
 
@@ -180,6 +196,54 @@ impl UnitHealthBars {
     pub fn set_drawing(&self, main_pass: bool) {
         let drawing = main_pass && !self.wanted.lock().is_empty();
         self.drawing.store(drawing, Ordering::Relaxed);
+    }
+
+    /// Draw the circle before the backmost image. A ring in the HUD layer would cover the unit.
+    ///
+    /// # Safety
+    /// Same draw pass and image lifetime as `image_drawn`.
+    pub unsafe fn before_image(
+        &self,
+        image: *mut bw::Image,
+        draw_image: impl FnOnce(*mut bw::Image),
+    ) {
+        if !self.drawing.load(Ordering::Relaxed) {
+            return;
+        }
+        unsafe {
+            let sprite = (*image).parent;
+            if sprite.is_null()
+                || (*sprite).version_specific.scr.last_image != image
+                || (*sprite).flags & SPRITE_SELECTION_CIRCLE != 0
+            {
+                return;
+            }
+            if let Some(bar) = self.visible_bar(sprite)
+                && bar.extended
+                && let Some(mut circle) = native_circle(bar.unit)
+            {
+                draw_image(&raw mut circle);
+            }
+        }
+    }
+
+    unsafe fn visible_bar(&self, sprite: *mut bw::Sprite) -> Option<Bar> {
+        let bar = self.wanted.lock().get(&(sprite as usize)).copied()?;
+        unsafe {
+            let unit = bar.unit;
+            if (**unit).flingy.sprite != sprite
+                || unit.player() != bar.player
+                || (**unit).minor_unique_index != bar.generation
+                || (*sprite).flags & (SPRITE_SELECTED | SPRITE_HIDDEN) != 0
+            {
+                return None;
+            }
+            let main = (*sprite).version_specific.scr.main_image;
+            if !main.is_null() && (*main).flags & IMAGE_HIDDEN != 0 {
+                return None;
+            }
+        }
+        Some(bar)
     }
 
     /// Called once the game has drawn `image`, with the game's own function for drawing one.
@@ -203,27 +267,16 @@ impl UnitHealthBars {
             if sprite.is_null() || (*sprite).version_specific.scr.first_image != image {
                 return;
             }
-            let Some(bar) = self.wanted.lock().get(&(sprite as usize)).copied() else {
+            let Some(bar) = self.visible_bar(sprite) else {
                 return;
             };
             let unit = bar.unit;
-            // The unit can have died since it was wanted, and its sprite gone to something else.
-            // One that is selected has the game's own bar already.
-            if (**unit).flingy.sprite != sprite
-                || (*sprite).flags & (SPRITE_SELECTED | SPRITE_HIDDEN) != 0
-            {
-                return;
-            }
-            let main_image = (*sprite).version_specific.scr.main_image;
-            if !main_image.is_null() && (*main_image).flags & IMAGE_HIDDEN != 0 {
-                return;
-            }
             let BarBox {
                 width,
                 height,
                 down,
             } = bar.bar_box;
-            let mut grp = BarGrp {
+            let mut grp = SingleFrameGrp {
                 frame_count: 1,
                 width: u16::from(width),
                 height: u16::from(height),
@@ -252,6 +305,72 @@ impl UnitHealthBars {
             bar_image.parent = sprite;
             draw_image(&raw mut bar_image);
         }
+    }
+}
+
+/// Use the current local selection's rendering parameters and the target sprite's own
+/// circle size and offset. Neither the sprite list nor the selection pools are modified.
+/// The game consumes this temporary image synchronously, just like a temporary health bar.
+unsafe fn native_circle(unit: Unit) -> Option<bw::Image> {
+    let game = bw::get_bw();
+    let sprite = unit.sprite()?;
+    let fields = selectable_sprite(sprite.id())?;
+    let id = SELECTION_CIRCLE_IMAGES
+        .clone()
+        .nth(usize::from(fields.selection_circle()))?;
+    unsafe {
+        let mut samples = game
+            .client_selection()
+            .into_iter()
+            .flatten()
+            .filter(|u| u.player() == unit.player())
+            .filter_map(|u| u.sprite())
+            .flat_map(|sprite| sprite.images())
+            .filter(|i| SELECTION_CIRCLE_IMAGES.contains(&i.id().0) && !(***i).grp.is_null());
+        let first = samples.next()?;
+        let sample = if first.id().0 == id {
+            first
+        } else {
+            samples.find(|i| i.id().0 == id).unwrap_or(first)
+        };
+        let mut circle = (*sample).read();
+        if circle.image_id != id {
+            // Mixed selections can require a size absent from the twelve primary units.
+            // Only use the game's image table if it agrees with the live circle.
+            let grps = game.image_grps?.resolve();
+            if grps.is_null() || *grps.add(usize::from(circle.image_id)) != circle.grp {
+                return None;
+            }
+            circle.image_id = id;
+            circle.grp = *grps.add(usize::from(id));
+        }
+        if circle.grp.is_null() {
+            return None;
+        }
+        let header = circle.grp.cast::<SingleFrameGrp>();
+        let width = i16::from((*header).frame_width);
+        let height = i16::from((*header).frame_height);
+        if width == 0 || height == 0 {
+            return None;
+        }
+        let position = game.sprite_position((*sprite).cast());
+        circle.prev = std::ptr::null_mut();
+        circle.next = std::ptr::null_mut();
+        circle.parent = *sprite;
+        circle.x_offset = 0;
+        circle.y_offset = fields.selection_y();
+        circle.flags = (circle.flags | IMAGE_REDRAW) & !IMAGE_HIDDEN;
+        circle.map_position = bw::Point {
+            x: position.x - width / 2,
+            y: position.y + i16::from(circle.y_offset) - height / 2,
+        };
+        circle.grp_bounds = bw::Rect {
+            left: 0,
+            top: 0,
+            right: width,
+            bottom: height,
+        };
+        Some(circle)
     }
 }
 
@@ -303,8 +422,8 @@ mod tests {
 
         // The game reads the width of frame 0 two bytes into the first frame entry, which
         // follows a six-byte header.
-        assert_eq!(offset_of!(BarGrp, frame_x), 6);
-        assert_eq!(offset_of!(BarGrp, frame_width), 8);
-        assert_eq!(offset_of!(BarGrp, frame_height), 9);
+        assert_eq!(offset_of!(SingleFrameGrp, frame_x), 6);
+        assert_eq!(offset_of!(SingleFrameGrp, frame_width), 8);
+        assert_eq!(offset_of!(SingleFrameGrp, frame_height), 9);
     }
 }

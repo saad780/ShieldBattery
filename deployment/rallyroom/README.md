@@ -15,10 +15,11 @@ RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/Sh
 | --- | --- |
 | Wider view | In HD, start at 1.5× width. Scroll down over the map to zoom out to 2× or up to return to 1×. The F10 readout shows the measured width. Small maps limit the maximum. |
 | Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
+| Double-click a unit | Select your matching units on screen, up to the lobby limit of 12–48. |
 | Drag over buildings | Select several buildings. The primary building supplies the command card. |
 | Ctrl + number, Shift + number, number | Save, extend or recall a group |
 | F2 | Select available army units up to the current limit |
-| Idle worker button or F3 | Select and center the next idle worker. The button above the minimap shows how many are idle and disappears at zero. The total below supply includes all completed Drones, SCVs and Probes, even inside refineries or transports. |
+| Idle worker button or F3 | Select and center the next idle worker. The button above the minimap shows how many are idle and disappears at zero. The green count to the left of minerals includes all completed Drones, SCVs and Probes, even inside refineries or transports. |
 | Tab | Cycle through types in the selection |
 | Train | Send one training order to a matching building with a short queue |
 | Auto-mine at resource rally points | Newly trained SCVs, Probes and Drones gather from the selected mineral patch or gas building. |

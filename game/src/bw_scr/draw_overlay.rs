@@ -1779,13 +1779,16 @@ impl OverlayState {
                     self.events.push(Event::PointerMoved(pos));
                     None
                 }
-                WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP => {
+                WM_LBUTTONDOWN | WM_LBUTTONDBLCLK | WM_LBUTTONUP | WM_RBUTTONDOWN
+                | WM_RBUTTONUP => {
                     let (button, button_idx) = match msg {
-                        WM_LBUTTONUP | WM_LBUTTONDOWN => (PointerButton::Primary, 0),
+                        WM_LBUTTONUP | WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
+                            (PointerButton::Primary, 0)
+                        }
                         WM_RBUTTONUP | WM_RBUTTONDOWN => (PointerButton::Secondary, 1),
                         _ => return None,
                     };
-                    let pressed = matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN);
+                    let pressed = matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONDBLCLK | WM_RBUTTONDOWN);
                     let x = lparam as i16;
                     let y = (lparam >> 16) as i16;
                     let pos = self.window_pos_to_egui(x as i32, y as i32);

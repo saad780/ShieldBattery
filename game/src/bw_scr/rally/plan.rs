@@ -25,6 +25,27 @@ pub(super) fn limit(value: u32) -> usize {
     12 + ((value & LIMIT) >> 9) as usize
 }
 
+/// Keep the native selection first, then add visible matches in active-unit order. Each
+/// active unit occurs once. The unit under the pointer can be near the end of that list.
+pub(super) fn extend_type_selection(
+    primary: &[u32],
+    candidates: impl Iterator<Item = (u32, bool)>,
+    cap: usize,
+) -> Option<Vec<u32>> {
+    let mut selected = primary.to_vec();
+    let mut hit = false;
+    for (tag, near_pointer) in candidates {
+        hit |= near_pointer;
+        if selected.len() < cap && !primary.contains(&tag) {
+            selected.push(tag);
+        }
+        if hit && selected.len() >= cap {
+            break;
+        }
+    }
+    (hit && selected.len() > primary.len()).then_some(selected)
+}
+
 pub(super) const DEFAULT_VIEW_WIDTH: f32 = 1.5;
 pub(super) const MAX_VIEW_WIDTH: f32 = 2.0;
 
@@ -240,6 +261,21 @@ mod tests {
         assert_eq!(controls(84480 | AUTO_MINE), 0);
         assert_eq!(controls(VERSION | TRAIN), 0);
         assert_eq!(controls(VERSION | 256 | 128), 0);
+    }
+
+    #[test]
+    fn type_selection_keeps_the_native_batch_and_respects_the_lobby_cap() {
+        let primary: Vec<_> = (1..=12).rev().collect();
+        let matches = || (1..=70).map(|id| (id, id == 70));
+        for cap in [13, 24, 36, 48] {
+            let tags = extend_type_selection(&primary, matches(), cap).unwrap();
+            assert_eq!(tags.len(), cap);
+            assert_eq!(tags[..12], primary);
+            assert_eq!(tags[12..], (13..=cap as u32).collect::<Vec<_>>());
+        }
+        assert!(extend_type_selection(&primary, matches(), 12).is_none());
+        assert!(extend_type_selection(&primary, (1..=12).map(|id| (id, true)), 48).is_none());
+        assert!(extend_type_selection(&primary, (1..=25).map(|id| (id, false)), 48).is_none());
     }
 
     #[test]

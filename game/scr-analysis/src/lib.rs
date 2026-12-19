@@ -988,6 +988,10 @@ impl<'e> Analysis<'e> {
         self.0.statres_icons_ddsgrp()
     }
 
+    pub fn image_grps(&mut self) -> Option<Operand<'e>> {
+        self.0.image_grps()
+    }
+
     pub fn cmdicons(&mut self) -> Option<Operand<'e>> {
         self.0.cmdicons_ddsgrp()
     }

@@ -121,12 +121,12 @@ impl BwScr {
             }
 
             // Every image of every sprite in view goes through this, so it does nothing but
-            // read two flags unless the on-screen count has health bars to draw or units to light
-            // up.
+            // check flags unless there are bars, selection rings or highlights to draw.
             let address = self.draw_image.0 as usize - base;
             exe.hook_closure_address(
                 DrawImage,
                 move |image, orig| {
+                    self.unit_health_bars.before_image(image, |ring| orig(ring));
                     let commands = self.draw_commands.resolve();
                     let lit = self
                         .unit_highlights
@@ -418,8 +418,13 @@ impl BwScr {
                             if cfg!(debug_assertions) {
                                 self.handle_debug_ui_actions(&overlay_out, &mut render_state);
                             }
+                            let extra = if game_started && !is_replay_or_obs {
+                                super::rally::additional_selection(units, local_player_id)
+                            } else {
+                                Vec::new()
+                            };
                             self.unit_health_bars
-                                .set_wanted(overlay_out.health_bar_units.iter().copied());
+                                .set_wanted(overlay_out.health_bar_units.iter().copied(), extra);
                             self.unit_highlights
                                 .set_units(overlay_out.highlighted_units.iter().copied());
                             if show_entire_map != overlay_out.show_entire_map {

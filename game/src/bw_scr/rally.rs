@@ -67,6 +67,25 @@ fn resolve(array: UnitArray, tag: u32, player: u8) -> Option<Unit> {
         .filter(|&u| available(u, player))
 }
 
+/// Only the primary selection is in the game's twelve slots. The renderer supplies
+/// visuals for the other members without attaching images to simulation sprites.
+pub(super) fn additional_selection(array: Option<UnitArray>, player: u8) -> Vec<Unit> {
+    let active = ACTIVE.lock();
+    let (Some(selection), Some(array)) = (active.as_ref(), array) else {
+        return Vec::new();
+    };
+    if selection.player != player {
+        return Vec::new();
+    }
+    let primary = if selection.buildings { 1 } else { 12 };
+    selection
+        .tags
+        .iter()
+        .skip(primary)
+        .filter_map(|&tag| resolve(array, tag, player))
+        .collect()
+}
+
 // Called on the game thread, before the command is put in the outgoing turn. The caller
 // forwards returned packets directly so synthetic selects cannot recurse through this hook.
 pub(super) fn expand(command: &[u8]) -> Option<Vec<Vec<u8>>> {
@@ -138,6 +157,7 @@ enum Action {
     Idle,
     Cycle,
     Group(usize, bool, bool),
+    SameType(Pos2),
     Box(Rect, bool, Vec<u32>),
 }
 
@@ -186,11 +206,14 @@ impl Controls {
                 .map(|s| s.tags.clone())
                 .unwrap_or_default();
             self.start = Some((pos, saved));
-        } else if let Some((start, saved)) = self.start.take()
-            && start.distance(pos) > 5.0
-        {
-            self.pending
-                .push(Action::Box(Rect::from_two_pos(start, pos), shift, saved));
+        } else if let Some((start, saved)) = self.start.take() {
+            if start.distance(pos) > 5.0 {
+                self.pending
+                    .push(Action::Box(Rect::from_two_pos(start, pos), shift, saved));
+            } else if !shift && self.enabled & LIMIT != 0 {
+                // Let SC:R recognize double-clicks and Ctrl-clicks, including its own hit test.
+                self.pending.push(Action::SameType(pos));
+            }
         }
     }
 
@@ -449,6 +472,52 @@ impl Controls {
                         .filter(|&tag| resolve(array, tag, player).is_some_and(|u| u.id() == kind))
                         .collect()
                 }
+                Action::SameType(pos) => {
+                    // A single click returns one unit. Only a full native type selection needs
+                    // extending. Keep its first twelve in order for the command card and batches.
+                    if !accepts_input || current.len() != 12 || self.enabled & LIMIT == 0 {
+                        continue;
+                    }
+                    let Some(first) = resolve(array, current[0], player) else {
+                        continue;
+                    };
+                    let kind = first.id();
+                    if kind.is_building()
+                        || !bw
+                            .client_selection
+                            .iter()
+                            .flatten()
+                            .all(|u| u.id() == kind && bw.map_view.contains(&u.position()))
+                    {
+                        continue;
+                    }
+                    let view = bw.map_view;
+                    let scale = width / view.width.max(1) as f32;
+                    if pos.y >= view.height as f32 * scale {
+                        continue;
+                    }
+                    let visible = owned.filter(|u| u.id() == kind && view.contains(&u.position()));
+                    let candidates = visible.map(|unit| {
+                        let bounds = unit.collision_rect();
+                        let center = screen_point(bw, unit, width);
+                        let size = egui::vec2(
+                            f32::from(bounds.right - bounds.left),
+                            f32::from(bounds.bottom - bounds.top),
+                        );
+                        // Unit art can extend beyond the collision box. An empty click elsewhere
+                        // on the map must not expand an unchanged twelve-unit control group.
+                        let near = Rect::from_center_size(center, size * scale)
+                            .expand(16.0 * scale)
+                            .contains(pos);
+                        (array.to_unique_id(unit), near)
+                    });
+                    let Some(tags) =
+                        extend_type_selection(&current, candidates, limit(self.enabled))
+                    else {
+                        continue;
+                    };
+                    tags
+                }
                 Action::Box(rect, shift, saved) => {
                     let mut found: Vec<_> = owned
                         .filter(|&u| rect.contains(screen_point(bw, u, width)))
@@ -532,14 +601,6 @@ impl Controls {
                     continue;
                 };
                 portraits.push((tag, player_portrait(bw, u)));
-                if bw.map_view.contains(&u.position()) {
-                    let center = screen_point(bw, u, screen.width());
-                    painter.circle_stroke(
-                        center,
-                        if buildings { 22.0 } else { 10.0 },
-                        (1.5, Color32::LIGHT_GREEN),
-                    );
-                }
             }
             painter.text(
                 pos2(screen.center().x, 42.0),

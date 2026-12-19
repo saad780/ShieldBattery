@@ -804,6 +804,7 @@ impl BwScr {
             statres_icons: Value::new(ctx, statres_icons),
             cmdicons: Value::new(ctx, cmdicons),
             wirefram: wirefram.map(|op| Value::new(ctx, op)),
+            image_grps: analysis.image_grps().map(|op| Value::new(ctx, op)),
             wireframe_remap: OnceLock::new(),
             screen_x: Value::new(ctx, screen_x),
             screen_y: Value::new(ctx, screen_y),

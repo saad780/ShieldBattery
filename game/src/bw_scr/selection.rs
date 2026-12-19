@@ -368,14 +368,14 @@ const HP_BAR_POOL_LEN: usize = 0xc;
 /// Sprite flag: the sprite is in the local selection and shows a health bar.
 pub(super) const SPRITE_SELECTED: u8 = 0x8;
 /// Sprite flag: the sprite shows a selection circle from images `SELECTION_CIRCLE_IMAGES`.
-const SPRITE_SELECTION_CIRCLE: u8 = 0x1;
+pub(super) const SPRITE_SELECTION_CIRCLE: u8 = 0x1;
 /// Sprite flags: how many teammates have the sprite selected, as a two-bit count; a sprite with
 /// any shows one circle from images `TEAM_SELECTION_CIRCLE_IMAGES`.
 const SPRITE_TEAM_SELECTION_COUNT: u8 = 0x6;
 /// Every sprite flag saying the sprite shows a selection visual.
 pub(super) const SPRITE_SELECTION_VISUALS: u8 =
     SPRITE_SELECTED | SPRITE_SELECTION_CIRCLE | SPRITE_TEAM_SELECTION_COUNT;
-const SELECTION_CIRCLE_IMAGES: std::ops::RangeInclusive<u16> = 0x231..=0x23a;
+pub(super) const SELECTION_CIRCLE_IMAGES: std::ops::RangeInclusive<u16> = 0x231..=0x23a;
 const TEAM_SELECTION_CIRCLE_IMAGES: std::ops::RangeInclusive<u16> = 0x23b..=0x244;
 /// The draw function of a health bar image.
 const HP_BAR_DRAWFUNC: u8 = 0xb;
