@@ -20,6 +20,7 @@ static MINIMAP_EVENT_HANDLER: EventHandler = EventHandler::new();
 static FLUFF_EVENT_HANDLER: EventHandler = EventHandler::new();
 static MINIMAP_BUTTON1_EVENT_HANDLER: EventHandler = EventHandler::new();
 static MINIMAP_BUTTON2_EVENT_HANDLER: EventHandler = EventHandler::new();
+static FIRST_COMMAND_BUTTON_HANDLER: EventHandler = EventHandler::new();
 static CONSOLE_DIALOG_EVENT_HANDLERS: [EventHandler; console::CONSOLE_DIALOGS.len()] =
     [NEW_EVENT_HANDLER; console::CONSOLE_DIALOGS.len()];
 static REPLACED_DIALOG_EVENT_HANDLERS: [EventHandler; NativeDialog::ALL.len()] =
@@ -1016,6 +1017,36 @@ unsafe extern "C" fn console_dialog_event_handler(
             && !(name == MENU_BUTTON_DIALOG && !is_pointer_event(event))
         {
             return 0;
+        }
+        if name == console::COMMAND_PANEL_DIALOG && (*event).ty == 0xe && (*event).ext_type == 0 {
+            let result = orig(ctrl, event);
+            if let Some(button) = control.dialog().child_by_id(1)
+                && let Some(handler) = (**button).event_handler
+            {
+                let hook = FIRST_COMMAND_BUTTON_HANDLER.init(first_command_button);
+                if handler as usize != hook.func() as usize {
+                    button.set_event_handler(hook);
+                }
+            }
+            return result;
+        }
+        orig(ctrl, event)
+    }
+}
+
+/// Clicks and hotkeys both activate the first slot. Its command icon changes with the card.
+unsafe extern "C" fn first_command_button(
+    ctrl: *mut bw::Control,
+    event: *mut bw::ControlEvent,
+    orig: unsafe extern "C" fn(*mut bw::Control, *mut bw::ControlEvent) -> u32,
+) -> u32 {
+    unsafe {
+        if (*event).ty == 0xe
+            && (*event).ext_type == ACTIVATE_EXT_EVENT as usize
+            && (*ctrl).misc_u16 == bw_dat::unit::LARVA.0
+            && super::rally::select_larva()
+        {
+            return 1;
         }
         orig(ctrl, event)
     }

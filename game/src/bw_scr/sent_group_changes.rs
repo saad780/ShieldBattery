@@ -320,6 +320,7 @@ impl BwScr {
                 if let Some((_, group)) = GroupChange::from_command(command) {
                     SENT_GROUP_CHANGES.lock().ran(group, frame);
                 }
+                super::rally::production_ran(command);
             }
         }
     }

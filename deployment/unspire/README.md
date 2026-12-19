@@ -17,20 +17,21 @@ Unspire is a private multiplayer server and Windows launcher for StarCraft: Rema
 | F10 → Split console | Your race's own console, scaled down and split into three pieces along the bottom: the minimap on the left, the status panel and portrait in the middle, and the command card on the right. The map runs between and behind them. On by default at 70%. Adjust it from 50% to 100% or turn it off; the choice is kept for later games. HD graphics only. |
 | Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
 | Double-click a unit | Select your matching units on screen, up to the lobby limit of 12–48. |
-| Double-click a building | With **Multiple buildings** enabled, select your matching buildings on screen up to the lobby limit. Double-click any Hatchery, Lair or Hive to select all three types together. The clicked building stays primary. |
+| Double-click a building | With **Multiple buildings** enabled, select your matching buildings on screen up to the lobby limit. Double-click any Hatchery, Lair or Hive to select all three types together. |
 | Drag over buildings | Select several buildings. The primary building supplies the command card. |
+| Select Larva (S) | Select larvae from all selected Hatcheries, Lairs and Hives, up to the lobby limit. |
 | Ctrl + number, Shift + number, number | Save, extend or recall a group |
 | F2 | Select available army units up to the current limit |
 | Idle worker button or F3 | Select and center the next idle worker. The button above the minimap shows how many are idle and disappears at zero. The green count to the left of minerals includes all completed Drones, SCVs and Probes, even inside refineries or transports. |
 | Tab | Cycle through types in the selection |
-| Train | Send one training order to a matching building with a short queue |
+| Distribute training and upgrades | Each training order goes to a matching building with the shortest available queue. Each upgrade or research order goes to one free building of the same type. When the primary building is busy, another available one supplies the command card. |
 | Auto-mine at resource rally points | Newly trained SCVs, Probes and Drones gather from the selected mineral patch or gas building. |
 
 Use version 12.5.6 or later on every PC for auto-mining. In a Casual game the host can uncheck **Auto-mine at resource rally points**. In a Classic game the host can enable just that option. Players can switch it off in the F10 menu. Rally a Command Center, Nexus, Hatchery, Lair or Hive directly onto the resource. Workers rallied to a bare geyser wait for an Extractor, Refinery or Assimilator you own to finish there. Giving a worker a different order cancels its assignment. Ground rallies and workers already in the field keep their usual behavior.
 
 Groups of 13–48 units fill the bottom panel with one portrait per unit. Multiple buildings appear above the primary building’s queue. Click a portrait to select just that unit, Shift-click to remove it, Ctrl-click to keep its type, or right-click to center the camera on it.
 
-The client splits movement, targeted orders, stop and hold into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
+The client splits movement, targeted orders, stop, hold and larva morphs into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
 
 ## Private server interface
 

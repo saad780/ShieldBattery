@@ -2759,7 +2759,7 @@
       "title": "Log in to Unspire"
     },
     "none": "Disable all",
-    "production": "Distribute training across buildings",
+    "production": "Distribute training and upgrades across buildings",
     "ranked": {
       "unavailable": "Ranked play requires a verified account on this server."
     },

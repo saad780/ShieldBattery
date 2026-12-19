@@ -1,7 +1,9 @@
 //! Local controls for opt-in private lobbies. Never put a raw unit pointer in retained state.
 //! Each order is issued through the game's normal local selection and command path.
+mod larva;
 mod mining;
 mod plan;
+mod production;
 mod workers;
 use self::plan::*;
 use super::draw_overlay::{BwVars, player_portrait};
@@ -13,13 +15,16 @@ use overlay_ui::observer::{SelectedUnitClick, render_player_selection};
 use parking_lot::Mutex;
 use std::time::{Duration, Instant};
 
+pub(super) use larva::select_larva;
+pub(super) use production::production_ran;
+
 #[derive(Default)]
 struct Selection {
     tags: Vec<u32>,
     player: u8,
     buildings: bool,
-    train: bool,
-    cursor: usize,
+    enabled: u32,
+    production: production::Production,
 }
 
 // The engine also clamps zoom inside update_game_screen_size. Limit the override to the
@@ -74,6 +79,33 @@ fn resolve(array: UnitArray, tag: u32, player: u8) -> Option<Unit> {
         .filter(|&u| available(u, player))
 }
 
+impl Selection {
+    /// Install a nonempty, validated selection. Sending the primary batch calls back into
+    /// `expand`, so release the lock first and store any extra units after the send.
+    fn install(self, array: UnitArray) {
+        let n = if self.buildings {
+            1
+        } else {
+            self.tags.len().min(12)
+        };
+        let primary: Vec<_> = self.tags[..n]
+            .iter()
+            .filter_map(|&t| resolve(array, t, self.player))
+            .map(|u| *u)
+            .collect();
+        let game = bw::get_bw();
+        let command = select(&self.tags[..n]);
+        *ACTIVE.lock() = None;
+        unsafe {
+            game.engine_select(&primary);
+            (game.send_command)(command.as_ptr(), command.len());
+        }
+        if self.tags.len() > n {
+            *ACTIVE.lock() = Some(self);
+        }
+    }
+}
+
 /// Only the primary selection is in the game's twelve slots. The renderer supplies
 /// visuals for the other members without attaching images to simulation sprites.
 pub(super) fn additional_selection(array: Option<UnitArray>, player: u8) -> Vec<Unit> {
@@ -118,43 +150,28 @@ pub(super) fn expand(command: &[u8]) -> Option<Vec<Vec<u8>>> {
             *active = None;
             return None;
         }
+        id::TRAIN | id::RESEARCH | id::UPGRADE => {
+            return selection.distribute(unsafe { bw::get_bw().unit_array()? }, command);
+        }
         id::RIGHT_CLICK
         | id::RIGHT_CLICK_EXTENDED
         | id::TARGETED_ORDER
         | id::TARGETED_ORDER_EXTENDED
+        | id::UNIT_MORPH
         | 0x1a
-        | 0x2b
-        | 0x1f => (),
+        | 0x2b => (),
         _ => return None,
     }
     let array = unsafe { bw::get_bw().unit_array()? };
-    let first = resolve(array, *selection.tags.first()?, selection.player)?;
+    resolve(array, *selection.tags.first()?, selection.player)?;
     let units = selection.tags.iter().copied().filter_map(|tag| {
         let u = resolve(array, tag, selection.player)?;
         (u.id().is_building() == selection.buildings).then_some((tag, u))
     });
-    if op == 0x1f {
-        if !selection.train || !selection.buildings {
-            return None;
-        }
-        let queues: Vec<_> = units
-            .filter(|(_, u)| u.id() == first.id() && u.is_completed())
-            .map(|(tag, u)| {
-                let queue = unsafe { (**u).build_queue };
-                (tag, queue.iter().filter(|&&x| x != unit::NONE.0).count())
-            })
-            .collect();
-        let tag = shortest(&queues, &mut selection.cursor)?;
-        if tag == selection.tags[0] {
-            return None;
-        }
-        return Some(vec![
-            select(&[tag]),
-            command.to_vec(),
-            select(&selection.tags[..1]),
-        ]);
-    }
-    let tags: Vec<_> = units.map(|(tag, _)| tag).collect();
+    // Hydralisks and Mutalisks share this command. Only expand all-larva groups.
+    let tags: Vec<_> = units
+        .map(|(tag, u)| (op != id::UNIT_MORPH || u.id() == unit::LARVA).then_some(tag))
+        .collect::<Option<_>>()?;
     Some(batches(&tags, selection.buildings, command))
 }
 
@@ -396,28 +413,14 @@ impl Controls {
         } else {
             limit(self.enabled)
         });
-        let n = if buildings { 1 } else { tags.len().min(12) };
-        let primary: Vec<_> = tags[..n]
-            .iter()
-            .filter_map(|&t| resolve(array, t, player))
-            .map(|u| *u)
-            .collect();
-        let game = bw::get_bw();
-        let command = select(&tags[..n]);
-        *ACTIVE.lock() = None;
-        unsafe {
-            game.engine_select(&primary);
-            (game.send_command)(command.as_ptr(), command.len());
+        Selection {
+            tags,
+            player,
+            buildings,
+            enabled: self.enabled,
+            ..Selection::default()
         }
-        if tags.len() > n {
-            *ACTIVE.lock() = Some(Selection {
-                tags,
-                player,
-                buildings,
-                train: self.enabled & TRAIN != 0,
-                cursor: 0,
-            });
-        }
+        .install(array);
     }
 
     pub(super) fn step(&mut self, bw: &BwVars, mask: u32, width: f32, accepts_input: bool) {
@@ -476,7 +479,9 @@ impl Controls {
             if tags.is_empty() || current.iter().any(|tag| !tags.contains(tag)) {
                 *ACTIVE.lock() = None;
             } else {
-                if self.reset || tags.len() != before {
+                let promoted = self.enabled & TRAIN != 0
+                    && production::promote_available(&mut tags, array, player);
+                if self.reset || tags.len() != before || promoted {
                     self.install(&tags, bw, array);
                 }
                 current = tags;
@@ -832,7 +837,7 @@ impl Controls {
                     (ARMY, "F2 · Select army"),
                     (IDLE, "Worker counts + F3 · Cycle idle workers"),
                     (CYCLE, "Tab · Cycle types"),
-                    (TRAIN, "Distribute training"),
+                    (TRAIN, "Distribute training and upgrades"),
                     (AUTO_MINE, "Auto-mine at resource rally points"),
                 ] {
                     if self.allowed & flag == 0 {

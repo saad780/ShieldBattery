@@ -22,7 +22,11 @@ pub mod id {
     pub const HOTKEY: u8 = 0x13;
     pub const RIGHT_CLICK: u8 = 0x14;
     pub const TARGETED_ORDER: u8 = 0x15;
+    pub const TRAIN: u8 = 0x1f;
+    pub const UNIT_MORPH: u8 = 0x23;
     pub const UNLOAD: u8 = 0x29;
+    pub const RESEARCH: u8 = 0x30;
+    pub const UPGRADE: u8 = 0x32;
     pub const SYNC: u8 = 0x37;
     pub const SET_LATENCY: u8 = 0x55;
     pub const REPLAY_SPEED: u8 = 0x56;

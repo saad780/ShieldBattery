@@ -65,7 +65,7 @@ export function EnhancementOptions({
     army: t('rallyroom.army', 'Select all army'),
     idle: t('rallyroom.workerCounts', 'Show worker counts and cycle idle workers'),
     cycle: t('rallyroom.cycle', 'Cycle unit types with Tab'),
-    production: t('rallyroom.production', 'Distribute training across buildings'),
+    production: t('rallyroom.production', 'Distribute training and upgrades across buildings'),
     autoMine: t('rallyroom.autoMine', 'Auto-mine at resource rally points'),
     recovery: t('rallyroom.recovery', 'Resume from replay'),
     rejoin: t('rallyroom.rejoin', 'Wait for disconnected players'),
