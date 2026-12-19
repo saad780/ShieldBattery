@@ -59,11 +59,11 @@ export function EnhancementOptions({
   const { t } = useTranslation()
   const [saved, setSaved] = useState(readPreset)
   const labels: Record<Enhancement, string> = {
-    zoom: t('rallyroom.wheelZoom', 'Mouse wheel zoom (up to 1.5×)'),
+    zoom: t('rallyroom.wheelZoom', 'Mouse wheel zoom (up to 2×)'),
     buildings: t('rallyroom.buildings', 'Multiple building selection'),
     groups: t('rallyroom.groups', 'Expanded control groups'),
     army: t('rallyroom.army', 'Select all army'),
-    idle: t('rallyroom.idle', 'Cycle idle workers'),
+    idle: t('rallyroom.workerCounts', 'Show worker counts and cycle idle workers'),
     cycle: t('rallyroom.cycle', 'Cycle unit types with Tab'),
     production: t('rallyroom.production', 'Distribute training across buildings'),
     autoMine: t('rallyroom.autoMine', 'Auto-mine at resource rally points'),

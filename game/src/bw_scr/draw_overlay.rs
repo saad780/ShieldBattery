@@ -39,6 +39,7 @@ pub use self::alliances::AllianceRules;
 use self::alliances::AlliancesState;
 use self::chat_history::ChatHistoryCache;
 use self::production::ProductionState;
+pub(super) use self::production::unit_icon;
 use self::stats::ObserverViewCache;
 pub(super) use self::stats::player_portrait;
 
@@ -999,6 +1000,14 @@ impl OverlayState {
                 // steal a click from a modal of ours.
                 self.shell.update_held_keys(letter_key_is_down);
                 frame_output = self.shell.frame(&ctx, &host_frame, &mut views);
+                if self.shell.top_modal().is_none()
+                    && let Some(area) = self.rally.draw_workers(ui, bw)
+                {
+                    self.ui_rects.push(UiRect {
+                        area,
+                        capture_mouse_scroll: true,
+                    });
+                }
                 if let Some(area) =
                     self.rally
                         .draw(ui, bw, self.shell.top_modal() == Some(ModalId::GameMenu))

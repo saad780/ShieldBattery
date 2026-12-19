@@ -37,6 +37,7 @@ pub mod setting_toast;
 pub mod shell;
 pub mod straight_alpha;
 mod style;
+pub mod worker_hud;
 
 pub use fonts::{DynamicFonts, load_dynamic_fonts};
 pub use style::install_fonts_and_style;

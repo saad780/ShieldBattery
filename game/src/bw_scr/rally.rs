@@ -2,10 +2,11 @@
 //! Each order is issued through the game's normal local selection and command path.
 mod mining;
 mod plan;
+mod workers;
 use self::plan::*;
 use super::draw_overlay::{BwVars, player_portrait};
 use crate::bw::{self, commands::id};
-use bw_dat::{Unit, UnitArray, order, unit};
+use bw_dat::{Unit, UnitArray, unit};
 use egui::{Color32, Modifiers, Pos2, Rect, pos2};
 use overlay_ui::observer::{SelectedUnitClick, render_player_selection};
 use parking_lot::Mutex;
@@ -30,7 +31,9 @@ thread_local! {
 pub(super) fn camera_scale(requested: f32, native: f32) -> f32 {
     CAMERA_REQUEST
         .get()
-        .filter(|&target| (1.0 / 1.5..1.0).contains(&target) && (requested - target).abs() < 0.0001)
+        .filter(|&target| {
+            (1.0 / MAX_VIEW_WIDTH..1.0).contains(&target) && (requested - target).abs() < 0.0001
+        })
         .unwrap_or(native)
 }
 
@@ -42,7 +45,9 @@ fn only_the_pending_local_camera_request_can_extend_zoom() {
     assert_eq!(camera_scale(0.8, 1.0), 0.8);
     assert_eq!(camera_scale(0.9, 1.0), 1.0);
     CAMERA_REQUEST.set(Some(0.5));
-    assert_eq!(camera_scale(0.5, 1.0), 1.0);
+    assert_eq!(camera_scale(0.5, 1.0), 0.5);
+    CAMERA_REQUEST.set(Some(0.49));
+    assert_eq!(camera_scale(0.49, 1.0), 1.0);
     CAMERA_REQUEST.set(None);
     assert_eq!(camera_scale(0.8, 1.0), 1.0);
 }
@@ -146,7 +151,7 @@ pub(super) struct Controls {
     start: Option<(Pos2, Vec<u32>)>,
     pending: Vec<Action>,
     groups: [Vec<u32>; 10],
-    idle: Option<u32>,
+    workers: workers::Workers,
     cycle: Vec<u32>,
     cycle_kind: Option<bw_dat::UnitId>,
     reset: bool,
@@ -306,6 +311,9 @@ impl Controls {
             return;
         };
         let player = bw.local_player_id;
+        if self.enabled & IDLE != 0 {
+            self.workers.update(bw, array);
+        }
         let mut current: Vec<_> = bw
             .client_selection
             .iter()
@@ -388,33 +396,14 @@ impl Controls {
                     .map(|u| array.to_unique_id(u))
                     .collect(),
                 Action::Idle => {
-                    let mut idle: Vec<_> = owned
-                        .filter(|u| {
-                            u.id().is_worker()
-                                && u.is_completed()
-                                && matches!(
-                                    u.order(),
-                                    order::STOP
-                                        | order::GUARD
-                                        | order::PLAYER_GUARD
-                                        | order::NOTHING
-                                )
-                        })
-                        .map(|u| array.to_unique_id(u))
-                        .collect();
-                    idle.sort_unstable();
-                    let Some(&tag) = idle
-                        .iter()
-                        .find(|&&tag| self.idle.is_none_or(|last| tag > last))
-                        .or(idle.first())
-                    else {
+                    let Some(tag) = self.workers.next_idle() else {
                         continue;
                     };
-                    self.idle = Some(tag);
-                    if let Some(u) = resolve(array, tag, player) {
-                        unsafe {
-                            bw::get_bw().center_screen(&u.position());
-                        }
+                    let Some(u) = resolve(array, tag, player) else {
+                        continue;
+                    };
+                    unsafe {
+                        bw::get_bw().center_screen(&u.position());
                     }
                     vec![tag]
                 }
@@ -494,6 +483,17 @@ impl Controls {
                 current = tags;
             }
         }
+    }
+
+    pub(super) fn draw_workers(&mut self, ui: &egui::Ui, bw: &BwVars) -> Option<Rect> {
+        if !self.can_use_keys || self.enabled & IDLE == 0 || bw.units.is_none() {
+            return None;
+        }
+        let button = self.workers.draw(ui, bw)?;
+        if button.clicked() {
+            self.pending.push(Action::Idle);
+        }
+        Some(button.rect)
     }
 
     pub(super) fn draw(&mut self, ui: &egui::Ui, bw: &BwVars, menu: bool) -> Option<Rect> {
@@ -580,12 +580,12 @@ impl Controls {
                 ui.spacing_mut().item_spacing.y = 6.0;
                 ui.strong("Personal controls");
                 for (flag, label) in [
-                    (ZOOM, "Extended zoom (up to 1.5×)"),
+                    (ZOOM, "Extended zoom (up to 2×)"),
                     (LIMIT, "Expanded selection"),
                     (BUILDINGS, "Multiple buildings"),
                     (GROUPS, "Extended control groups"),
                     (ARMY, "F2 · Select army"),
-                    (IDLE, "F3 · Idle worker"),
+                    (IDLE, "Worker counts + F3 · Cycle idle workers"),
                     (CYCLE, "Tab · Cycle types"),
                     (TRAIN, "Distribute training"),
                     (AUTO_MINE, "Auto-mine at resource rally points"),
@@ -610,7 +610,7 @@ impl Controls {
                 }
                 if self.enabled & ZOOM != 0 {
                     ui.add(
-                        egui::Slider::new(&mut self.camera.width, 1.0..=1.5)
+                        egui::Slider::new(&mut self.camera.width, 1.0..=MAX_VIEW_WIDTH)
                             .fixed_decimals(2)
                             .suffix("×")
                             .text("View width"),
@@ -624,7 +624,7 @@ impl Controls {
                     }
                     if ui.button("Lobby defaults").clicked() {
                         self.enabled = self.allowed;
-                        self.camera.width = 1.5;
+                        self.camera.width = DEFAULT_VIEW_WIDTH;
                     }
                 });
             });

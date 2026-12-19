@@ -25,6 +25,9 @@ pub(super) fn limit(value: u32) -> usize {
     12 + ((value & LIMIT) >> 9) as usize
 }
 
+pub(super) const DEFAULT_VIEW_WIDTH: f32 = 1.5;
+pub(super) const MAX_VIEW_WIDTH: f32 = 2.0;
+
 /// Width relative to the regular view. A Windows wheel detent is 120 units, but high-resolution
 /// wheels can deliver fractions of a detent.
 pub(super) struct CameraZoom {
@@ -38,7 +41,7 @@ pub(super) struct CameraZoom {
 impl Default for CameraZoom {
     fn default() -> Self {
         Self {
-            width: 1.5,
+            width: DEFAULT_VIEW_WIDTH,
             normal: None,
             base_width: 0,
             visible: 0,
@@ -50,7 +53,7 @@ impl Default for CameraZoom {
 impl CameraZoom {
     pub fn scroll(&mut self, delta: i16) {
         self.rejected = None;
-        self.width = (self.width - f32::from(delta) / 1200.0).clamp(1.0, 1.5);
+        self.width = (self.width - f32::from(delta) / 1200.0).clamp(1.0, MAX_VIEW_WIDTH);
     }
 
     /// Always derive zoom from the original scale. SC:R may reset it after initialization or
@@ -181,7 +184,10 @@ mod tests {
         assert!(zoom.status(true).contains("unavailable"));
         // A rejected resize should not run again on every frame.
         assert_eq!(zoom.target(true, 1.0, view, map), None);
+        // A wheel detent past the starting width requests 1.6×. Returning to 1.5× retries it.
         zoom.scroll(-120);
+        assert_eq!(zoom.target(true, 1.0, view, map), Some(1.0 / 1.6));
+        zoom.scroll(120);
         assert_eq!(zoom.target(true, wide, view, map), Some(wide));
         assert!(!zoom.applied(wide, 1.0, 1280));
         assert!(zoom.applied(wide, wide, 1280));
@@ -202,7 +208,23 @@ mod tests {
         zoom.scroll(1200);
         assert_eq!(zoom.width, 1.0);
         zoom.scroll(-1200);
-        assert_eq!(zoom.width, 1.5);
+        assert_eq!(zoom.width, 2.0);
+        assert_eq!(zoom.target(true, 1.0, view, (1200, 720)), Some(2.0 / 3.0));
+    }
+
+    #[test]
+    fn full_zoom_doubles_the_original_view_and_restores_it() {
+        let mut zoom = CameraZoom::default();
+        let map = (4096, 4096);
+        assert_eq!(zoom.target(true, 1.0, (853, 383), map), Some(1.0 / 1.5));
+        for _ in 0..5 {
+            zoom.scroll(-120);
+        }
+        assert_eq!(zoom.target(true, 1.0 / 1.5, (1280, 575), map), Some(0.5));
+        assert!(zoom.applied(0.5, 0.5, 1707));
+        assert!(zoom.status(true).contains("2.00×"));
+        assert_eq!(zoom.target(true, 0.5, (1707, 767), map), None);
+        assert_eq!(zoom.target(false, 0.5, (1707, 767), map), Some(1.0));
     }
 
     #[test]
