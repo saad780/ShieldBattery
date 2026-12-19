@@ -59,7 +59,7 @@ export function EnhancementOptions({
   const { t } = useTranslation()
   const [saved, setSaved] = useState(readPreset)
   const labels: Record<Enhancement, string> = {
-    zoom: t('rallyroom.zoom', 'Extended zoom (1.5×)'),
+    zoom: t('rallyroom.wheelZoom', 'Mouse wheel zoom (up to 1.5×)'),
     buildings: t('rallyroom.buildings', 'Multiple building selection'),
     groups: t('rallyroom.groups', 'Expanded control groups'),
     army: t('rallyroom.army', 'Select all army'),

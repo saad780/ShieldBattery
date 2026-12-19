@@ -12,9 +12,10 @@ import {
   isTeamType,
 } from '../../../common/games/game-type'
 import { adjustedGameSubType, MAX_OBSERVERS } from '../../../common/lobbies'
-import { SbMapId, tilesetToName } from '../../../common/maps'
+import { SbMapId } from '../../../common/maps'
 import { useForm, useFormCallbacks, Validator } from '../../forms/form-hook'
 import { MaterialIcon } from '../../icons/material/material-icon'
+import { formatMapStats, mapPlayerSlots } from '../../maps/map-stats'
 import { ReduxMapThumbnail } from '../../maps/map-thumbnail'
 import { OutlinedButton } from '../../material/button'
 import { buttonReset } from '../../material/button-reset'
@@ -279,19 +280,23 @@ const mapIdValidator: Validator<SbMapId | undefined, GameSetupModel> = (
 
 function RecentMapEntry({
   mapId,
+  gameType,
   selected,
   disabled,
   onClick,
 }: {
   mapId: SbMapId
+  gameType: GameType
   selected: boolean
   disabled?: boolean
   onClick: () => void
 }) {
-  const mapName = useAppSelector(s => s.maps.byId.get(mapId)?.name)
+  const { t } = useTranslation()
+  const map = useAppSelector(s => s.maps.byId.get(mapId))
+  const title = map ? `${map.name} · ${formatMapStats(map.mapData, gameType, t)}` : undefined
 
   return (
-    <RecentMapWrapper $selected={selected} title={mapName}>
+    <RecentMapWrapper $selected={selected} title={title}>
       <ReduxMapThumbnail
         mapId={mapId}
         size={256}
@@ -441,18 +446,6 @@ export function GameSetupForm({
     setMap: changeMap,
   }))
 
-  const mapMetaParts = selectedMapInfo
-    ? [
-        t('lobbies.createLobby.mapPlayerCount', {
-          defaultValue: '{{count}} players',
-          defaultValue_one: '{{count}} player',
-          count: selectedMapInfo.mapData.slots,
-        }),
-        tilesetToName(selectedMapInfo.mapData.tileset, t),
-        `${selectedMapInfo.mapData.width}×${selectedMapInfo.mapData.height}`,
-      ]
-    : []
-
   return (
     <Form noValidate={true} onSubmit={submit}>
       <Columns>
@@ -499,11 +492,7 @@ export function GameSetupForm({
               <SlotsPreview
                 gameType={gameType}
                 gameSubType={getInputValue('gameSubType')}
-                slots={
-                  gameType === GameType.UseMapSettings
-                    ? selectedMapInfo.mapData.umsSlots
-                    : selectedMapInfo.mapData.slots
-                }
+                slots={mapPlayerSlots(selectedMapInfo.mapData, gameType)}
                 mapName={selectedMapInfo.name}
               />
             </Section>
@@ -588,7 +577,11 @@ export function GameSetupForm({
               </MapThumbnailWrapper>
               <MapInfo>
                 <MapName>{selectedMapInfo?.name ?? ''}</MapName>
-                <MapMeta>{mapMetaParts.join(' · ')}</MapMeta>
+                <MapMeta>
+                  {selectedMapInfo
+                    ? formatMapStats(selectedMapInfo.mapData, gameType, t, { includeTileset: true })
+                    : ''}
+                </MapMeta>
               </MapInfo>
               <ChangeMapButton
                 type='button'
@@ -618,6 +611,7 @@ export function GameSetupForm({
                   <RecentMapEntry
                     key={id}
                     mapId={id}
+                    gameType={gameType}
                     selected={id === mapId}
                     disabled={disabled}
                     onClick={() => changeMap(id)}

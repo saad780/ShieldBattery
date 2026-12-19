@@ -1838,15 +1838,16 @@ impl OverlayState {
                         .ui_rects
                         .iter()
                         .any(|x| x.capture_mouse_scroll && x.area.contains(pos));
+                    let delta = (wparam >> 16) as i16;
                     if !handle {
-                        return if self.capture.blocks_game_pointer() {
-                            Some(0)
-                        } else {
-                            None
-                        };
+                        let blocked = self.capture.blocks_game_pointer();
+                        let zoomed = !blocked
+                            && !self.ui_rects.iter().any(|x| x.area.contains(pos))
+                            && !self.bw_mouse_down.iter().any(|&down| down)
+                            && self.rally.wheel(delta);
+                        return (blocked || zoomed).then_some(0);
                     }
-                    // Scroll amount seems to be fine without any extra scaling
-                    let amount = ((wparam >> 16) as i16) as f32;
+                    let amount = f32::from(delta);
                     let modifiers = current_egui_modifiers();
                     self.events.push(Event::MouseWheel {
                         unit: egui::MouseWheelUnit::Point,

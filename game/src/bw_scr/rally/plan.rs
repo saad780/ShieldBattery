@@ -25,6 +25,51 @@ pub(super) fn limit(value: u32) -> usize {
     12 + ((value & LIMIT) >> 9) as usize
 }
 
+/// Width relative to the regular view. A Windows wheel detent is 120 units, but high-resolution
+/// wheels can deliver fractions of a detent.
+pub(super) struct CameraZoom {
+    pub width: f32,
+    normal: Option<f32>,
+}
+
+impl Default for CameraZoom {
+    fn default() -> Self {
+        Self {
+            width: 1.5,
+            normal: None,
+        }
+    }
+}
+
+impl CameraZoom {
+    pub fn scroll(&mut self, delta: i16) {
+        self.width = (self.width - f32::from(delta) / 1200.0).clamp(1.0, 1.5);
+    }
+
+    /// Always derive zoom from the original scale. SC:R may reset it after initialization or
+    /// after changing display modes. The current view already includes the current zoom.
+    pub fn target(
+        &mut self,
+        enabled: bool,
+        current: f32,
+        view: (u32, u32),
+        map: (u32, u32),
+    ) -> Option<f32> {
+        if !current.is_finite() || current <= 0.0 || [view.0, view.1, map.0, map.1].contains(&0) {
+            return None;
+        }
+        let target = if enabled {
+            let normal = *self.normal.get_or_insert(current);
+            let min_zoom =
+                current * (view.0 as f32 / map.0 as f32).max(view.1 as f32 / map.1 as f32);
+            (normal / self.width).max(min_zoom).min(normal)
+        } else {
+            self.normal.take()?
+        };
+        ((target - current).abs() > 0.0001).then_some(target)
+    }
+}
+
 pub(super) fn select(tags: &[u32]) -> Vec<u8> {
     assert!((1..=12).contains(&tags.len()));
     let mut packet = vec![0x63, tags.len() as u8];
@@ -64,6 +109,36 @@ pub(super) fn shortest(queues: &[(u32, usize)], cursor: &mut usize) -> Option<u3
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zoom_uses_the_original_scale_and_recovers_from_display_resets() {
+        let mut zoom = CameraZoom::default();
+        let map = (4096, 3072);
+        let view = (800, 480);
+        assert_eq!(zoom.target(true, 1.0, view, (0, 0)), None);
+        assert_eq!(zoom.target(false, 1.0, view, map), None);
+        let wide = zoom.target(true, 1.0, view, map).unwrap();
+        assert_eq!(wide, 1.0 / 1.5);
+        assert_eq!(zoom.target(true, wide, (1200, 720), map), None);
+        assert_eq!(zoom.target(true, 1.0, view, map), Some(wide));
+        assert_eq!(zoom.target(false, wide, (1200, 720), map), Some(1.0));
+        assert_eq!(zoom.target(false, 1.0, view, map), None);
+    }
+
+    #[test]
+    fn wheel_zoom_respects_both_map_edges_and_the_lobby_limit() {
+        let mut zoom = CameraZoom::default();
+        let view = (800, 480);
+        assert_eq!(zoom.target(true, 1.0, view, (1000, 720)), Some(0.8));
+        assert_eq!(zoom.target(true, 1.0, view, (2000, 600)), Some(0.8));
+        zoom.scroll(60);
+        zoom.scroll(60);
+        assert!((zoom.width - 1.4).abs() < 0.001);
+        zoom.scroll(1200);
+        assert_eq!(zoom.width, 1.0);
+        zoom.scroll(-1200);
+        assert_eq!(zoom.width, 1.5);
+    }
 
     #[test]
     fn version_and_limit() {

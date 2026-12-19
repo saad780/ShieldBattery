@@ -90,11 +90,18 @@ impl IncompleteInit {
             return Err(GameInitError::ServerConfigNotSet);
         }
 
+        let server = self.server_config.take().unwrap();
+        if let MapInfo::Game(map) = &info.map
+            && let Some(url) = map.image1024_url.as_deref()
+        {
+            crate::http::preload_map_preview(&server.server_url, url);
+        }
+
         Ok(InitInProgress::new(
             info.clone(),
             self.local_user.take().unwrap(),
             mem::take(&mut self.blocked_users),
-            self.server_config.take().unwrap(),
+            server,
         ))
     }
 }

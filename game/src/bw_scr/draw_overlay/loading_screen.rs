@@ -55,12 +55,9 @@ impl OverlayState {
             // Preload the images we're going to display. egui decodes them on another thread, so
             // starting here leaves them ready by the time the loading screen first shows.
             let _ = background_image().load_for_size(&ctx, BACKGROUND_SIZE);
-            match &info.map {
-                MapInfo::Game(info) => info.image1024_url.as_deref().inspect(|url| {
-                    let _ = ctx.try_load_image(url, egui::SizeHint::Scale(1.0.into()));
-                }),
-                MapInfo::Replay(_) => None,
-            };
+            if let Some(image) = map_preview() {
+                let _ = image.load_for_size(&ctx, MAP_IMAGE_SIZE);
+            }
         }
 
         // The loading screen goes up once SC:R has loaded its images, or partway through if that
@@ -87,9 +84,8 @@ impl OverlayState {
         }
 
         let setup_info = setup_info.unwrap();
-        let (map_name, map_image_url) = match &setup_info.map {
-            MapInfo::Game(info) => (Some(info.name.as_str()), info.image1024_url.as_deref()),
-            MapInfo::Replay(_) => (None, None),
+        let MapInfo::Game(map) = &setup_info.map else {
+            return;
         };
 
         // TODO(tec27): Translate these
@@ -220,23 +216,18 @@ impl OverlayState {
                                                                 }),
                                                         ),
                                                         |ui| {
-                                                            if let Some(url) = map_image_url {
-                                                                ui.add(
-                                                                    egui::Image::from_uri(url)
-                                                                        .show_loading_spinner(false)
-                                                                        .fit_to_exact_size(map_size)
-                                                                        .corner_radius(
-                                                                            CornerRadius::same(8),
-                                                                        ),
-                                                                );
-                                                            }
+                                                            draw_map_preview(
+                                                                ui,
+                                                                map_size,
+                                                                &map.map_data,
+                                                            );
                                                         },
                                                     );
 
                                                     flex.add_widget(
                                                         egui_flex::item(),
                                                         Label::new(
-                                                            RichText::new(map_name.unwrap_or(""))
+                                                            RichText::new(&map.name)
                                                                 .size(28.0)
                                                                 .color(colors::GREY99)
                                                                 .family(display()),
@@ -430,6 +421,35 @@ impl OverlayState {
                         }
                     });
             },
+        );
+    }
+}
+
+fn map_preview() -> Option<egui::Image<'static>> {
+    crate::http::map_preview()
+        .map(|bytes| egui::Image::from_bytes("bytes://map-preview.jpg", bytes))
+}
+
+fn draw_map_preview(ui: &mut egui::Ui, size: Vec2, map: &crate::app_messages::MapData) {
+    if let Some(image) = map_preview()
+        && matches!(
+            image.load_for_size(ui.ctx(), size),
+            Ok(egui::load::TexturePoll::Ready { .. })
+        )
+    {
+        ui.add(
+            image
+                .fit_to_exact_size(size)
+                .corner_radius(CornerRadius::same(8)),
+        );
+    } else {
+        let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+        ui.painter().text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            format!("{} × {}", map.width, map.height),
+            egui::FontId::proportional(24.0),
+            colors::BLUE95,
         );
     }
 }

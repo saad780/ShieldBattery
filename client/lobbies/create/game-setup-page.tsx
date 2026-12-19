@@ -8,6 +8,7 @@ import { MapInfoJson, SbMapId } from '../../../common/maps'
 import { MaterialIcon } from '../../icons/material/material-icon'
 import { BrowseLocalMaps } from '../../maps/browse-local-maps'
 import { BrowseServerMaps } from '../../maps/browse-server-maps'
+import { mapPlayerSlots } from '../../maps/map-stats'
 import { IconButton, TextButton } from '../../material/button'
 import { bodySmall, singleLine, titleLarge } from '../../styles/typography'
 import { GameSetupModel } from './game-setup-form'
@@ -120,6 +121,7 @@ export interface GameSetupPageProps {
   title: string
   /** When set, a back arrow is shown next to the title. */
   onBack?: () => void
+  gameType: GameType
   browseState: MapBrowseState
   onBrowseStateChange: (state: MapBrowseState) => void
   /** Called with a map picked in the server browser or uploaded from disk. */
@@ -140,6 +142,7 @@ export interface GameSetupPageProps {
 export function GameSetupPage({
   title,
   onBack,
+  gameType,
   browseState,
   onBrowseStateChange,
   onMapPicked,
@@ -171,6 +174,7 @@ export function GameSetupPage({
           <BrowseArea>
             {browseState === MapBrowseState.Server ? (
               <BrowseServerMaps
+                gameType={gameType}
                 onMapClick={onMapPicked}
                 onBrowseLocalMaps={() => onBrowseStateChange(MapBrowseState.Local)}
               />
@@ -227,8 +231,7 @@ export function formatGameSetupSummary(
 ): string {
   let slots: number | undefined
   if (mapInfo) {
-    slots =
-      setup.gameType === GameType.UseMapSettings ? mapInfo.mapData.umsSlots : mapInfo.mapData.slots
+    slots = mapPlayerSlots(mapInfo.mapData, setup.gameType)
   }
   let slotsPart: string | undefined
   if (mapInfo && slots !== undefined) {

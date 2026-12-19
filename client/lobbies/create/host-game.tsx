@@ -284,6 +284,7 @@ function HostGameContent({
     <GameSetupPage
       title={t('lobbies.createLobby.title', 'Create lobby')}
       onBack={onNavigateToList}
+      gameType={setup.gameType}
       browseState={browseState}
       onBrowseStateChange={setBrowseState}
       onMapPicked={pick}

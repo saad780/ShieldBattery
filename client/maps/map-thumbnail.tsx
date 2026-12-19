@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { ReadonlyDeep, Simplify } from 'type-fest'
+import { GameType } from '../../common/games/game-type'
 import { MapImageInfo, MapVisibility, SbMapId } from '../../common/maps'
 import { matchmakingTypeToLabel } from '../../common/matchmaking'
 import { useSelfPermissions, useSelfUser } from '../auth/auth-utils'
@@ -11,6 +12,7 @@ import { DialogType } from '../dialogs/dialog-type'
 import { IconRoot, MaterialIcon } from '../icons/material/material-icon'
 import { useCurrentMapPoolTypes } from '../matchmaking/map-pool-membership'
 import { IconButton } from '../material/button'
+import { buttonReset } from '../material/button-reset'
 import { MenuItem } from '../material/menu/item'
 import { MenuList } from '../material/menu/menu'
 import { Popover, usePopoverController, useRefAnchorPosition } from '../material/popover'
@@ -29,6 +31,7 @@ import {
   removeMap,
 } from './action-creators'
 import { MapInfoImage } from './map-image'
+import { formatMapStats } from './map-stats'
 
 // The overlay chrome self-hides on small tiles so the map art stays recognizable: the two 48px
 // corner icon buttons collide with each other below ~176px wide, and the 48px-tall name bar
@@ -143,7 +146,7 @@ const FavoriteActionIcon = styled(IconButton)`
   }
 `
 
-const TextProtection = styled.div`
+const TextProtection = styled.div<{ $hasStats: boolean }>`
   position: absolute;
   bottom: 0;
   width: 100%;
@@ -154,7 +157,24 @@ const TextProtection = styled.div`
   align-items: center;
   justify-content: space-between;
 
-  background-color: rgb(from var(--color-blue10) r g b / 0.5);
+  background-color: rgb(
+    from var(--color-blue10) r g b / ${props => (props.$hasStats ? 0.84 : 0.5)}
+  );
+
+  & > .map-caption {
+    ${buttonReset};
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    text-align: start;
+
+    & > small {
+      ${labelMedium};
+      ${singleLine};
+      display: block;
+      color: var(--theme-on-surface-variant);
+    }
+  }
 
   @container (max-width: 119px) {
     display: none;
@@ -195,7 +215,8 @@ const MapPoolChip = styled(Tooltip)<{ $emphasized?: boolean }>`
   text-transform: ${props => (props.$emphasized ? 'uppercase' : 'none')};
 `
 
-const MapName = styled.div`
+const MapName = styled.span`
+  display: block;
   ${titleMedium};
   ${singleLine};
   color: var(--theme-on-surface);
@@ -241,6 +262,7 @@ export interface MapThumbnailProps {
   forceAspectRatio?: number
   size?: number
   showInfoLayer?: boolean
+  mapStats?: string
   isFavorited?: boolean
   isSelected?: boolean
   isFocused?: boolean
@@ -269,6 +291,7 @@ export function MapThumbnail({
   forceAspectRatio,
   size,
   showInfoLayer,
+  mapStats,
   isFavorited,
   isSelected,
   isFocused,
@@ -395,8 +418,20 @@ export function MapThumbnail({
         </MapPoolChips>
       ) : null}
       {showInfoLayer ? (
-        <TextProtection>
-          <MapName title={map.name}>{map.name}</MapName>
+        <TextProtection $hasStats={!!mapStats}>
+          {mapStats ? (
+            <button
+              className='map-caption'
+              type='button'
+              title={map.name}
+              onClick={onClick}
+              disabled={!onClick}>
+              <MapName>{map.name}</MapName>
+              <small>{mapStats}</small>
+            </button>
+          ) : (
+            <MapName title={map.name}>{map.name}</MapName>
+          )}
           {actions.length ? (
             <>
               <MapActionButton
@@ -430,13 +465,22 @@ export function ReduxMapThumbnail({
   hasMapPreviewAction = true,
   hasRegenMapImageAction = true,
   hasMapPoolChips = false,
+  mapStatsFor,
   ...props
 }: Simplify<
   Omit<
     MapThumbnailProps,
-    'map' | 'isFavorited' | 'onMapDetails' | 'onRegenMapImage' | 'onPreview' | 'mapPoolLabels'
+    | 'map'
+    | 'mapStats'
+    | 'isFavorited'
+    | 'onMapDetails'
+    | 'onRegenMapImage'
+    | 'onPreview'
+    | 'mapPoolLabels'
   > & {
     mapId: SbMapId
+    /** Show player capacity for this game type and the map dimensions in the info layer. */
+    mapStatsFor?: GameType
     hasMapDetailsAction?: boolean
     hasDownloadAction?: boolean
     hasFavoriteAction?: boolean
@@ -489,6 +533,7 @@ export function ReduxMapThumbnail({
     <MapThumbnail
       {...props}
       map={map}
+      mapStats={mapStatsFor ? formatMapStats(map.mapData, mapStatsFor, t) : undefined}
       isFavorited={isFavorited}
       mapPoolLabels={
         hasMapPoolChips ? mapPoolTypes.map(type => matchmakingTypeToLabel(type, t)) : undefined

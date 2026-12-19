@@ -111,7 +111,8 @@ pub(super) struct Controls {
     allowed: u32,
     enabled: u32,
     can_use_keys: bool,
-    zoom_before: Option<f32>,
+    camera: CameraZoom,
+    last_zoom: Option<f32>,
     start: Option<(Pos2, Vec<u32>)>,
     pending: Vec<Action>,
     groups: [Vec<u32>; 10],
@@ -158,32 +159,36 @@ impl Controls {
         }
     }
 
+    pub(super) fn wheel(&mut self, delta: i16) -> bool {
+        if !self.can_use_keys || self.enabled & ZOOM == 0 || self.start.is_some() {
+            return false;
+        }
+        self.camera.scroll(delta);
+        true
+    }
+
     fn zoom(&mut self, bw: &BwVars) {
         let view = bw.map_view;
-        if view.width == 0 || view.height == 0 {
-            return;
-        }
         let game = bw::get_bw();
         unsafe {
-            let current = game.zoom.resolve();
-            if !current.is_finite() || current <= 0.0 {
-                return;
-            }
-            let target = if self.enabled & ZOOM != 0 {
-                if self.zoom_before.is_some() {
-                    return;
-                }
-                self.zoom_before = Some(current);
-                let fit = (bw.map_size.0 as f32 / view.width as f32)
-                    .min(bw.map_size.1 as f32 / view.height as f32);
-                current / fit.clamp(1.0, 1.5)
-            } else if let Some(old) = self.zoom_before.take() {
-                old
-            } else {
+            let Some(target) = self.camera.target(
+                self.enabled & ZOOM != 0,
+                game.zoom.resolve(),
+                (view.width, view.height),
+                bw.map_size,
+            ) else {
                 return;
             };
             game.zoom.write(target);
             (game.update_game_screen_size)(target);
+            if self.last_zoom != Some(target) {
+                self.last_zoom = Some(target);
+                debug!(
+                    "RallyRoom zoom {target:.3}: view width {} -> {} map pixels",
+                    view.width,
+                    game.game_screen_width_bwpx.resolve(),
+                );
+            }
             game.center_screen(&bw::Point {
                 x: (view.left + view.width / 2) as i16,
                 y: (view.top + view.height / 2) as i16,
@@ -465,7 +470,7 @@ impl Controls {
             .show(ctx, |ui| {
                 ui.label("Personal controls");
                 for (flag, label) in [
-                    (ZOOM, "Wider view (1.5×)"),
+                    (ZOOM, "Extended zoom (up to 1.5×)"),
                     (LIMIT, "Expanded selection"),
                     (BUILDINGS, "Multiple buildings"),
                     (GROUPS, "Extended control groups"),
@@ -493,12 +498,22 @@ impl Controls {
                         }
                     }
                 }
+                if self.enabled & ZOOM != 0 {
+                    ui.add(
+                        egui::Slider::new(&mut self.camera.width, 1.0..=1.5)
+                            .fixed_decimals(2)
+                            .suffix("×")
+                            .text("View width"),
+                    );
+                    ui.label("Mouse wheel down to zoom out, up to zoom in");
+                }
                 ui.horizontal(|ui| {
                     if ui.button("All off").clicked() {
                         self.enabled = 0;
                     }
                     if ui.button("Lobby defaults").clicked() {
                         self.enabled = self.allowed;
+                        self.camera.width = 1.5;
                     }
                 });
             });

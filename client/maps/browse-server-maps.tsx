@@ -3,6 +3,7 @@ import { debounce } from 'lodash-es'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
+import { GameType } from '../../common/games/game-type'
 import {
   ALL_TILESETS,
   MapSortType,
@@ -196,6 +197,7 @@ interface BrowseServerMapsProps {
    * already hosted inside a dialog/other surface that provides its own title).
    */
   title?: string
+  gameType?: GameType
   uploadedMapId?: SbMapId
   onMapRemove?: (mapId: SbMapId) => void
   onMapClick?: (mapId: SbMapId) => void
@@ -204,6 +206,7 @@ interface BrowseServerMapsProps {
 
 export function BrowseServerMaps({
   title,
+  gameType = GameType.Melee,
   uploadedMapId,
   onMapRemove,
   onMapClick,
@@ -498,6 +501,7 @@ export function BrowseServerMaps({
         <ContentsBody>
           {uploadedMapId && activeTab === MapTab.MyMaps ? (
             <MapSection
+              gameType={gameType}
               section={MapsSection.Uploaded}
               mapIds={[uploadedMapId]}
               thumbnailSize={thumbnailSize}
@@ -510,6 +514,7 @@ export function BrowseServerMaps({
 
           {favoritedMapIds.length > 0 ? (
             <MapSection
+              gameType={gameType}
               section={MapsSection.Favorited}
               mapIds={favoritedMapIds}
               thumbnailSize={thumbnailSize}
@@ -541,6 +546,7 @@ export function BrowseServerMaps({
               </>
             ) : (
               <MapSection
+                gameType={gameType}
                 section={MapsSection.All}
                 mapIds={mapIds}
                 thumbnailSize={thumbnailSize}
@@ -585,6 +591,7 @@ export function BrowseServerMaps({
 }
 
 interface MapSectionProps {
+  gameType: GameType
   section: MapsSection
   mapIds: ReadonlyArray<SbMapId>
   thumbnailSize: MapThumbnailSize
@@ -595,6 +602,7 @@ interface MapSectionProps {
   onRemoveFromFavorites: (mapId: SbMapId) => void
 }
 function MapSection({
+  gameType,
   section,
   mapIds,
   thumbnailSize,
@@ -611,7 +619,8 @@ function MapSection({
     <>
       <SectionHeader>{mapsSectionToTitle(section, t)}</SectionHeader>
       {errorText ? <ErrorText>{errorText}</ErrorText> : null}
-      <ImageList $columnCount={layout.columnCount} $padding={layout.padding}>
+      {/* Leave room for the stats and action menu even with the social sidebar pinned. */}
+      <ImageList $columnCount={layout.columnCount} $padding={layout.padding} $minColumnWidth={208}>
         {mapIds.map(mapId => {
           // We don't show the remove button in the favorited maps section since that section
           // includes maps that are potentially removed by their original uploader/admin.
@@ -624,6 +633,7 @@ function MapSection({
               forceAspectRatio={1}
               size={layout.columnCount === 2 ? 512 : 256}
               showInfoLayer={true}
+              mapStatsFor={gameType}
               hasMapPoolChips={true}
               onClick={onMapClick ? () => onMapClick(mapId) : undefined}
               onAddToFavorites={onAddToFavorites}

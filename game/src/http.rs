@@ -1,6 +1,6 @@
 //! The DLL's HTTP client for talking to the ShieldBattery server.
 //!
-//! Only a few things go over HTTP from in here — the replay upload, a rollback game's statistics
+//! Only a few things go over HTTP from in here — the map preview, replay upload, rollback statistics
 //! and the netcode re-home request — so this is a small hand-rolled client over hyper rather than a
 //! full-featured one. It covers exactly what those calls need: TLS, a response body limit, gzip
 //! decoding (the server compresses responses), `multipart/form-data` for the replay upload, and
@@ -33,8 +33,7 @@ use crate::http_proxy::ProxyConnector;
 /// don't come from a browser.
 const GAME_ORIGIN: &str = "shieldbattery://game";
 
-/// Ceiling on a response body we'll buffer. Every response this client reads is a small JSON
-/// object, so this only exists to stop a wedged or hostile server from growing the DLL's memory.
+/// Bound the memory used by responses, including the JPEG preview on the loading screen.
 const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 
 quick_error! {
@@ -127,6 +126,49 @@ pub fn configure_private_server(origin: &str) {
         .wrap_connector(ProxyConnector::new());
     let client = Client::builder(TokioExecutor::new()).build(connector);
     let _ = PRIVATE_SERVER.set((host.to_owned(), client));
+}
+
+// Each game runs in its own process. Give the renderer only bytes and a local cache key so an
+// image loader error can never display a signed URL or the private server address.
+static MAP_PREVIEW: OnceLock<std::sync::Arc<[u8]>> = OnceLock::new();
+
+pub fn map_preview() -> Option<std::sync::Arc<[u8]>> {
+    MAP_PREVIEW.get().cloned()
+}
+
+fn preview_uri(origin: &str, url: &str) -> Option<Uri> {
+    let origin: Uri = origin.parse().ok()?;
+    let uri: Uri = url.parse().ok()?;
+    (matches!(uri.scheme_str(), Some("https" | "http"))
+        && uri.scheme() == origin.scheme()
+        && uri.authority() == origin.authority()
+        && uri.path().starts_with("/files/map_images/"))
+    .then_some(uri)
+}
+
+/// Start fetching without holding up game initialization. Use the same pinned client as game
+/// results, since the general-purpose egui HTTP loader doesn't know the server certificate.
+pub fn preload_map_preview(origin: &str, url: &str) {
+    let Some(uri) = preview_uri(origin, url) else {
+        return;
+    };
+    tokio::spawn(async move {
+        let timeout = Duration::from_secs(6);
+        let request = Request::get(uri)
+            .header(ORIGIN, HeaderValue::from_static(GAME_ORIGIN))
+            .body(Full::new(Bytes::new()))
+            .expect("valid map preview request");
+        match tokio::time::timeout(timeout, send(request, timeout)).await {
+            Ok(Ok(bytes)) if bytes.starts_with(&[0xff, 0xd8, 0xff]) => {
+                let _ = MAP_PREVIEW.set(bytes.as_ref().into());
+                debug!(
+                    "Loading screen received map preview ({} bytes)",
+                    bytes.len()
+                );
+            }
+            _ => warn!("Map preview unavailable, using map details"),
+        }
+    });
 }
 
 /// A `multipart/form-data` part: either a plain text field or a file with a name and content type.
@@ -443,4 +485,15 @@ mod tests {
         assert_eq!(error_code(b"Not Found"), None);
         assert_eq!(error_code(b""), None);
     }
+}
+
+#[test]
+fn map_preview_only_requests_the_configured_servers_map_images() {
+    let origin = "https://example.test:5555";
+    let url = "https://example.test:5555/files/map_images/test-1024.jpg?expires=1&v=2";
+    assert_eq!(preview_uri(origin, url).unwrap().to_string(), url);
+    assert!(preview_uri(origin, &url.replace("https:", "http:")).is_none());
+    assert!(preview_uri(origin, &url.replace("5555", "4444")).is_none());
+    assert!(preview_uri(origin, &url.replace("example.test", "other.test")).is_none());
+    assert!(preview_uri(origin, &url.replace("/files/map_images/", "/api/")).is_none());
 }

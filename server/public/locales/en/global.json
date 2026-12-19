@@ -2781,7 +2781,7 @@
       "invalid": "Enter a game ID and a positive frame number."
     },
     "save": "Save preset",
-    "zoom": "Extended zoom (1.5×)"
+    "wheelZoom": "Mouse wheel zoom (up to 1.5×)"
   },
   "replays": {
     "activity": {

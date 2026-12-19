@@ -106,6 +106,7 @@ export function RoomGameSetup({ onClose }: { onClose: () => void }) {
     <GameSetupPage
       title={t('lobbies.gameSetup.title', 'Game setup')}
       onBack={onClose}
+      gameType={setup.gameType}
       browseState={browseState}
       onBrowseStateChange={setBrowseState}
       onMapPicked={pick}
