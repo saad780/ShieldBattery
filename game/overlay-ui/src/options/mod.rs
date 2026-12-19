@@ -212,7 +212,7 @@ fn draw_header(ui: &mut Ui) {
                     .job_truncated(
                         &tr!(
                             "options.subtitle",
-                            "Changes apply immediately and are saved with your ShieldBattery settings"
+                            "Changes apply immediately and are saved with your Unspire settings"
                         ),
                         room,
                     ),

@@ -251,7 +251,7 @@ fn panic_hook(info: &std::panic::PanicHookInfo) {
         }
     }
     windows::message_box(
-        "Shieldbattery crash :(",
+        "Unspire crash :(",
         &format!("{location}\n{panic_msg}\nPlease submit a bug report in the launcher."),
     );
     forge::mouse_speed::restore();

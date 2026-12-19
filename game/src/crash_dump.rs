@@ -1375,7 +1375,7 @@ unsafe fn cpp_exception_message(exception: *mut EXCEPTION_POINTERS) -> Option<St
 unsafe fn finish_crash(message: &str) -> ! {
     if CRASH_SHOWS_DIALOG.load(Ordering::Relaxed) {
         windows::message_box(
-            "Shieldbattery crash :(",
+            "Unspire crash :(",
             &format!("{message}\nPlease submit a bug report in the launcher."),
         );
     }

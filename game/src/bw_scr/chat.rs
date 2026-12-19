@@ -427,7 +427,7 @@ impl ChatManager {
         match command {
             "/version" => {
                 let msg = CString::new(format!(
-                    "\x04ShieldBattery \x07{}, \x04SC:R \x07{}",
+                    "\x04Unspire \x07{}, \x04SC:R \x07{}",
                     env!("SHIELDBATTERY_VERSION"),
                     get_exe_build()
                 ))

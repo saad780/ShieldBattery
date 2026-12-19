@@ -294,7 +294,7 @@ fn draw_self_notice(
             &tr!("disconnect.interruptedTitle", "Connection interrupted"),
             &tr!(
                 "disconnect.interruptedSubtitle",
-                "Your connection to the ShieldBattery server was lost."
+                "Your connection to the Unspire server was lost."
             ),
             None,
         );

@@ -31,7 +31,7 @@ const CLOCK_SIZE: f32 = 18.0;
 
 /// The product's name, which is a name and not a phrase: it reads the same in every language the
 /// overlay speaks, so it never goes through the translation catalogs.
-const WORDMARK: &str = "ShieldBattery";
+const WORDMARK: &str = "Unspire";
 
 /// The keys the menu's buttons answer to, as their keycaps name them. SC:R's own where it has one:
 /// `O` for Options and `E` for End Mission, which presses the leave button, so `F10`, `E`, `Q`

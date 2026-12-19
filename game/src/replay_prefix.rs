@@ -94,7 +94,7 @@ fn load(
         .shieldbattery
         .as_deref()
         .filter(|data| data.len() >= 0x61)
-        .ok_or("missing RallyRoom recording data")?;
+        .ok_or("missing Unspire recording data")?;
     let mut source = Vec::new();
     replay::write_uuid(&mut source, &setup.source_game_id).map_err(|e| e.to_string())?;
     if data[..2] != 4u16.to_le_bytes() || data[0x26..0x36] != source || data[0x5d] & 128 == 0 {
