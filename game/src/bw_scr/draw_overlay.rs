@@ -223,7 +223,7 @@ pub struct GroupSelection {
 }
 
 /// How soon a second press of a number key must follow the first to center the view on its group.
-const GROUP_DOUBLE_PRESS: Duration = Duration::from_millis(500);
+pub(super) const GROUP_DOUBLE_PRESS: Duration = Duration::from_millis(500);
 
 pub struct StepOutput {
     pub textures_delta: egui::TexturesDelta,

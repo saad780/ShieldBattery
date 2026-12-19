@@ -20,7 +20,7 @@ Unspire is a private multiplayer server and Windows launcher for StarCraft: Rema
 | Double-click a building | With **Multiple buildings** enabled, select your matching buildings on screen up to the lobby limit. Double-click any Hatchery, Lair or Hive to select all three types together. |
 | Drag over buildings | Select several buildings. The primary building supplies the command card. |
 | Select Larva (S) | Select larvae from all selected Hatcheries, Lairs and Hives, up to the lobby limit. |
-| Ctrl + number, Shift + number, number | Save, extend or recall a group |
+| Ctrl + number, Shift + number, number | Save, extend or recall a group. Press the number twice quickly to center the view on the group. |
 | F2 | Select available army units up to the current limit |
 | Idle worker button or F3 | Select and center the next idle worker. The button above the minimap shows how many are idle and disappears at zero. The green count to the left of minerals includes all completed Drones, SCVs and Probes, even inside refineries or transports. |
 | Tab | Cycle through types in the selection |

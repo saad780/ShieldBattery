@@ -6,7 +6,7 @@ mod plan;
 mod production;
 mod workers;
 use self::plan::*;
-use super::draw_overlay::{BwVars, player_portrait};
+use super::draw_overlay::{BwVars, GROUP_DOUBLE_PRESS, player_portrait};
 use super::split_hud::{self, Layout};
 use crate::bw::{self, commands::id};
 use bw_dat::{Unit, UnitArray, unit};
@@ -282,7 +282,8 @@ enum Action {
     Army,
     Idle,
     Cycle,
-    Group(usize, bool, bool),
+    /// A number key: the group, whether Ctrl and Shift were held, and when it was pressed.
+    Group(usize, bool, bool, Instant),
     SameType(Pos2, Instant),
     Box(Rect, bool, Vec<u32>),
 }
@@ -307,7 +308,20 @@ pub(super) struct Controls {
     workers: workers::Workers,
     cycle: Vec<u32>,
     cycle_kind: Option<bw_dat::UnitId>,
+    /// The number-key group last recalled and when, so a second press can center on it.
+    last_recall: Option<(usize, Instant)>,
     reset: bool,
+}
+
+/// Notes a recall of number-key group `group` pressed at `at`, and answers whether it follows a
+/// recall of the same group closely enough to center the view on it, as pressing a group's key
+/// twice does in the game.
+fn recalled_twice(last: &mut Option<(usize, Instant)>, group: usize, at: Instant) -> bool {
+    let twice = last.is_some_and(|(previous, then)| {
+        previous == group && at.saturating_duration_since(then) < GROUP_DOUBLE_PRESS
+    });
+    *last = Some((group, at));
+    twice
 }
 
 impl Controls {
@@ -317,7 +331,7 @@ impl Controls {
         }
         let action = match key {
             0x30..=0x39 if self.enabled & GROUPS != 0 => {
-                Action::Group((key - 0x30) as usize, m.ctrl, m.shift)
+                Action::Group((key - 0x30) as usize, m.ctrl, m.shift, Instant::now())
             }
             0x71 if self.enabled & ARMY != 0 && !m.ctrl && !m.shift => Action::Army,
             0x72 if self.enabled & IDLE != 0 && !m.ctrl && !m.shift => Action::Idle,
@@ -563,8 +577,9 @@ impl Controls {
                     }
                     vec![tag]
                 }
-                Action::Group(index, store, add) => {
+                Action::Group(index, store, add, at) => {
                     if store || add {
+                        self.last_recall = None;
                         let group = &mut self.groups[index];
                         if store {
                             group.clear();
@@ -575,6 +590,15 @@ impl Controls {
                             }
                         }
                         continue;
+                    }
+                    if recalled_twice(&mut self.last_recall, index, at)
+                        && let Some(first) = self.groups[index]
+                            .iter()
+                            .find_map(|&tag| resolve(array, tag, player))
+                    {
+                        unsafe {
+                            bw::get_bw().center_screen(&first.position());
+                        }
                     }
                     self.groups[index].clone()
                 }
@@ -936,4 +960,22 @@ fn selection_panel(bw: &BwVars, screen: Rect, buildings: bool, count: usize) -> 
         panel = panel.translate(egui::vec2(0., -panel.height()));
     }
     panel
+}
+
+#[cfg(test)]
+mod group_recall_tests {
+    use super::*;
+
+    #[test]
+    fn a_group_key_pressed_twice_in_a_row_centers_on_the_group() {
+        let start = Instant::now();
+        let ms = |n| start + Duration::from_millis(n);
+        let mut last = None;
+        assert!(!recalled_twice(&mut last, 1, ms(0)));
+        assert!(recalled_twice(&mut last, 1, ms(200)));
+        assert!(recalled_twice(&mut last, 1, ms(400)));
+        // Another group's key, or the same key pressed again too late, only selects.
+        assert!(!recalled_twice(&mut last, 2, ms(500)));
+        assert!(!recalled_twice(&mut last, 2, ms(1100)));
+    }
 }
