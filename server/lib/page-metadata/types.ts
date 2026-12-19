@@ -26,8 +26,8 @@ export function defaultPageMetadata(context: PageMetadataContext): PageMetadata 
   return {
     url: context.canonicalHost,
     type: 'website',
-    title: 'ShieldBattery',
-    description: 'Play StarCraft 1 on the premier community-run platform.',
+    title: 'Unspire',
+    description: 'Private multiplayer for StarCraft: Remastered.',
     image: defaultPageImage(context),
   }
 }

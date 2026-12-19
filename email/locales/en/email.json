@@ -3,52 +3,51 @@
     "intro": "Someone logged in to your account, <2>{{username}}</2>, so its scheduled deletion was canceled and the account will not be deleted.",
     "notYou": "If this wasn't you, change your password.",
     "preview": "Someone logged in to your account, {{username}}, so its scheduled deletion was canceled and the account will not be deleted.",
-    "title": "Your ShieldBattery account deletion was canceled"
+    "title": "Your Unspire account deletion was canceled"
   },
   "accountDeletionScheduled": {
     "accountLimit": "Deleting this account will not let you create an extra one. It still counts toward your account limit.",
     "cancel": "If you change your mind, log in before then and the deletion will be canceled.",
     "greeting": "Hi <1>{{username}}</1>,",
-    "intro": "We received a request to delete your ShieldBattery account. It will be deleted on <2>{{deletionDate}}</2>.",
+    "intro": "We received a request to delete your Unspire account. It will be deleted on <2>{{deletionDate}}</2>.",
     "notYou": "If you did not request this, log in to cancel the deletion, then change your password.",
-    "preview": "We received a request to delete your ShieldBattery account. It will be deleted on {{deletionDate}}.",
-    "title": "Your ShieldBattery account is scheduled for deletion"
+    "preview": "We received a request to delete your Unspire account. It will be deleted on {{deletionDate}}.",
+    "title": "Your Unspire account is scheduled for deletion"
   },
   "common": {
-    "footer": "Follow <2>@shieldbattery.net</2> on Bluesky.",
-    "signatureFrom": "— The ShieldBattery team",
+    "signatureFrom": "— Unspire",
     "signatureText": "gl hf gogogo"
   },
   "emailChange": {
-    "intro": "You are receiving this email because the email address for <2>{{username}}</2> on ShieldBattery has been changed. If you did not request this change, please contact the ShieldBattery team.",
-    "preview": "You are receiving this email because the email address for {{username}} on ShieldBattery has been changed.",
-    "title": "ShieldBattery Email Changed"
+    "intro": "You are receiving this email because the email address for <2>{{username}}</2> on Unspire has been changed. If you did not request this change, please contact the server operator.",
+    "preview": "You are receiving this email because the email address for {{username}} on Unspire has been changed.",
+    "title": "Unspire Email Changed"
   },
   "emailVerification": {
-    "body": "Please confirm your email address by entering the following code in the account settings inside ShieldBattery. We may need to send you critical information about our service and it is important that we have an accurate email address.",
-    "intro": "Thank you for signing up to ShieldBattery!",
-    "preview": "Thank you for signing up to ShieldBattery! Please confirm your email address by entering the code in the account settings.",
-    "title": "ShieldBattery Email Verification"
+    "body": "Please confirm your email address by entering the following code in the account settings inside Unspire. We may need to send you critical information about our service and it is important that we have an accurate email address.",
+    "intro": "Thank you for signing up to Unspire!",
+    "preview": "Thank you for signing up to Unspire! Please confirm your email address by entering the code in the account settings.",
+    "title": "Unspire Email Verification"
   },
   "loginNameChange": {
     "details": "Your login name has been changed from <2>{{oldLoginName}}</2> to <5>{{newLoginName}}</5>.",
-    "intro": "You are receiving this email because the login name for <2>{{username}}</2> on ShieldBattery has been changed.",
-    "preview": "You are receiving this email because the login name for {{username}} on ShieldBattery has been changed.",
+    "intro": "You are receiving this email because the login name for <2>{{username}}</2> on Unspire has been changed.",
+    "preview": "You are receiving this email because the login name for {{username}} on Unspire has been changed.",
     "security": "If you did not request this change, please contact support immediately.",
-    "title": "ShieldBattery Login Name Changed"
+    "title": "Unspire Login Name Changed"
   },
   "passwordChange": {
     "body": "If you did not request this change, you can reset your password by visiting <2>this link</2>.",
-    "intro": "You are receiving this email because the password for <2>{{username}}</2> on ShieldBattery has been changed.",
-    "preview": "You are receiving this email because the password for {{username}} on ShieldBattery has been changed.",
-    "title": "ShieldBattery Password Changed"
+    "intro": "You are receiving this email because the password for <2>{{username}}</2> on Unspire has been changed.",
+    "preview": "You are receiving this email because the password for {{username}} on Unspire has been changed.",
+    "title": "Unspire Password Changed"
   },
   "passwordReset": {
     "body": "To choose a new password, enter the code above in the app or on the website along with your new password.",
-    "intro": "You are receiving this email because someone requested a password reset for <2>{{username}}</2> on ShieldBattery. If you didn't make this request, please ignore this email.",
+    "intro": "You are receiving this email because someone requested a password reset for <2>{{username}}</2> on Unspire. If you didn't make this request, please ignore this email.",
     "loginName": "The login name for this account is <2>{{loginName}}</2>. Use it with your new password to log in.",
-    "preview": "You are receiving this email because someone requested a password reset for {{username}} on ShieldBattery.",
-    "title": "ShieldBattery Password Reset"
+    "preview": "You are receiving this email because someone requested a password reset for {{username}} on Unspire.",
+    "title": "Unspire Password Reset"
   },
   "usernameRecovery": {
     "accountsText": "The accounts registered to this email are:",
@@ -56,7 +55,7 @@
     "intro": "Someone requested a list of all usernames registered to this email account ({{email}}). If this wasn't you, you can safely ignore this email.",
     "loginNameHeader": "Login name",
     "logInText": "Use a login name, not a display name, to log in. You can do that with any of the login names above by visiting <1>our login page</1>.",
-    "preview": "Someone requested a list of all usernames registered to this email account on ShieldBattery.",
-    "title": "ShieldBattery Username Recovery"
+    "preview": "Someone requested a list of all usernames registered to this email account on Unspire.",
+    "title": "Unspire Username Recovery"
   }
 }

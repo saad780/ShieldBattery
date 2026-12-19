@@ -6,7 +6,7 @@ import { EmailContainer, EmailHeading, EmailSignature, EmailText, SbEmail } from
 
 /** The subject line of this email, in the current language. */
 export function subject() {
-  return t('accountDeletionCanceled.title', 'Your ShieldBattery account deletion was canceled')
+  return t('accountDeletionCanceled.title', 'Your Unspire account deletion was canceled')
 }
 
 export default function AccountDeletionCanceled(props: EmailProps) {

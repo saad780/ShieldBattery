@@ -3,52 +3,51 @@
     "intro": "Alguien inició sesión en tu cuenta, <2>{{username}}</2>, así que se canceló su eliminación programada y la cuenta no se eliminará.",
     "notYou": "Si no fuiste tú, cambia tu contraseña.",
     "preview": "Alguien inició sesión en tu cuenta, {{username}}, así que se canceló su eliminación programada y la cuenta no se eliminará.",
-    "title": "Se canceló la eliminación de tu cuenta de ShieldBattery"
+    "title": "Se canceló la eliminación de tu cuenta de Unspire"
   },
   "accountDeletionScheduled": {
     "accountLimit": "Eliminar esta cuenta no te permitirá crear una cuenta adicional. Esta cuenta sigue contando para tu límite de cuentas.",
     "cancel": "Si cambias de opinión, inicia sesión antes de esa fecha y se cancelará la eliminación.",
     "greeting": "Hola, <1>{{username}}</1>:",
-    "intro": "Recibimos una solicitud para eliminar tu cuenta de ShieldBattery. Se eliminará el <2>{{deletionDate}}</2>.",
+    "intro": "Recibimos una solicitud para eliminar tu cuenta de Unspire. Se eliminará el <2>{{deletionDate}}</2>.",
     "notYou": "Si no lo solicitaste, inicia sesión para cancelar la eliminación y luego cambia tu contraseña.",
-    "preview": "Recibimos una solicitud para eliminar tu cuenta de ShieldBattery. Se eliminará el {{deletionDate}}.",
-    "title": "Tu cuenta de ShieldBattery está programada para eliminarse"
+    "preview": "Recibimos una solicitud para eliminar tu cuenta de Unspire. Se eliminará el {{deletionDate}}.",
+    "title": "Tu cuenta de Unspire está programada para eliminarse"
   },
   "common": {
-    "footer": "Sigue a <2>@shieldbattery.net</2> en Bluesky.",
-    "signatureFrom": "— El equipo de ShieldBattery",
+    "signatureFrom": "— Unspire",
     "signatureText": "gl hf gogogo"
   },
   "emailChange": {
-    "intro": "Recibes este correo porque se ha cambiado la dirección de correo electrónico de <2>{{username}}</2> en ShieldBattery. Si no solicitaste este cambio, ponte en contacto con el equipo de ShieldBattery.",
-    "preview": "Recibes este correo porque se ha cambiado la dirección de correo electrónico de {{username}} en ShieldBattery.",
-    "title": "Correo electrónico de ShieldBattery cambiado"
+    "intro": "Recibes este correo porque se ha cambiado la dirección de correo electrónico de <2>{{username}}</2> en Unspire. Si no solicitaste este cambio, ponte en contacto con el operador del servidor.",
+    "preview": "Recibes este correo porque se ha cambiado la dirección de correo electrónico de {{username}} en Unspire.",
+    "title": "Correo electrónico de Unspire cambiado"
   },
   "emailVerification": {
-    "body": "Confirma tu dirección de correo electrónico ingresando el siguiente código en los ajustes de la cuenta dentro de ShieldBattery. Puede que tengamos que enviarte información importante sobre nuestro servicio, así que necesitamos una dirección de correo correcta.",
-    "intro": "¡Gracias por registrarte en ShieldBattery!",
-    "preview": "¡Gracias por registrarte en ShieldBattery! Confirma tu dirección de correo electrónico ingresando el código en los ajustes de la cuenta.",
-    "title": "Verificación de correo electrónico de ShieldBattery"
+    "body": "Confirma tu dirección de correo electrónico ingresando el siguiente código en los ajustes de la cuenta dentro de Unspire. Puede que tengamos que enviarte información importante sobre nuestro servicio, así que necesitamos una dirección de correo correcta.",
+    "intro": "¡Gracias por registrarte en Unspire!",
+    "preview": "¡Gracias por registrarte en Unspire! Confirma tu dirección de correo electrónico ingresando el código en los ajustes de la cuenta.",
+    "title": "Verificación de correo electrónico de Unspire"
   },
   "loginNameChange": {
     "details": "Tu nombre de inicio de sesión ha cambiado de <2>{{oldLoginName}}</2> a <5>{{newLoginName}}</5>.",
-    "intro": "Recibes este correo porque se ha cambiado el nombre de inicio de sesión de <2>{{username}}</2> en ShieldBattery.",
-    "preview": "Recibes este correo porque se ha cambiado el nombre de inicio de sesión de {{username}} en ShieldBattery.",
+    "intro": "Recibes este correo porque se ha cambiado el nombre de inicio de sesión de <2>{{username}}</2> en Unspire.",
+    "preview": "Recibes este correo porque se ha cambiado el nombre de inicio de sesión de {{username}} en Unspire.",
     "security": "Si no solicitaste este cambio, ponte en contacto con el soporte de inmediato.",
-    "title": "Nombre de inicio de sesión de ShieldBattery cambiado"
+    "title": "Nombre de inicio de sesión de Unspire cambiado"
   },
   "passwordChange": {
     "body": "Si no solicitaste este cambio, puedes restablecer tu contraseña visitando <2>este enlace</2>.",
-    "intro": "Recibes este correo porque se ha cambiado la contraseña de <2>{{username}}</2> en ShieldBattery.",
-    "preview": "Recibes este correo porque se ha cambiado la contraseña de {{username}} en ShieldBattery.",
-    "title": "Contraseña de ShieldBattery cambiada"
+    "intro": "Recibes este correo porque se ha cambiado la contraseña de <2>{{username}}</2> en Unspire.",
+    "preview": "Recibes este correo porque se ha cambiado la contraseña de {{username}} en Unspire.",
+    "title": "Contraseña de Unspire cambiada"
   },
   "passwordReset": {
     "body": "Para elegir una nueva contraseña, ingresa el código de arriba en la aplicación o en el sitio web junto con tu nueva contraseña.",
-    "intro": "Recibes este correo porque alguien solicitó restablecer la contraseña de <2>{{username}}</2> en ShieldBattery. Si no hiciste esta solicitud, ignora este correo.",
+    "intro": "Recibes este correo porque alguien solicitó restablecer la contraseña de <2>{{username}}</2> en Unspire. Si no hiciste esta solicitud, ignora este correo.",
     "loginName": "El nombre de inicio de sesión de esta cuenta es <2>{{loginName}}</2>. Úsalo con tu nueva contraseña para iniciar sesión.",
-    "preview": "Recibes este correo porque alguien solicitó restablecer la contraseña de {{username}} en ShieldBattery.",
-    "title": "Restablecimiento de contraseña de ShieldBattery"
+    "preview": "Recibes este correo porque alguien solicitó restablecer la contraseña de {{username}} en Unspire.",
+    "title": "Restablecimiento de contraseña de Unspire"
   },
   "usernameRecovery": {
     "accountsText": "Las cuentas registradas con este correo son:",
@@ -56,7 +55,7 @@
     "intro": "Alguien solicitó una lista de todos los nombres de usuario registrados con esta cuenta de correo ({{email}}). Si no fuiste tú, puedes ignorar este correo sin problema.",
     "loginNameHeader": "Nombre de inicio de sesión",
     "logInText": "Para iniciar sesión, usa un nombre de inicio de sesión, no un nombre para mostrar. Puedes hacerlo con cualquiera de los nombres de inicio de sesión de arriba visitando <1>nuestra página de inicio de sesión</1>.",
-    "preview": "Alguien solicitó una lista de todos los nombres de usuario registrados con esta cuenta de correo en ShieldBattery.",
-    "title": "Recuperación de nombre de usuario de ShieldBattery"
+    "preview": "Alguien solicitó una lista de todos los nombres de usuario registrados con esta cuenta de correo en Unspire.",
+    "title": "Recuperación de nombre de usuario de Unspire"
   }
 }

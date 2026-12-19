@@ -175,7 +175,6 @@ function renderPageMetaTags(pageMeta: PageMetadata): string {
     ['property', 'article:published_time', pageMeta.publishedTime],
     ['name', 'twitter:card', pageMeta.cardType ?? 'summary_large_image'],
     ['name', 'twitter:title', pageMeta.title],
-    ['name', 'twitter:site', '@ShieldBatteryBW'],
     ['name', 'twitter:description', pageMeta.description],
     ['name', 'twitter:image', pageMeta.image],
   ]

@@ -50,47 +50,43 @@ const ROUTES: ReadonlyArray<RouteDefinition> = [
 
   staticRoute(
     '/download',
-    'Download ShieldBattery',
-    'Download ShieldBattery to play StarCraft: Brood War online with modern matchmaking, ladder ' +
+    'Download Unspire',
+    'Download Unspire to play StarCraft: Brood War online with modern matchmaking, ladder ' +
       'rankings, leagues, and more.',
   ),
-  staticRoute(
-    '/faq',
-    'ShieldBattery FAQ',
-    'Answers to frequently asked questions about ShieldBattery.',
-  ),
+  staticRoute('/faq', 'Unspire FAQ', 'Answers to frequently asked questions about Unspire.'),
   staticRoute(
     '/guides/matchmaking',
-    'How matchmaking works in ShieldBattery',
-    'How the ShieldBattery matchmaker picks who plays together, and why a game can start without ' +
+    'How matchmaking works in Unspire',
+    'How the Unspire matchmaker picks who plays together, and why a game can start without ' +
       "you while you're in the queue.",
   ),
   staticRoute(
     '/guides/ladder',
-    'How the ladder works in ShieldBattery',
-    'How MMR, points and divisions work on the ShieldBattery ladder, and why ranks use points.',
+    'How the ladder works in Unspire',
+    'How MMR, points and divisions work on the Unspire ladder, and why ranks use points.',
   ),
   staticRoute(
     '/rules',
-    'ShieldBattery Platform Rules',
-    'The rules for fair play, chat, and profiles that everyone on ShieldBattery is expected to ' +
+    'Unspire Platform Rules',
+    'The rules for fair play, chat, and profiles that everyone on Unspire is expected to ' +
       'follow.',
   ),
   staticRoute(
     '/ladder/*?',
-    'ShieldBattery Ladder',
-    'See the best StarCraft: Brood War players on the ShieldBattery ladder rankings.',
+    'Unspire Ladder',
+    'See the best StarCraft: Brood War players on the Unspire ladder rankings.',
   ),
   staticRoute(
     '/leagues',
-    'ShieldBattery Leagues',
-    'Compete against other StarCraft: Brood War players in leagues on ShieldBattery.',
+    'Unspire Leagues',
+    'Compete against other StarCraft: Brood War players in leagues on Unspire.',
   ),
-  staticRoute('/news', 'ShieldBattery News', 'The latest news and updates from ShieldBattery.'),
+  staticRoute('/news', 'Unspire News', 'The latest news and updates from Unspire.'),
   staticRoute(
     '/live',
-    'ShieldBattery Live Streams',
-    'Watch ShieldBattery players streaming StarCraft: Brood War live right now.',
+    'Unspire Live Streams',
+    'Watch Unspire players streaming StarCraft: Brood War live right now.',
   ),
 ]
 
@@ -100,14 +96,14 @@ const PARSED_ROUTES = ROUTES.map(({ pattern, resolver }) => ({
   resolver,
 }))
 
-const SITE_NAME = 'ShieldBattery'
+const SITE_NAME = 'Unspire'
 const TITLE_ATTRIBUTION_SEPARATOR = ' · '
 
 /**
  * Appends the site name to a title for link-preview attribution (Discord, X, etc. show the
  * `og:title` alone, with no other indication of which site it came from). Left unchanged when the
  * title already ends with the site name, which covers both the site-wide default title (exactly
- * `"ShieldBattery"`) and any resolver that already worked the name into the end of its title.
+ * `SITE_NAME`) and any resolver that already worked the name into the end of its title.
  */
 function attributeTitle(metadata: PageMetadata): PageMetadata {
   if (metadata.title.endsWith(SITE_NAME)) {

@@ -1,58 +1,58 @@
 {
   "account-deletion-canceled": {
-    "zh-Hans": "您的 ShieldBattery 账号删除已取消",
-    "en": "Your ShieldBattery account deletion was canceled",
-    "ko": "ShieldBattery 계정 삭제가 취소되었습니다",
-    "ru": "Удаление учетной записи ShieldBattery отменено",
-    "es": "Se canceló la eliminación de tu cuenta de ShieldBattery"
+    "zh-Hans": "您的 Unspire 账号删除已取消",
+    "en": "Your Unspire account deletion was canceled",
+    "ko": "Unspire 계정 삭제가 취소되었습니다",
+    "ru": "Удаление учетной записи Unspire отменено",
+    "es": "Se canceló la eliminación de tu cuenta de Unspire"
   },
   "account-deletion-scheduled": {
-    "zh-Hans": "您的 ShieldBattery 账号将被删除",
-    "en": "Your ShieldBattery account is scheduled for deletion",
-    "ko": "ShieldBattery 계정 삭제 예정 안내",
-    "ru": "Удаление учетной записи ShieldBattery запланировано",
-    "es": "Tu cuenta de ShieldBattery está programada para eliminarse"
+    "zh-Hans": "您的 Unspire 账号将被删除",
+    "en": "Your Unspire account is scheduled for deletion",
+    "ko": "Unspire 계정 삭제 예정 안내",
+    "ru": "Удаление учетной записи Unspire запланировано",
+    "es": "Tu cuenta de Unspire está programada para eliminarse"
   },
   "email-change": {
-    "zh-Hans": "ShieldBattery 电子邮箱已更改",
-    "en": "ShieldBattery Email Changed",
-    "ko": "ShieldBattery 이메일 주소 변경",
-    "ru": "Адрес электронной почты ShieldBattery изменен",
-    "es": "Correo electrónico de ShieldBattery cambiado"
+    "zh-Hans": "Unspire 电子邮箱已更改",
+    "en": "Unspire Email Changed",
+    "ko": "Unspire 이메일 주소 변경",
+    "ru": "Адрес электронной почты Unspire изменен",
+    "es": "Correo electrónico de Unspire cambiado"
   },
   "email-verification": {
-    "zh-Hans": "ShieldBattery 电子邮箱验证",
-    "en": "ShieldBattery Email Verification",
-    "ko": "ShieldBattery 이메일 인증",
-    "ru": "Подтверждение адреса электронной почты ShieldBattery",
-    "es": "Verificación de correo electrónico de ShieldBattery"
+    "zh-Hans": "Unspire 电子邮箱验证",
+    "en": "Unspire Email Verification",
+    "ko": "Unspire 이메일 인증",
+    "ru": "Подтверждение адреса электронной почты Unspire",
+    "es": "Verificación de correo electrónico de Unspire"
   },
   "login-name-change": {
-    "zh-Hans": "ShieldBattery 登录名已更改",
-    "en": "ShieldBattery Login Name Changed",
-    "ko": "ShieldBattery 아이디 변경",
-    "ru": "Логин ShieldBattery изменен",
-    "es": "Nombre de inicio de sesión de ShieldBattery cambiado"
+    "zh-Hans": "Unspire 登录名已更改",
+    "en": "Unspire Login Name Changed",
+    "ko": "Unspire 아이디 변경",
+    "ru": "Логин Unspire изменен",
+    "es": "Nombre de inicio de sesión de Unspire cambiado"
   },
   "password-change": {
-    "zh-Hans": "ShieldBattery 密码已更改",
-    "en": "ShieldBattery Password Changed",
-    "ko": "ShieldBattery 비밀번호 변경",
-    "ru": "Пароль ShieldBattery изменен",
-    "es": "Contraseña de ShieldBattery cambiada"
+    "zh-Hans": "Unspire 密码已更改",
+    "en": "Unspire Password Changed",
+    "ko": "Unspire 비밀번호 변경",
+    "ru": "Пароль Unspire изменен",
+    "es": "Contraseña de Unspire cambiada"
   },
   "password-reset": {
-    "zh-Hans": "ShieldBattery 密码重置",
-    "en": "ShieldBattery Password Reset",
-    "ko": "ShieldBattery 비밀번호 재설정",
-    "ru": "Сброс пароля ShieldBattery",
-    "es": "Restablecimiento de contraseña de ShieldBattery"
+    "zh-Hans": "Unspire 密码重置",
+    "en": "Unspire Password Reset",
+    "ko": "Unspire 비밀번호 재설정",
+    "ru": "Сброс пароля Unspire",
+    "es": "Restablecimiento de contraseña de Unspire"
   },
   "username-recovery": {
-    "zh-Hans": "找回 ShieldBattery 用户名",
-    "en": "ShieldBattery Username Recovery",
-    "ko": "ShieldBattery 아이디 복구",
-    "ru": "Восстановление имени пользователя ShieldBattery",
-    "es": "Recuperación de nombre de usuario de ShieldBattery"
+    "zh-Hans": "找回 Unspire 用户名",
+    "en": "Unspire Username Recovery",
+    "ko": "Unspire 아이디 복구",
+    "ru": "Восстановление имени пользователя Unspire",
+    "es": "Recuperación de nombre de usuario de Unspire"
   }
 }

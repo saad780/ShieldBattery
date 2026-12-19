@@ -7,13 +7,10 @@ import {
   Head,
   Heading,
   Html,
-  Link,
   Preview,
-  Row,
   Section,
   Text,
 } from 'react-email'
-import { TransWithoutContext as Trans } from 'react-i18next'
 import { blue60, blue99 } from '../../client/styles/colors'
 import { EmailProps } from '../email-props'
 import { t } from '../i18n/i18next'
@@ -72,18 +69,6 @@ export function SbEmail(props: SbEmailProps) {
           color: '#212121',
         }}>
         {props.children}
-
-        <Section style={{}}>
-          <Row>
-            <Text style={{ margin: '0', textAlign: 'center', fontSize: '12px', color: '#616161' }}>
-              <Trans t={t} i18nKey={'common.footer'}>
-                Follow{' '}
-                <Link href='https://bsky.app/profile/shieldbattery.net'>@shieldbattery.net</Link> on
-                Bluesky.
-              </Trans>
-            </Text>
-          </Row>
-        </Section>
       </Body>
     </Html>
   )
@@ -146,9 +131,7 @@ export function EmailSignature() {
       <EmailText style={{ marginBottom: '8px' }}>
         {t('common.signatureText', 'gl hf gogogo')}
       </EmailText>
-      <EmailText style={{ marginTop: '8px' }}>
-        {t('common.signatureFrom', '— The ShieldBattery team')}
-      </EmailText>
+      <EmailText style={{ marginTop: '8px' }}>{t('common.signatureFrom', '— Unspire')}</EmailText>
     </Section>
   )
 }

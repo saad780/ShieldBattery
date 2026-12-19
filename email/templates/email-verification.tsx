@@ -6,7 +6,7 @@ import { EmailContainer, EmailHeading, EmailSignature, EmailText, SbEmail } from
 
 /** The subject line of this email, in the current language. */
 export function subject() {
-  return t('emailVerification.title', 'ShieldBattery Email Verification')
+  return t('emailVerification.title', 'Unspire Email Verification')
 }
 
 export default function EmailVerification(props: EmailProps) {
@@ -18,7 +18,7 @@ export default function EmailVerification(props: EmailProps) {
       title={title}
       preview={t(
         'emailVerification.preview',
-        'Thank you for signing up to ShieldBattery! Please confirm your email address by ' +
+        'Thank you for signing up to Unspire! Please confirm your email address by ' +
           'entering the code in the account settings.',
       )}>
       <EmailContainer>
@@ -27,14 +27,14 @@ export default function EmailVerification(props: EmailProps) {
         <Section>
           <EmailText>
             <Trans t={t} i18nKey='emailVerification.intro'>
-              Thank you for signing up to ShieldBattery!
+              Thank you for signing up to Unspire!
             </Trans>
           </EmailText>
 
           <EmailText>
             <Trans t={t} i18nKey='emailVerification.body'>
               Please confirm your email address by entering the following code in the account
-              settings inside ShieldBattery. We may need to send you critical information about our
+              settings inside Unspire. We may need to send you critical information about our
               service and it is important that we have an accurate email address.
             </Trans>
           </EmailText>

@@ -6,7 +6,7 @@ import { EmailContainer, EmailHeading, EmailSignature, EmailText, SbEmail } from
 
 /** The subject line of this email, in the current language. */
 export function subject() {
-  return t('accountDeletionScheduled.title', 'Your ShieldBattery account is scheduled for deletion')
+  return t('accountDeletionScheduled.title', 'Your Unspire account is scheduled for deletion')
 }
 
 export default function AccountDeletionScheduled(props: EmailProps) {
@@ -21,7 +21,7 @@ export default function AccountDeletionScheduled(props: EmailProps) {
       title={title}
       preview={t(
         'accountDeletionScheduled.preview',
-        'We received a request to delete your ShieldBattery account. It will be deleted on ' +
+        'We received a request to delete your Unspire account. It will be deleted on ' +
           '{{deletionDate}}.',
         { deletionDate },
       )}>
@@ -37,7 +37,7 @@ export default function AccountDeletionScheduled(props: EmailProps) {
 
           <EmailText>
             <Trans t={t} i18nKey='accountDeletionScheduled.intro'>
-              We received a request to delete your ShieldBattery account. It will be deleted on{' '}
+              We received a request to delete your Unspire account. It will be deleted on{' '}
               <span style={{ fontWeight: 500 }}>{{ deletionDate } as TransInterpolation}</span>.
             </Trans>
           </EmailText>

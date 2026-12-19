@@ -16,7 +16,7 @@ const headerCellStyle = {
 
 /** The subject line of this email, in the current language. */
 export function subject() {
-  return t('usernameRecovery.title', 'ShieldBattery Username Recovery')
+  return t('usernameRecovery.title', 'Unspire Username Recovery')
 }
 
 export default function UsernameRecovery(props: EmailProps) {
@@ -31,7 +31,7 @@ export default function UsernameRecovery(props: EmailProps) {
       preview={t(
         'usernameRecovery.preview',
         'Someone requested a list of all usernames registered to this email account on ' +
-          'ShieldBattery.',
+          'Unspire.',
       )}>
       <EmailContainer>
         <EmailHeading>{title}</EmailHeading>

@@ -469,7 +469,7 @@ function getGeneralGameSetup({
 
     return {
       gameId,
-      name: 'RallyRoom Lobby',
+      name: 'Unspire Lobby',
       enhancements: gameConfig.gameSourceExtra?.enhancements,
       map: toMapInfoJson(map),
       gameType: gameConfig.gameType,
@@ -488,7 +488,7 @@ function getGeneralGameSetup({
   } else if (gameConfig.gameSource === GameSource.Matchmaking) {
     return {
       gameId,
-      name: 'ShieldBattery Matchmaking',
+      name: 'Unspire Matchmaking',
       map: toMapInfoJson(map),
       gameType: gameConfig.gameType,
       gameSubType: gameConfig.gameSubType,

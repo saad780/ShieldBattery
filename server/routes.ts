@@ -81,7 +81,7 @@ export default function applyRoutes(app: Koa, graphqlOrigin: string) {
         process.env.SB_MAILGUN_DOMAIN
       ),
       imageUploads: !!process.env.GOOGLE_APPLICATION_CREDENTIALS,
-      rankedPlay: process.env.RALLYROOM_RANKED === 'true',
+      rankedPlay: (process.env.UNSPIRE_RANKED ?? process.env.RALLYROOM_RANKED) === 'true',
     }
   }
   const pageMetadataContext: PageMetadataContext = {
