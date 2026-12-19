@@ -527,6 +527,9 @@ impl BwScr {
                                 commands,
                                 vertex_buffer,
                                 ui_target,
+                                |race, sizes| {
+                                    render_state.render.race_art_textures(renderer, race, sizes)
+                                },
                             );
                             #[cfg(debug_assertions)]
                             super::hud_probe::after_draw(
@@ -978,41 +981,62 @@ const SHADER_CONSTANT_BRIGHTNESS: usize = 16;
 impl BwScr {
     /// Whether `renderer` is SC:R's Prism renderer, the one that draws the brightness curve and
     /// lets draws other than its own final pass reach the backbuffer.
-    /// Moves the console's draws for this frame into the split console's pieces, and keeps the
-    /// cursor mapping on the same layout. `split` is the race and size asked for, `None` for the
-    /// console as the game lays it out.
+    /// Moves the console's draws for this frame to where the split console shows them, and keeps
+    /// the cursor mapping on the same layout. `split` is the race, the size and whether the race's
+    /// own art is asked for, `None` for the console as the game lays it out. `race_art_textures`
+    /// gives the textures of a race's art at the sizes in pixels it's shown at.
     unsafe fn split_console_draws(
         &self,
-        split: Option<(super::split_hud::Race, u8)>,
+        split: Option<(super::split_hud::Race, u8, bool)>,
         first_dialog: Option<bw_dat::dialog::Dialog>,
         commands: *mut scr::DrawCommands,
         vertex_buffer: *mut scr::VertexBuffer,
         ui_target: *mut scr::RenderTarget,
+        race_art_textures: impl FnOnce(
+            super::split_hud::Race,
+            [[u32; 2]; super::hud_skin::PICTURES],
+        ) -> Option<[usize; super::hud_skin::PICTURES]>,
     ) {
         use super::split_hud;
         unsafe {
-            let layout = split
-                .filter(|_| !ui_target.is_null())
-                .and_then(|(race, percent)| {
-                    let target = &*ui_target;
-                    if target.height == 0 {
-                        return None;
-                    }
-                    let ui_width = 480.0 * target.width as f32 / target.height as f32;
-                    let areas = split_hud::Areas::read(first_dialog);
-                    let status_middle = areas
-                        .status
-                        .map(|r| (f32::from(r.left) + f32::from(r.right)) / 2.0 / ui_width)?;
-                    let art = split_hud::status_art(commands, vertex_buffer, status_middle);
-                    split_hud::layout(race, percent, ui_width, &areas, art)
-                });
+            let layout =
+                split
+                    .filter(|_| !ui_target.is_null())
+                    .and_then(|(race, percent, race_art)| {
+                        let target = &*ui_target;
+                        if target.height == 0 {
+                            return None;
+                        }
+                        let areas = split_hud::Areas::read(first_dialog);
+                        if race_art
+                            && let Some(layout) = split_hud::race_layout(
+                                race,
+                                percent,
+                                [target.width, target.height],
+                                &areas,
+                            )
+                        {
+                            return Some(layout);
+                        }
+                        let ui_width = 480.0 * target.width as f32 / target.height as f32;
+                        let status_middle = areas
+                            .status
+                            .map(|r| (f32::from(r.left) + f32::from(r.right)) / 2.0 / ui_width)?;
+                        let art = split_hud::status_art(commands, vertex_buffer, status_middle);
+                        split_hud::layout(race, percent, ui_width, &areas, art)
+                    });
             if let Some(layout) = &layout {
+                let textures = match &layout.art {
+                    split_hud::Art::Race(art) => race_art_textures(art.race, art.pixels),
+                    split_hud::Art::Native { .. } => None,
+                };
                 split_hud::transform_draws(
                     layout,
                     commands,
                     vertex_buffer,
                     1,
-                    split_hud::tooltip_piece(),
+                    split_hud::tooltip_element(),
+                    textures,
                 );
             }
             split_hud::set_cursor_layout(layout);

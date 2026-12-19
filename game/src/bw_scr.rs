@@ -87,6 +87,7 @@ mod game_stats;
 mod hotkey_presses;
 #[cfg(debug_assertions)]
 mod hud_probe;
+mod hud_skin;
 mod init;
 mod load_pump;
 mod monitors;

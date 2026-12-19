@@ -14,7 +14,7 @@ Unspire is a private multiplayer server and Windows launcher for StarCraft: Rema
 | Control | Effect when enabled |
 | --- | --- |
 | Wider view | In HD, start at 1.5× width. Scroll down over the map to zoom out to 2× or up to return to 1×. The F10 readout shows the measured width. Small maps limit the maximum. |
-| F10 → Split console | Your race's own console, scaled down and split into three pieces along the bottom: the minimap on the left, the status panel and portrait in the middle, and the command card on the right. The map runs between and behind them. On by default at 70%. Adjust it from 50% to 100% or turn it off; the choice is kept for later games. HD graphics only. |
+| F10 → Split console | Your race's console split into three pieces along the bottom: the minimap on the left, the status panel, portrait and APM count in the middle, and the command card on the right. The map runs between and behind them. **Race art** (on by default) frames them in Unspire's own art for your race; turn it off for SC:R's own console art, scaled down. On by default at 70%. Adjust it from 50% to 100% or turn it off; the choices are kept for later games. HD graphics only. |
 | Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
 | Double-click a unit | Select your matching units on screen, up to the lobby limit of 12–48. |
 | Double-click a building | With **Multiple buildings** enabled, select your matching buildings on screen up to the lobby limit. Double-click any Hatchery, Lair or Hive to select all three types together. |

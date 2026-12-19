@@ -297,9 +297,11 @@ pub(super) struct Controls {
     start: Option<(Pos2, Vec<u32>)>,
     building_click: Option<BuildingClick>,
     show_controls: bool,
-    /// Whether the console is split into scaled-down pieces, and their size in percent.
+    /// Whether the console is split into scaled-down pieces, their size in percent, and whether
+    /// they show the race's own art.
     split: bool,
     console_percent: u8,
+    race_art: bool,
     pending: Vec<Action>,
     groups: [Vec<u32>; 10],
     workers: workers::Workers,
@@ -437,13 +439,14 @@ impl Controls {
                 && bw.local_player_id < 8);
         if allowed != self.allowed || show_controls != self.show_controls {
             *ACTIVE.lock() = None;
-            let (split, console_percent) = split_hud::saved_prefs();
+            let (split, console_percent, race_art) = split_hud::saved_prefs();
             *self = Self {
                 allowed,
                 show_controls,
                 enabled: allowed,
                 split,
                 console_percent,
+                race_art,
                 ..Default::default()
             };
         }
@@ -716,9 +719,8 @@ impl Controls {
         // Over the minimap's piece of a split console, which is lower than the console's minimap.
         let above = split_hud::current_layout().map(|layout| {
             let screen = ui.ctx().viewport_rect();
-            let [left, _, top] = layout.solid(split_hud::MINIMAP);
-            // The art rises a little past the minimap's buttons.
-            let top = top + 0.035 * layout.scale;
+            let [left, _, _] = layout.solid(split_hud::MINIMAP);
+            let top = layout.art_top(split_hud::MINIMAP);
             pos2(
                 screen.left() + left * screen.width() + 6.0,
                 screen.top() + (1.0 - top) * screen.height(),
@@ -731,10 +733,11 @@ impl Controls {
         Some(button.rect)
     }
 
-    /// The size of the split console in percent, while the player has it split.
-    pub(super) fn split_console(&self, bw: &BwVars) -> Option<u8> {
+    /// The size of the split console in percent and whether it shows the race's own art, while
+    /// the player has it split.
+    pub(super) fn split_console(&self, bw: &BwVars) -> Option<(u8, bool)> {
         (self.split && self.show_controls && bw.game_started && !bw.is_replay_or_obs)
-            .then_some(self.console_percent)
+            .then_some((self.console_percent, self.race_art))
     }
 
     pub(super) fn draw(&mut self, ui: &egui::Ui, bw: &BwVars, menu: bool) -> Option<Rect> {
@@ -815,9 +818,10 @@ impl Controls {
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
                 ui.strong("Personal controls");
-                let toggled = ui.checkbox(&mut self.split, "Split console").changed();
+                let mut toggled = ui.checkbox(&mut self.split, "Split console").changed();
                 let mut resized = false;
                 if self.split {
+                    toggled |= ui.checkbox(&mut self.race_art, "Race art").changed();
                     let slider = ui.add(
                         egui::Slider::new(&mut self.console_percent, split_hud::SCALE_PERCENT)
                             .suffix("%")
@@ -827,7 +831,7 @@ impl Controls {
                     resized = slider.drag_stopped() || (slider.changed() && !slider.dragged());
                 }
                 if toggled || resized {
-                    split_hud::save_prefs(self.split, self.console_percent);
+                    split_hud::save_prefs(self.split, self.console_percent, self.race_art);
                 }
                 for (flag, label) in [
                     (ZOOM, "Extended zoom (up to 2×)"),
@@ -877,7 +881,8 @@ impl Controls {
                         self.camera.width = DEFAULT_VIEW_WIDTH;
                         self.split = true;
                         self.console_percent = split_hud::DEFAULT_SCALE_PERCENT;
-                        split_hud::save_prefs(self.split, self.console_percent);
+                        self.race_art = true;
+                        split_hud::save_prefs(self.split, self.console_percent, self.race_art);
                     }
                 });
             });

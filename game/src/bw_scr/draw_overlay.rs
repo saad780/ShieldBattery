@@ -232,8 +232,9 @@ pub struct StepOutput {
     /// The black to draw behind the minimap, with the minimap's square, in the overlay's points:
     /// drawn just before the first thing the game draws there.
     pub behind_minimap: Option<(Rect, Vec<egui::ClippedPrimitive>)>,
-    /// The race and size, in percent, to split the console by, or `None` to leave it whole.
-    pub split_console: Option<(super::split_hud::Race, u8)>,
+    /// The race and size, in percent, to split the console by, and whether it shows the race's own
+    /// art, or `None` to leave it whole.
+    pub split_console: Option<(super::split_hud::Race, u8, bool)>,
     pub replay_visions: u8,
     pub show_entire_map: bool,
     pub select_unit: Option<Unit>,
@@ -986,15 +987,17 @@ impl OverlayState {
         // of the player's input and asks nothing of the game.
         let split_console = if bw.game_started && !bw.is_replay_or_obs && bw.local_player_id < 8 {
             use super::split_hud::Race;
-            self.rally.split_console(bw).and_then(|percent| {
-                let race = match stats::player_race(bw, bw.local_player_id).1 {
-                    overlay_ui::observer::RaceView::Zerg => Race::Zerg,
-                    overlay_ui::observer::RaceView::Terran => Race::Terran,
-                    overlay_ui::observer::RaceView::Protoss => Race::Protoss,
-                    overlay_ui::observer::RaceView::Random => return None,
-                };
-                Some((race, percent))
-            })
+            self.rally
+                .split_console(bw)
+                .and_then(|(percent, race_art)| {
+                    let race = match stats::player_race(bw, bw.local_player_id).1 {
+                        overlay_ui::observer::RaceView::Zerg => Race::Zerg,
+                        overlay_ui::observer::RaceView::Terran => Race::Terran,
+                        overlay_ui::observer::RaceView::Protoss => Race::Protoss,
+                        overlay_ui::observer::RaceView::Random => return None,
+                    };
+                    Some((race, percent, race_art))
+                })
         } else {
             None
         };

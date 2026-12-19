@@ -391,6 +391,8 @@ export interface LocalSettings extends ShieldBatteryAppSettings {
   splitConsoleOn?: boolean
   /** The split console's size in percent of the game's own, from 50 to 100. */
   splitConsoleSize?: number
+  /** Whether the split console shows the player's race's own art in place of the console's. */
+  splitConsoleArt?: boolean
 
   /**
    * Whether to launch the 32-bit game client instead of the (default) 64-bit one. Discouraged;

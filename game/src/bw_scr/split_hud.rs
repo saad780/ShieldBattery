@@ -1,11 +1,13 @@
 //! The split console: SC:R's own console for the player's race, scaled down and cut into pieces
-//! along the bottom of the screen, with the game view running underneath and between them.
+//! along the bottom of the screen, with the game view running underneath and between them. With
+//! the race's own art ([`hud_skin`]), the console's art is replaced by three pictures, and each of
+//! its controls is fitted into a window of them.
 //!
 //! The game keeps laying out, drawing and hit testing its console where it always has. Each frame
-//! the draws the console queued are moved into its pieces ([`transform_draws`]), and the cursor
-//! position SC:R reads while the cursor is over a piece is moved back to where the game has that
-//! part of the console ([`map_cursor`]), so a click lands on the control drawn under it. A click
-//! anywhere else is kept from the console's dialogs and goes to the game view.
+//! the draws the console queued are moved to where they're shown ([`transform_draws`]), and the
+//! cursor position SC:R reads while the cursor is over the console as shown is moved back to where
+//! the game has that part of the console ([`map_cursor`]), so a click lands on the control drawn
+//! under it. A click anywhere else is kept from the console's dialogs and goes to the game view.
 //!
 //! Positions here are shares of the UI (0.0 to 1.0 across, and up from the bottom), which is what
 //! the game's draws are made in. The console's own dialogs are laid out in dialog units: 480 high,
@@ -21,15 +23,24 @@ use parking_lot::Mutex;
 use bw_dat::dialog::Dialog;
 
 use super::draw_inject::{self, EMPTY_SUB_COMMANDS, warn_once};
-use super::{console, scr};
+use super::{console, hud_skin, scr};
 use crate::bw;
 
 /// The pieces, left to right: the minimap, the status panel, the portrait and the command card.
+/// Each is also the element its dialogs' draws are placed by.
 pub const MINIMAP: usize = 0;
 pub const STATUS: usize = 1;
 pub const PORTRAIT: usize = 2;
 pub const COMMANDS: usize = 3;
 const PIECES: usize = 4;
+
+/// The parts of the console a race's art gives a window of their own, past the pieces': the menu
+/// button, the minimap's two buttons, the APM count and the command card's nine buttons.
+const MENU: usize = 4;
+const MINIMAP_BUTTONS: [usize; 2] = [5, 6];
+const APM: usize = 7;
+const COMMAND_BUTTONS: usize = 8;
+const ELEMENTS: usize = COMMAND_BUTTONS + 9;
 
 /// How wide the art fades out where a piece is cut out of it, in dialog units.
 const FADE_UNITS: f32 = 14.0;
@@ -41,6 +52,17 @@ pub const DEFAULT_SCALE_PERCENT: u8 = 70;
 /// The console's dialogs that a piece holds, and the dialogs that only cover parts of its art so
 /// that clicks there don't reach the game view.
 const FLUFF_DIALOG: &str = "StatFluf";
+
+/// How far a control is kept from the edges of its window in a race's art, in the art's pixels.
+const MINIMAP_INSET: f32 = 2.0;
+const BUTTON_INSET: f32 = 4.0;
+const STATUS_INSET: f32 = 8.0;
+const WELL_INSET: f32 = 8.0;
+
+/// How tall the APM count's digits are, in dialog units, and how much of its window's height they
+/// fill.
+const APM_DIGIT_UNITS: f32 = 7.0;
+const APM_FILL: f32 = 0.62;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Race {
@@ -85,7 +107,8 @@ fn cuts(race: Race) -> Cuts {
     }
 }
 
-/// One piece: a span of the console as the game lays it out, and where that span is shown.
+/// One piece of the console's own art: a span of the console as the game lays it out, and where
+/// that span is shown.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Piece {
     /// The span shown, across.
@@ -99,45 +122,179 @@ pub struct Piece {
     pub fades: [bool; 2],
 }
 
+/// How part of the console is shown: the point `from` is shown at `to`, and everything around it
+/// scaled by `scale`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Place {
+    from: [f32; 2],
+    to: [f32; 2],
+    scale: f32,
+}
+
+impl Place {
+    fn to_screen(self, [x, y]: [f32; 2]) -> [f32; 2] {
+        [
+            self.to[0] + (x - self.from[0]) * self.scale,
+            self.to[1] + (y - self.from[1]) * self.scale,
+        ]
+    }
+
+    fn to_console(self, [x, y]: [f32; 2]) -> [f32; 2] {
+        [
+            self.from[0] + (x - self.to[0]) / self.scale,
+            self.from[1] + (y - self.to[1]) / self.scale,
+        ]
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
+    /// The console's size, in shares of SC:R's own: what a tooltip is shown at.
     pub scale: f32,
-    pub pieces: [Piece; PIECES],
-    /// How wide the art's fade is at a cut edge, as the game lays the console out.
-    pub fade: f32,
+    places: [Place; ELEMENTS],
+    /// Where each element takes clicks, as shown: `[left, bottom, right, top]`. Empty for one that
+    /// takes none of its own.
+    hits: [[f32; 4]; ELEMENTS],
+    pub art: Art,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Art {
+    /// The console's own art, cut along the pieces' spans.
+    Native {
+        pieces: [Piece; PIECES],
+        /// How wide the art's fade is at a cut edge, as the game lays the console out.
+        fade: f32,
+    },
+    /// A race's own pictures in place of the console's art.
+    Race(RaceArt),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RaceArt {
+    pub race: Race,
+    /// Each picture's rect on screen, `[left, bottom, right, top]`.
+    pub shown: [[f32; 4]; hud_skin::PICTURES],
+    /// Each picture's size in the UI's pixels, which its texture is made at.
+    pub pixels: [[u32; 2]; hud_skin::PICTURES],
+    /// The APM count's window on screen, `[left, bottom, right, top]`, and the scale its digits are
+    /// shown at.
+    apm: ([f32; 4], f32),
+    /// Where a click on the art outside its windows is sent: a spot of the console no control
+    /// covers.
+    dead: [f32; 2],
+}
+
+/// What a point of the screen is over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Hit {
+    Element(usize),
+    /// A race's art, outside its windows.
+    Art,
+}
+
+/// The picture of a race's art that holds a piece.
+fn picture_of(piece: usize) -> usize {
+    match piece {
+        MINIMAP => 0,
+        COMMANDS => 2,
+        _ => 1,
+    }
+}
+
+/// The piece an element is part of.
+fn piece_of(element: usize) -> usize {
+    match element {
+        MENU => PORTRAIT,
+        APM => STATUS,
+        e if MINIMAP_BUTTONS.contains(&e) => MINIMAP,
+        e if e >= COMMAND_BUTTONS => COMMANDS,
+        e => e,
+    }
 }
 
 impl Layout {
-    /// Where a point of the game's console is shown.
-    pub fn to_screen(&self, piece: usize, [x, y]: [f32; 2]) -> [f32; 2] {
-        let p = &self.pieces[piece];
-        [p.dest + (x - p.src[0]) * self.scale, y * self.scale]
+    /// Where a point of the game's console, in an element, is shown.
+    pub fn to_screen(&self, element: usize, point: [f32; 2]) -> [f32; 2] {
+        self.places[element].to_screen(point)
     }
 
-    /// Where the game has a point shown in a piece.
-    pub fn to_console(&self, piece: usize, [x, y]: [f32; 2]) -> [f32; 2] {
-        let p = &self.pieces[piece];
-        [p.src[0] + (x - p.dest) / self.scale, y / self.scale]
+    /// Where the game has a point shown in an element.
+    pub fn to_console(&self, element: usize, point: [f32; 2]) -> [f32; 2] {
+        self.places[element].to_console(point)
     }
 
     /// The part of a piece that takes clicks, as shown: `[left, right, top]`.
     pub fn solid(&self, piece: usize) -> [f32; 3] {
-        let p = &self.pieces[piece];
-        let [left, top] = self.to_screen(piece, [p.src[0], p.solid_top]);
-        let [right, _] = self.to_screen(piece, [p.src[1], 0.0]);
-        [left, right, top]
+        match &self.art {
+            Art::Native { pieces, .. } => {
+                let p = &pieces[piece];
+                let [left, top] = self.to_screen(piece, [p.src[0], p.solid_top]);
+                let [right, _] = self.to_screen(piece, [p.src[1], 0.0]);
+                [left, right, top]
+            }
+            Art::Race(art) => {
+                let [left, _, right, top] = art.shown[picture_of(piece)];
+                [left, right, top]
+            }
+        }
     }
 
-    /// The piece whose clickable part is under a point on screen.
-    pub fn piece_at(&self, [x, y]: [f32; 2]) -> Option<usize> {
-        (0..PIECES).find(|&piece| {
-            let [left, right, top] = self.solid(piece);
-            (left..right).contains(&x) && (0.0..top).contains(&y)
-        })
+    /// How high the art of a piece reaches on screen.
+    pub fn art_top(&self, piece: usize) -> f32 {
+        match &self.art {
+            // The console's art rises a little past its dialogs.
+            Art::Native { .. } => self.solid(piece)[2] + 0.035 * self.scale,
+            Art::Race(art) => art.shown[picture_of(piece)][3],
+        }
+    }
+
+    /// What is under a point on screen.
+    fn hit_at(&self, [x, y]: [f32; 2]) -> Option<Hit> {
+        let inside = |[l, b, r, t]: [f32; 4]| (l..r).contains(&x) && (b..t).contains(&y);
+        match &self.art {
+            Art::Native { .. } => (0..PIECES)
+                .find(|&piece| {
+                    let [left, right, top] = self.solid(piece);
+                    (left..right).contains(&x) && (0.0..top).contains(&y)
+                })
+                .map(Hit::Element),
+            Art::Race(art) => {
+                // The controls' windows first, then the art around them.
+                if let Some(element) = (0..ELEMENTS).rev().find(|&e| inside(self.hits[e])) {
+                    return Some(Hit::Element(element));
+                }
+                (0..hud_skin::PICTURES)
+                    .find(|&i| {
+                        let [l, b, r, t] = art.shown[i];
+                        inside(art.shown[i])
+                            && hud_skin::opaque(art.race, i, [(x - l) / (r - l), (t - y) / (t - b)])
+                    })
+                    .map(|_| Hit::Art)
+            }
+        }
+    }
+
+    /// Where the game has a point that is shown over `hit`.
+    fn to_console_hit(&self, hit: Hit, point: [f32; 2]) -> [f32; 2] {
+        match (hit, &self.art) {
+            (Hit::Element(element), _) => self.to_console(element, point),
+            (Hit::Art, Art::Race(art)) => art.dead,
+            (Hit::Art, Art::Native { .. }) => point,
+        }
+    }
+
+    /// How a tooltip brought up over an element is shown: moved with the element, at the
+    /// console's size.
+    fn tooltip_place(&self, element: usize) -> Place {
+        Place {
+            scale: self.scale,
+            ..self.places[element]
+        }
     }
 }
 
-/// The console dialogs' areas, in dialog units.
+/// The console dialogs' and controls' areas, in dialog units from the screen's top left.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Areas {
     pub minimap: Option<bw::Rect>,
@@ -145,6 +302,33 @@ pub struct Areas {
     /// The portrait and the menu button above it, together.
     pub portrait: Option<bw::Rect>,
     pub commands: Option<bw::Rect>,
+    /// The minimap itself.
+    pub minimap_view: Option<bw::Rect>,
+    /// The minimap's two buttons, left to right.
+    pub minimap_buttons: [Option<bw::Rect>; 2],
+    /// The portrait's picture.
+    pub portrait_view: Option<bw::Rect>,
+    pub menu: Option<bw::Rect>,
+    /// The command buttons, left to right and then down.
+    pub buttons: [Option<bw::Rect>; 9],
+    /// The largest of the dialogs that cover the console's art.
+    pub fluff: Option<bw::Rect>,
+}
+
+fn union(a: Option<bw::Rect>, b: bw::Rect) -> bw::Rect {
+    match a {
+        Some(r) => bw::Rect {
+            left: r.left.min(b.left),
+            top: r.top.min(b.top),
+            right: r.right.max(b.right),
+            bottom: r.bottom.max(b.bottom),
+        },
+        None => b,
+    }
+}
+
+fn rect_area(r: &bw::Rect) -> i32 {
+    (i32::from(r.right) - i32::from(r.left)) * (i32::from(r.bottom) - i32::from(r.top))
 }
 
 impl Areas {
@@ -153,21 +337,58 @@ impl Areas {
         for dialog in bw::iter_dialogs(first_dialog) {
             let control = dialog.as_control();
             let area = unsafe { (**dialog).control.area };
-            match control.string() {
-                console::MINIMAP_DIALOG => areas.minimap = Some(area),
-                "StatData" => areas.status = Some(area),
-                "StatPort" | "Stat_F10" => {
-                    areas.portrait = Some(match areas.portrait {
-                        Some(r) => bw::Rect {
-                            left: r.left.min(area.left),
-                            top: r.top.min(area.top),
-                            right: r.right.max(area.right),
-                            bottom: r.bottom.max(area.bottom),
-                        },
-                        None => area,
-                    })
+            let name = control.string();
+            let child_areas = dialog.children().map(|child| {
+                let a = unsafe { (**child).area };
+                (
+                    child.id(),
+                    bw::Rect {
+                        left: area.left + a.left,
+                        top: area.top + a.top,
+                        right: area.left + a.right,
+                        bottom: area.top + a.bottom,
+                    },
+                )
+            });
+            match name {
+                console::MINIMAP_DIALOG => {
+                    areas.minimap = Some(area);
+                    for (id, rect) in child_areas {
+                        match id {
+                            1 => areas.minimap_view = Some(rect),
+                            // Two buttons share the left one's place, one at a time.
+                            2 | 4 => {
+                                areas.minimap_buttons[0].get_or_insert(rect);
+                            }
+                            3 => areas.minimap_buttons[1] = Some(rect),
+                            _ => (),
+                        }
+                    }
                 }
-                console::COMMAND_PANEL_DIALOG => areas.commands = Some(area),
+                "StatData" => areas.status = Some(area),
+                "StatPort" => {
+                    areas.portrait = Some(union(areas.portrait, area));
+                    if let Some((_, rect)) = child_areas.into_iter().find(|&(id, _)| id == 1) {
+                        areas.portrait_view = Some(rect);
+                    }
+                }
+                "Stat_F10" => {
+                    areas.portrait = Some(union(areas.portrait, area));
+                    if let Some((_, rect)) = child_areas.into_iter().find(|&(id, _)| id == 1) {
+                        areas.menu = Some(rect);
+                    }
+                }
+                console::COMMAND_PANEL_DIALOG => {
+                    areas.commands = Some(area);
+                    for (id, rect) in child_areas {
+                        if let Ok(i @ 1..=9) = usize::try_from(id) {
+                            areas.buttons[i - 1] = Some(rect);
+                        }
+                    }
+                }
+                FLUFF_DIALOG if areas.fluff.is_none_or(|f| rect_area(&area) > rect_area(&f)) => {
+                    areas.fluff = Some(area);
+                }
                 _ => (),
             }
         }
@@ -175,8 +396,9 @@ impl Areas {
     }
 }
 
-/// Lays the pieces out. `ui_width` is the UI's width in dialog units, `status_art` the span of the
-/// status panel's own art (the game draws it as one picture of its own), when it was drawn.
+/// Lays the pieces of the console's own art out. `ui_width` is the UI's width in dialog units,
+/// `status_art` the span of the status panel's own art (the game draws it as one picture of its
+/// own), when it was drawn.
 pub fn layout(
     race: Race,
     scale_percent: u8,
@@ -235,21 +457,205 @@ pub fn layout(
     // The minimap's and the portrait's pieces end, and the command card's begins, partway along
     // art that the console carries on with.
     let fades = [[false, true], [false, false], [false, true], [true, false]];
-    let pieces = std::array::from_fn(|i| Piece {
+    let pieces: [Piece; PIECES] = std::array::from_fn(|i| Piece {
         src: src[i],
         dest: dest[i],
         solid_top: solid_top[i],
         fades: fades[i],
     });
+    let places = std::array::from_fn(|element| {
+        let p = &pieces[piece_of(element)];
+        Place {
+            from: [p.src[0], 0.0],
+            to: [p.dest, 0.0],
+            scale,
+        }
+    });
     Some(Layout {
         scale,
-        pieces,
-        fade: across(FADE_UNITS),
+        places,
+        hits: [[0.0; 4]; ELEMENTS],
+        art: Art::Native {
+            pieces,
+            fade: across(FADE_UNITS),
+        },
     })
 }
 
-/// Whether the player splits the console, and its size in percent, as they last left them.
-static PREFS: Mutex<(bool, u8)> = Mutex::new((true, DEFAULT_SCALE_PERCENT));
+/// A rect, `[left, top, right, bottom]`, fitted into another without stretching and centred in
+/// it: the scale and where it lands.
+fn fit(src: [f32; 4], dest: [f32; 4]) -> (f32, [f32; 4]) {
+    let (sw, sh) = (src[2] - src[0], src[3] - src[1]);
+    let (dw, dh) = (dest[2] - dest[0], dest[3] - dest[1]);
+    let scale = (dw / sw).min(dh / sh);
+    let (w, h) = (sw * scale, sh * scale);
+    let left = dest[0] + (dw - w) / 2.0;
+    let top = dest[1] + (dh - h) / 2.0;
+    (scale, [left, top, left + w, top + h])
+}
+
+fn inset(r: [f32; 4], by: f32) -> [f32; 4] {
+    [r[0] + by, r[1] + by, r[2] - by, r[3] - by]
+}
+
+fn units(r: bw::Rect) -> [f32; 4] {
+    [
+        f32::from(r.left),
+        f32::from(r.top),
+        f32::from(r.right),
+        f32::from(r.bottom),
+    ]
+}
+
+/// Lays a race's art out along the bottom of a UI `target` pixels in size, and fits the console's
+/// controls into its windows. `scale_percent` sizes the art so that its minimap is shown at the
+/// size the console's own would be at that size.
+pub fn race_layout(
+    race: Race,
+    scale_percent: u8,
+    target: [u32; 2],
+    areas: &Areas,
+) -> Option<Layout> {
+    let skin = hud_skin::skin(race);
+    let w = &skin.windows;
+    let [tw, th] = target.map(|v| v as f32);
+    if tw < 100.0 || th < 100.0 {
+        return None;
+    }
+    let ui_width = 480.0 * tw / th;
+    let px_per_unit = th / 480.0;
+    let minimap_view = units(areas.minimap_view?);
+    // The art's own pixels per dialog unit, with the minimap shown at its size in the console.
+    let (art_per_unit, _) = fit(minimap_view, inset(w.minimap, MINIMAP_INSET));
+    let widths: f32 = skin.pictures.iter().map(|p| p.size[0] as f32).sum();
+    // Narrow screens leave less room than wide ones: never let the pictures meet.
+    let units_per_art =
+        (f32::from(scale_percent) / 100.0 / art_per_unit).min(0.94 * ui_width / widths);
+    let mut shown = [[0.0; 4]; hud_skin::PICTURES];
+    let mut pixels = [[0; 2]; hud_skin::PICTURES];
+    // Each picture's top left in dialog units, and the dialog units an art pixel takes across and
+    // down, after the picture is rounded to whole pixels.
+    let mut frames = [([0.0; 2], [0.0; 2]); hud_skin::PICTURES];
+    for (i, picture) in skin.pictures.iter().enumerate() {
+        let [pw, ph] = picture.size.map(|v| v as f32);
+        let width = (pw * units_per_art * px_per_unit).round().max(1.0);
+        let height = (ph * units_per_art * px_per_unit).round().max(1.0);
+        // The minimap's along the left edge, the command card's along the right, the status
+        // panel's in the middle; all along the bottom.
+        let left = match i {
+            0 => 0.0,
+            1 => ((tw - width) / 2.0).round(),
+            _ => tw - width,
+        };
+        pixels[i] = [width as u32, height as u32];
+        shown[i] = [left / tw, 0.0, (left + width) / tw, height / th];
+        frames[i] = (
+            [left / px_per_unit, (th - height) / px_per_unit],
+            [width / px_per_unit / pw, height / px_per_unit / ph],
+        );
+    }
+    let in_units = |picture: usize, r: hud_skin::Window| {
+        let ([x, y], [sx, sy]) = frames[picture];
+        [x + r[0] * sx, y + r[1] * sy, x + r[2] * sx, y + r[3] * sy]
+    };
+    let share = |[x, y]: [f32; 2]| [x / ui_width, 1.0 - y / 480.0];
+    let shown_rect = |r: [f32; 4]| {
+        let [l, b] = share([r[0], r[3]]);
+        let [rr, t] = share([r[2], r[1]]);
+        [l, b, rr, t]
+    };
+
+    let mut places = [Place::default(); ELEMENTS];
+    let mut hits = [[0.0; 4]; ELEMENTS];
+    let mut place = |element: usize, src: [f32; 4], window: [f32; 4], takes_clicks: bool| {
+        let (scale, fitted) = fit(src, window);
+        places[element] = Place {
+            from: share([src[0], src[3]]),
+            to: share([fitted[0], fitted[3]]),
+            scale,
+        };
+        if takes_clicks {
+            hits[element] = shown_rect(fitted);
+        }
+    };
+    let window = |picture: usize, r: hud_skin::Window, by: f32| in_units(picture, inset(r, by));
+    place(
+        MINIMAP,
+        minimap_view,
+        window(0, w.minimap, MINIMAP_INSET),
+        true,
+    );
+    for (i, &element) in MINIMAP_BUTTONS.iter().enumerate() {
+        if let Some(button) = areas.minimap_buttons[i] {
+            place(
+                element,
+                units(button),
+                window(0, w.minimap_buttons[i], BUTTON_INSET),
+                true,
+            );
+        }
+    }
+    place(
+        STATUS,
+        units(areas.status?),
+        window(1, w.status, STATUS_INSET),
+        true,
+    );
+    place(
+        PORTRAIT,
+        units(areas.portrait_view?),
+        window(1, w.portrait, BUTTON_INSET),
+        true,
+    );
+    place(
+        MENU,
+        units(areas.menu?),
+        window(1, w.menu, BUTTON_INSET),
+        true,
+    );
+    let mut all_buttons: Option<bw::Rect> = None;
+    let mut all_wells: Option<[f32; 4]> = None;
+    for (i, button) in areas.buttons.iter().enumerate() {
+        let Some(button) = *button else {
+            continue;
+        };
+        let well = window(2, w.wells[i], WELL_INSET);
+        place(COMMAND_BUTTONS + i, units(button), well, true);
+        all_buttons = Some(union(all_buttons, button));
+        all_wells = Some(match all_wells {
+            Some(r) => [
+                r[0].min(well[0]),
+                r[1].min(well[1]),
+                r[2].max(well[2]),
+                r[3].max(well[3]),
+            ],
+            None => well,
+        });
+    }
+    place(COMMANDS, units(all_buttons?), all_wells?, false);
+
+    let apm_window = in_units(1, w.apm);
+    let apm_scale = ((apm_window[3] - apm_window[1]) * APM_FILL / APM_DIGIT_UNITS)
+        .min((apm_window[2] - apm_window[0]) * 0.9 / (4.0 * APM_DIGIT_UNITS));
+    let fluff = units(areas.fluff?);
+    let dead = share([(fluff[0] + fluff[2]) / 2.0, (fluff[1] + fluff[3]) / 2.0]);
+    Some(Layout {
+        scale: units_per_art * art_per_unit,
+        places,
+        hits,
+        art: Art::Race(RaceArt {
+            race,
+            shown,
+            pixels,
+            apm: (shown_rect(apm_window), apm_scale),
+            dead,
+        }),
+    })
+}
+
+/// Whether the player splits the console, its size in percent, and whether it shows the race's
+/// own art, as they last left them.
+static PREFS: Mutex<(bool, u8, bool)> = Mutex::new((true, DEFAULT_SCALE_PERCENT, true));
 
 /// Reads the player's saved choice from the app's local settings, which arrive before the game
 /// starts. Missing or out-of-range values keep the defaults.
@@ -266,23 +672,27 @@ pub fn load_prefs(local: &serde_json::Map<String, serde_json::Value>) {
     {
         prefs.1 = size;
     }
+    if let Some(art) = local.get("splitConsoleArt").and_then(|v| v.as_bool()) {
+        prefs.2 = art;
+    }
 }
 
 /// The player's choice, for a new game's controls to start from.
-pub fn saved_prefs() -> (bool, u8) {
+pub fn saved_prefs() -> (bool, u8, bool) {
     *PREFS.lock()
 }
 
 /// Keeps the player's choice for the games after this one.
-pub fn save_prefs(on: bool, size: u8) {
+pub fn save_prefs(on: bool, size: u8, art: bool) {
     let mut prefs = PREFS.lock();
-    if *prefs == (on, size) {
+    if *prefs == (on, size, art) {
         return;
     }
-    *prefs = (on, size);
+    *prefs = (on, size, art);
     let mut saved = crate::app_messages::SettingsChanged::default();
     saved.local.insert("splitConsoleOn".into(), on.into());
     saved.local.insert("splitConsoleSize".into(), size.into());
+    saved.local.insert("splitConsoleArt".into(), art.into());
     crate::game_thread::send_game_msg_to_async(
         crate::game_thread::GameThreadMessage::SettingsChanged(saved),
     );
@@ -299,13 +709,26 @@ fn dialog_piece(name: &str) -> Option<usize> {
     }
 }
 
+/// The element a console control's draws are placed by: its own window in a race's art, or its
+/// dialog's piece. `child` is the control's id, for a dialog's child.
+fn control_element(dialog: &str, child: Option<i16>) -> Option<usize> {
+    let piece = dialog_piece(dialog)?;
+    Some(match (dialog, child) {
+        (console::MINIMAP_DIALOG, Some(2 | 4)) => MINIMAP_BUTTONS[0],
+        (console::MINIMAP_DIALOG, Some(3)) => MINIMAP_BUTTONS[1],
+        ("Stat_F10", _) => MENU,
+        (console::COMMAND_PANEL_DIALOG, Some(id @ 1..=9)) => COMMAND_BUTTONS + id as usize - 1,
+        _ => piece,
+    })
+}
+
 /// What queued a range of draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Origin {
     /// The console's art, which runs under several pieces.
     Art,
-    /// A console dialog or one of its controls, which is in one piece.
-    Piece(usize),
+    /// A console dialog or one of its controls, placed by one element.
+    Element(usize),
     /// The tooltip, shown next to whatever control the cursor is over.
     Tooltip,
 }
@@ -317,7 +740,7 @@ type LayerDrawFn = unsafe extern "C" fn(usize, usize, *mut std::ffi::c_void, *co
 struct Frame {
     /// Draw command ranges, `start..end` in the commands array, and what queued them.
     tags: Vec<(u16, u16, Origin)>,
-    /// The draw function each wrapped control had, by control address, and its piece.
+    /// The draw function each wrapped control had, by control address, and its element.
     controls: HashMap<usize, (usize, usize)>,
     /// The tooltip layer's own draw function.
     tooltip_draw: Option<LayerDrawFn>,
@@ -376,19 +799,22 @@ pub unsafe fn prepare_frame(first_dialog: Option<Dialog>, tooltip_layer: *mut bw
             return;
         }
         for dialog in bw::iter_dialogs(first_dialog) {
-            let Some(piece) = dialog_piece(dialog.as_control().string()) else {
+            let dialog_control = dialog.as_control();
+            let name = dialog_control.string();
+            if dialog_piece(name).is_none() {
                 continue;
-            };
-            let controls =
-                std::iter::once(*dialog.as_control()).chain(dialog.children().map(|c| *c));
-            for control in controls {
+            }
+            let controls = std::iter::once((*dialog_control, None))
+                .chain(dialog.children().map(|c| (*c, Some(c.id()))));
+            for (control, id) in controls {
                 let wrapper: ControlDrawFn = draw_control;
                 if let Some(draw) = (*control).draw
                     && draw as usize != wrapper as usize
+                    && let Some(element) = control_element(name, id)
                 {
                     frame
                         .controls
-                        .insert(control as usize, (draw as usize, piece));
+                        .insert(control as usize, (draw as usize, element));
                     (*control).draw = Some(wrapper);
                 }
             }
@@ -413,13 +839,13 @@ unsafe extern "C" fn draw_control(
     area: *const bw::Rect,
 ) {
     unsafe {
-        let Some((draw, piece)) = FRAME.lock().controls.get(&(ctrl as usize)).copied() else {
+        let Some((draw, element)) = FRAME.lock().controls.get(&(ctrl as usize)).copied() else {
             return;
         };
         let draw: ControlDrawFn = std::mem::transmute(draw);
         let start = command_count();
         draw(ctrl, x, y, clip, area);
-        tag(start, command_count(), Origin::Piece(piece));
+        tag(start, command_count(), Origin::Element(element));
     }
 }
 
@@ -556,14 +982,17 @@ pub unsafe fn status_art(
     }
 }
 
-/// Moves every console draw queued this frame into its piece. Art that runs under more than one
-/// piece is drawn once for each, clipped to the piece; art under none of them isn't drawn.
+/// Moves every console draw queued this frame to where it's shown. With the console's own art,
+/// art that runs under more than one piece is drawn once for each, clipped to the piece, and art
+/// under none of them isn't drawn. With a race's art, the console's art is replaced by the race's
+/// pictures, `textures`, and the APM count is moved into its window.
 pub unsafe fn transform_draws(
     layout: &Layout,
     commands: *mut scr::DrawCommands,
     vertex_buf: *mut scr::VertexBuffer,
     ui_target_id: u32,
-    tooltip_piece: Option<usize>,
+    tooltip_element: Option<usize>,
+    textures: Option<[usize; hud_skin::PICTURES]>,
 ) {
     unsafe {
         let tags = std::mem::take(&mut FRAME.lock().tags);
@@ -574,10 +1003,10 @@ pub unsafe fn transform_draws(
                 if (*command).render_target_id != ui_target_id || draws_offscreen(&*command) {
                     continue;
                 }
-                let piece = match origin {
-                    Origin::Piece(piece) => piece,
-                    Origin::Tooltip => match tooltip_piece {
-                        Some(piece) => piece,
+                let place = match origin {
+                    Origin::Element(element) => layout.places[element],
+                    Origin::Tooltip => match tooltip_element {
+                        Some(element) => layout.tooltip_place(element),
                         None => continue,
                     },
                     Origin::Art => {
@@ -585,24 +1014,162 @@ pub unsafe fn transform_draws(
                         continue;
                     }
                 };
-                let Some(vertices) = Vertices::of(&*command, vertex_buf) else {
-                    warn_once!(
-                        "Split console: no vertex layout for shader {}",
-                        (*command).shader_id
-                    );
-                    continue;
-                };
-                for p in vertices.positions() {
-                    *p = layout.to_screen(piece, *p);
-                }
-                if let Some(rect) = scissor(&mut *command) {
-                    let [x, y, w, h] = *rect;
-                    let [x2, y2] = layout.to_screen(piece, [x, y]);
-                    *rect = [x2, y2, w * layout.scale, h * layout.scale];
-                }
+                move_draw(command, vertex_buf, &place);
             }
         }
-        for index in art {
+        match &layout.art {
+            Art::Native { pieces, fade } => {
+                native_art(layout, pieces, *fade, commands, vertex_buf, &art)
+            }
+            Art::Race(race_art) => draw_race_art(race_art, commands, vertex_buf, &art, textures),
+        }
+    }
+}
+
+/// Moves a draw, and its clip, by `place`.
+unsafe fn move_draw(
+    command: *mut scr::DrawCommand,
+    vertex_buf: *mut scr::VertexBuffer,
+    place: &Place,
+) {
+    unsafe {
+        let Some(vertices) = Vertices::of(&*command, vertex_buf) else {
+            warn_once!(
+                "Split console: no vertex layout for shader {}",
+                (*command).shader_id
+            );
+            return;
+        };
+        for p in vertices.positions() {
+            *p = place.to_screen(*p);
+        }
+        if let Some(rect) = scissor(&mut *command) {
+            let [x, y, w, h] = *rect;
+            let [x2, y2] = place.to_screen([x, y]);
+            *rect = [x2, y2, w * place.scale, h * place.scale];
+        }
+    }
+}
+
+/// Keeps a draw off the screen.
+unsafe fn hide_draw(command: *mut scr::DrawCommand, vertex_buf: *mut scr::VertexBuffer) {
+    unsafe {
+        if let Some(vertices) = Vertices::of(&*command, vertex_buf) {
+            for p in vertices.positions() {
+                *p = [-2.0, -2.0];
+            }
+        }
+    }
+}
+
+/// Replaces the console's art with a race's pictures. The art's pictures are dropped; what else it
+/// draws, the APM count, is centred in the count's window.
+unsafe fn draw_race_art(
+    race_art: &RaceArt,
+    commands: *mut scr::DrawCommands,
+    vertex_buf: *mut scr::VertexBuffer,
+    art: &[u16],
+    textures: Option<[usize; hud_skin::PICTURES]>,
+) {
+    unsafe {
+        let mut template = None;
+        let mut count: Option<[f32; 4]> = None;
+        let mut text = Vec::new();
+        for &index in art {
+            let command = addr_of_mut!((*commands).commands[index as usize]);
+            if (*command).shader_id == 0 {
+                template.get_or_insert(command);
+                hide_draw(command, vertex_buf);
+                continue;
+            }
+            let Some(vertices) = Vertices::of(&*command, vertex_buf) else {
+                hide_draw(command, vertex_buf);
+                continue;
+            };
+            for p in vertices.positions() {
+                let [x, y] = *p;
+                count = Some(match count {
+                    Some([l, b, r, t]) => [l.min(x), b.min(y), r.max(x), t.max(y)],
+                    None => [x, y, x, y],
+                });
+            }
+            text.push(command);
+        }
+        if let Some([l, b, r, t]) = count {
+            let ([wl, wb, wr, wt], scale) = race_art.apm;
+            let place = Place {
+                from: [(l + r) / 2.0, (b + t) / 2.0],
+                to: [(wl + wr) / 2.0, (wb + wt) / 2.0],
+                scale,
+            };
+            for command in text {
+                move_draw(command, vertex_buf, &place);
+            }
+        }
+        let (Some(template), Some(textures)) = (template, textures) else {
+            return;
+        };
+        for (i, &texture) in textures.iter().enumerate() {
+            if let Err(e) = draw_picture(commands, vertex_buf, template, texture, race_art.shown[i])
+            {
+                warn_once!("Split console: couldn't draw the race's art: {e:?}");
+            }
+        }
+    }
+}
+
+/// Queues a picture over `rect`, `[left, bottom, right, top]`, drawn where `template`, a draw of the
+/// console's art, is: under the console's controls.
+unsafe fn draw_picture(
+    commands: *mut scr::DrawCommands,
+    vertex_buf: *mut scr::VertexBuffer,
+    template: *mut scr::DrawCommand,
+    texture: usize,
+    [left, bottom, right, top]: [f32; 4],
+) -> Result<(), draw_inject::DrawError> {
+    unsafe {
+        let layer = draw_inject::layer_of(commands, template).unwrap_or(0);
+        let vertices = draw_inject::allocate_vertices(vertex_buf, 4, 4);
+        // The game's quads go bottom left, top left, bottom right, top right; textures run down
+        // from their top row.
+        let corners = [
+            [left, bottom, 0.0, 1.0],
+            [left, top, 0.0, 0.0],
+            [right, bottom, 1.0, 1.0],
+            [right, top, 1.0, 0.0],
+        ];
+        for (i, corner) in corners.iter().enumerate() {
+            std::ptr::copy_nonoverlapping(corner.as_ptr(), vertices.data.add(i * 4), 4);
+        }
+        let picture = draw_inject::new_draw_command(commands, layer)
+            .ok_or(draw_inject::DrawError::OutOfDrawCommands)?;
+        std::ptr::copy_nonoverlapping(template, picture, 1);
+        (*picture).shader_id = 0;
+        (*picture).draw_mode = 0;
+        (*picture).texture_ids = [0; 7];
+        (*picture).texture_ids[0] = texture;
+        (*picture).vertex_buffer_offset_bytes = vertices.byte_offset;
+        (*picture).allocated_vertex_count = 4;
+        (*picture).used_vertex_count = 4;
+        (*picture).subcommands_pre = EMPTY_SUB_COMMANDS;
+        (*picture).subcommands_post = EMPTY_SUB_COMMANDS;
+        draw_inject::place_after(commands, template, picture);
+        Ok(())
+    }
+}
+
+/// Moves the console's own art into the pieces: drawn once for each piece it runs under, clipped
+/// to it and faded where the piece's edge cuts through it.
+unsafe fn native_art(
+    layout: &Layout,
+    pieces: &[Piece; PIECES],
+    fade: f32,
+    commands: *mut scr::DrawCommands,
+    vertex_buf: *mut scr::VertexBuffer,
+    art: &[u16],
+) {
+    unsafe {
+        for &index in art {
             let command = addr_of_mut!((*commands).commands[index as usize]);
             let Some(vertices) = Vertices::of(&*command, vertex_buf) else {
                 continue;
@@ -622,7 +1189,7 @@ pub unsafe fn transform_draws(
             // be faded out at a cut. Anything else is cut sharp.
             let quad = plain_quad(&*command, &original);
             let mut first = true;
-            for (piece, p) in layout.pieces.iter().enumerate() {
+            for (piece, p) in pieces.iter().enumerate() {
                 let span = [visible[0].max(p.src[0]), visible[1].min(p.src[1])];
                 if span[1] - span[0] <= 0.0005 {
                     continue;
@@ -631,8 +1198,8 @@ pub unsafe fn transform_draws(
                 let fade_left = p.fades[0] && quad.is_some() && span[0] > visible[0] + 0.0005;
                 let fade_right = p.fades[1] && quad.is_some() && span[1] < visible[1] - 0.0005;
                 let solid = [
-                    span[0] + if fade_left { layout.fade } else { 0.0 },
-                    span[1] - if fade_right { layout.fade } else { 0.0 },
+                    span[0] + if fade_left { fade } else { 0.0 },
+                    span[1] - if fade_right { fade } else { 0.0 },
                 ];
                 let [x0, _] = layout.to_screen(piece, [solid[0], 0.0]);
                 let [x1, _] = layout.to_screen(piece, [solid[1].max(solid[0]), 0.0]);
@@ -824,13 +1391,14 @@ struct CursorMap {
 static CURSOR_MAP: Mutex<Option<CursorMap>> = Mutex::new(None);
 /// Whether the position SC:R last read was moved into the console.
 static MOVED: AtomicBool = AtomicBool::new(false);
-/// Whether the cursor was over a piece's clickable part when SC:R last read it.
+/// Whether the cursor was over the console's clickable parts when SC:R last read it.
 static OVER_PIECE: AtomicBool = AtomicBool::new(false);
-/// What a held mouse button is bound to: 0 for nothing held, 1 for the game view, 2 + the piece
-/// for a piece. A drag stays with whatever its button went down on.
+/// What a held mouse button is bound to: 0 for nothing held, 1 for the game view, 2 + the element
+/// for an element, and 2 + `ELEMENTS` for a race's art outside its windows. A drag stays with
+/// whatever its button went down on.
 static HELD: AtomicU8 = AtomicU8::new(0);
-/// The piece the cursor was last moved into, for the tooltip it brings up.
-static LAST_PIECE: AtomicU8 = AtomicU8::new(u8::MAX);
+/// The element the cursor was last moved into, for the tooltip it brings up.
+static LAST_ELEMENT: AtomicU8 = AtomicU8::new(u8::MAX);
 /// How far the position SC:R last read was moved, in shares of the screen, from where the cursor
 /// is shown to where the game has it: what a cursor the game draws itself is moved back by.
 static CURSOR_SHIFT: Mutex<[f32; 2]> = Mutex::new([0.0, 0.0]);
@@ -863,15 +1431,15 @@ pub fn cursor_in_console() -> bool {
     MOVED.load(Ordering::Relaxed)
 }
 
-/// Whether the cursor is over one of the pieces, which the console's hit test answers with.
+/// Whether the cursor is over the console as shown, which the console's hit test answers with.
 pub fn cursor_over_piece() -> bool {
     OVER_PIECE.load(Ordering::Relaxed)
 }
 
-/// The piece the cursor was last moved into, which its tooltip is shown by.
-pub fn tooltip_piece() -> Option<usize> {
-    let piece = LAST_PIECE.load(Ordering::Relaxed);
-    (usize::from(piece) < PIECES).then_some(usize::from(piece))
+/// The element the cursor was last moved into, which its tooltip is shown by.
+pub fn tooltip_element() -> Option<usize> {
+    let element = usize::from(LAST_ELEMENT.load(Ordering::Relaxed));
+    (element < ELEMENTS).then_some(element)
 }
 
 fn mouse_held() -> bool {
@@ -881,8 +1449,8 @@ fn mouse_held() -> bool {
         .any(|&key| unsafe { GetAsyncKeyState(key) } as u16 & 0x8000 != 0)
 }
 
-/// Moves a cursor position SC:R reads, in screen pixels, from a piece to where the game has that
-/// part of the console. Positions anywhere else are left alone.
+/// Moves a cursor position SC:R reads, in screen pixels, from the console as shown to where the
+/// game has that part of the console. Positions anywhere else are left alone.
 pub fn map_cursor(x: &mut i32, y: &mut i32) {
     let map = CURSOR_MAP.lock();
     let Some(map) = map.as_ref() else {
@@ -894,29 +1462,38 @@ pub fn map_cursor(x: &mut i32, y: &mut i32) {
         return;
     }
     let at = [(*x - left) as f32 / w, 1.0 - (*y - top) as f32 / h];
-    let under = map.layout.piece_at(at);
+    let under = map.layout.hit_at(at);
     OVER_PIECE.store(under.is_some(), Ordering::Relaxed);
-    let bound = |piece: Option<usize>| piece.map_or(1, |p| 2 + p as u8);
-    let piece = if mouse_held() {
+    let bound = |hit: Option<Hit>| match hit {
+        None => 1,
+        Some(Hit::Element(element)) => 2 + element as u8,
+        Some(Hit::Art) => 2 + ELEMENTS as u8,
+    };
+    let hit = if mouse_held() {
         match HELD.load(Ordering::Relaxed) {
             0 => {
                 HELD.store(bound(under), Ordering::Relaxed);
                 under
             }
             1 => None,
-            held => Some(usize::from(held - 2)),
+            held => match usize::from(held - 2) {
+                ELEMENTS => Some(Hit::Art),
+                element => Some(Hit::Element(element)),
+            },
         }
     } else {
         HELD.store(0, Ordering::Relaxed);
         under
     };
-    MOVED.store(piece.is_some(), Ordering::Relaxed);
-    let Some(piece) = piece else {
+    MOVED.store(hit.is_some(), Ordering::Relaxed);
+    let Some(hit) = hit else {
         *CURSOR_SHIFT.lock() = [0.0, 0.0];
         return;
     };
-    LAST_PIECE.store(piece as u8, Ordering::Relaxed);
-    let [cx, cy] = map.layout.to_console(piece, at);
+    if let Hit::Element(element) = hit {
+        LAST_ELEMENT.store(element as u8, Ordering::Relaxed);
+    }
+    let [cx, cy] = map.layout.to_console_hit(hit, at);
     *CURSOR_SHIFT.lock() = [cx - at[0], cy - at[1]];
     *x = left + (cx * w).round() as i32;
     *y = top + ((1.0 - cy) * h).round() as i32;
@@ -957,21 +1534,40 @@ pub fn holds_back_pointer(dialog_name: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn rect(left: i16, top: i16, right: i16, bottom: i16) -> bw::Rect {
+        bw::Rect {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    }
+
+    /// The console as SC:R lays it out at 16:9.
     fn areas() -> Areas {
-        let rect = |left, top, right, bottom| {
-            Some(bw::Rect {
-                left,
-                top,
-                right,
-                bottom,
-            })
+        let button = |i: usize| {
+            let (x, y) = (708 + [9, 55, 101][i % 3], 354 + [4, 44, 84][i / 3]);
+            Some(rect(x, y, x + 35, y + 33))
         };
         Areas {
-            minimap: rect(0, 315, 137, 479),
-            status: rect(244, 388, 513, 479),
-            portrait: rect(620, 388, 707, 479),
-            commands: rect(708, 354, 851, 479),
+            minimap: Some(rect(0, 315, 137, 479)),
+            status: Some(rect(244, 388, 513, 479)),
+            portrait: Some(rect(620, 388, 707, 479)),
+            commands: Some(rect(708, 354, 851, 479)),
+            minimap_view: Some(rect(6, 348, 134, 476)),
+            minimap_buttons: [Some(rect(3, 320, 66, 343)), Some(rect(76, 320, 127, 343))],
+            portrait_view: Some(rect(625, 410, 684, 465)),
+            menu: Some(rect(628, 388, 691, 407)),
+            buttons: std::array::from_fn(button),
+            fluff: Some(rect(244, 354, 601, 387)),
         }
+    }
+
+    fn center(r: bw::Rect, ui_width: f32) -> [f32; 2] {
+        [
+            (f32::from(r.left) + f32::from(r.right)) / 2.0 / ui_width,
+            1.0 - (f32::from(r.top) + f32::from(r.bottom)) / 2.0 / 480.0,
+        ]
     }
 
     #[test]
@@ -979,18 +1575,18 @@ mod tests {
         for race in [Race::Zerg, Race::Terran, Race::Protoss] {
             for percent in [50, 70, 100] {
                 let layout = layout(race, percent, 853.3, &areas(), None).unwrap();
+                let Art::Native { pieces, .. } = &layout.art else {
+                    panic!("the console's own art");
+                };
                 let solids: Vec<_> = (0..PIECES).map(|p| layout.solid(p)).collect();
                 assert!(solids[MINIMAP][1] < solids[STATUS][0]);
                 assert!(solids[PORTRAIT][1] < solids[COMMANDS][0]);
                 assert!((solids[COMMANDS][1] - 1.0).abs() < 1e-5);
                 assert_eq!(solids[MINIMAP][0], 0.0);
-                for piece in 0..PIECES {
-                    let point = [
-                        (layout.pieces[piece].src[0] + layout.pieces[piece].src[1]) / 2.0,
-                        0.1,
-                    ];
+                for (piece, p) in pieces.iter().enumerate() {
+                    let point = [(p.src[0] + p.src[1]) / 2.0, 0.1];
                     let shown = layout.to_screen(piece, point);
-                    assert_eq!(layout.piece_at(shown), Some(piece));
+                    assert_eq!(layout.hit_at(shown), Some(Hit::Element(piece)));
                     let back = layout.to_console(piece, shown);
                     assert!((back[0] - point[0]).abs() < 1e-5 && (back[1] - point[1]).abs() < 1e-5);
                 }
@@ -1016,5 +1612,81 @@ mod tests {
         assert!(layout.scale < 1.0);
         assert!(layout.solid(MINIMAP)[1] < layout.solid(STATUS)[0]);
         assert!(layout.solid(PORTRAIT)[1] < layout.solid(COMMANDS)[0]);
+    }
+
+    #[test]
+    fn a_race_s_art_holds_every_control_in_its_window() {
+        let areas = areas();
+        for race in [Race::Zerg, Race::Terran, Race::Protoss] {
+            for (target, percent) in [([1920, 1080], 70), ([2560, 1440], 50), ([3840, 2160], 100)] {
+                let layout = race_layout(race, percent, target, &areas).unwrap();
+                let Art::Race(art) = &layout.art else {
+                    panic!("the race's art");
+                };
+                let ui_width = 480.0 * target[0] as f32 / target[1] as f32;
+                // The pictures run along the bottom, apart, from one edge to the other.
+                assert_eq!(art.shown[0][0], 0.0);
+                assert!((art.shown[2][2] - 1.0).abs() < 1e-5);
+                assert!(art.shown[0][2] < art.shown[1][0] && art.shown[1][2] < art.shown[2][0]);
+                // The minimap is shown at the size asked for, unless the screen is too narrow for
+                // the art at that size.
+                let asked = f32::from(percent) / 100.0;
+                assert!(layout.scale <= asked + 1e-4);
+                if percent <= 70 {
+                    assert!((layout.scale - asked).abs() < 1e-3);
+                }
+                assert!((layout.places[MINIMAP].scale - layout.scale).abs() < 0.02);
+                // Each control is shown inside its picture, and a click on its middle reaches it.
+                let mut controls = vec![
+                    (MINIMAP, areas.minimap_view.unwrap()),
+                    (STATUS, areas.status.unwrap()),
+                    (PORTRAIT, areas.portrait_view.unwrap()),
+                    (MENU, areas.menu.unwrap()),
+                    (MINIMAP_BUTTONS[0], areas.minimap_buttons[0].unwrap()),
+                ];
+                for (i, button) in areas.buttons.iter().enumerate() {
+                    controls.push((COMMAND_BUTTONS + i, button.unwrap()));
+                }
+                for (element, area) in controls {
+                    let point = center(area, ui_width);
+                    let shown = layout.to_screen(element, point);
+                    let picture = art.shown[picture_of(piece_of(element))];
+                    assert!(
+                        (picture[0]..picture[2]).contains(&shown[0])
+                            && (picture[1]..picture[3]).contains(&shown[1]),
+                        "{race:?} element {element} at {shown:?}, picture {picture:?}"
+                    );
+                    let hit = layout.hit_at(shown);
+                    assert_eq!(
+                        hit,
+                        Some(Hit::Element(element)),
+                        "{race:?} element {element}"
+                    );
+                    let back = layout.to_console_hit(hit.unwrap(), shown);
+                    assert!((back[0] - point[0]).abs() < 1e-4 && (back[1] - point[1]).abs() < 1e-4);
+                }
+                // The status panel isn't shown smaller than the minimap's size.
+                assert!(layout.places[STATUS].scale >= layout.places[MINIMAP].scale * 0.99);
+                // Above the art, the game view takes the click.
+                assert_eq!(layout.hit_at([0.5, 0.99]), None);
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_on_the_art_between_windows_goes_nowhere() {
+        let areas = areas();
+        let layout = race_layout(Race::Terran, 70, [2560, 1440], &areas).unwrap();
+        let Art::Race(art) = &layout.art else {
+            panic!("the race's art");
+        };
+        // The command card's picture, between its first two wells.
+        let well = |i: usize| layout.hits[COMMAND_BUTTONS + i];
+        let between = [
+            (well(0)[2] + well(1)[0]) / 2.0,
+            (well(0)[1] + well(0)[3]) / 2.0,
+        ];
+        assert_eq!(layout.hit_at(between), Some(Hit::Art));
+        assert_eq!(layout.to_console_hit(Hit::Art, between), art.dead);
     }
 }

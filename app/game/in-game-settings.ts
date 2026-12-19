@@ -81,6 +81,7 @@ const LOCAL_SETTING_VALIDATORS: Partial<Record<keyof LocalSettings, Validator>> 
   emulateTurnRate24Delay: isBoolean,
   splitConsoleOn: isBoolean,
   splitConsoleSize: isIntegerIn(50, 100),
+  splitConsoleArt: isBoolean,
   observerPanels: value =>
     typeof value === 'object' &&
     value !== null &&

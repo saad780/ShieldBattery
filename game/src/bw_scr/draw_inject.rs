@@ -26,6 +26,22 @@ pub struct RenderState {
     textures: HashMap<TextureId, OwnedBwTexture>,
     queued_texture_frees: Vec<OwnedBwTexture>,
     bottom_edge: Option<BottomEdgeTexture>,
+    race_art: RaceArtTextures,
+}
+
+/// How many frames in a row a new size for a race's art has to be asked for before its textures
+/// are remade at it. Until then the old ones are stretched to it, so dragging the console size
+/// doesn't remake them every frame.
+const RACE_ART_STEADY_FRAMES: u32 = 8;
+
+/// The split console's race art, as textures at the size it was last shown at.
+#[derive(Default)]
+struct RaceArtTextures {
+    race: Option<super::split_hud::Race>,
+    pictures: [Option<([u32; 2], OwnedBwTexture)>; super::hud_skin::PICTURES],
+    /// The sizes last asked for, and for how many frames in a row.
+    wanted: [[u32; 2]; super::hud_skin::PICTURES],
+    steady: u32,
 }
 
 enum BottomEdgeTexture {
@@ -45,7 +61,62 @@ impl RenderState {
             textures: HashMap::with_capacity(16),
             queued_texture_frees: Vec::new(),
             bottom_edge: None,
+            race_art: RaceArtTextures::default(),
         }
+    }
+
+    /// The textures of a race's art for the split console at `sizes`, in pixels: made on first use,
+    /// and remade once a new size has held for a few frames.
+    pub(super) unsafe fn race_art_textures(
+        &mut self,
+        renderer: *mut scr::Renderer,
+        race: super::split_hud::Race,
+        sizes: [[u32; 2]; super::hud_skin::PICTURES],
+    ) -> Option<[usize; super::hud_skin::PICTURES]> {
+        let RenderState {
+            race_art,
+            queued_texture_frees,
+            ..
+        } = self;
+        if race_art.race != Some(race) {
+            for picture in &mut race_art.pictures {
+                if let Some((_, texture)) = picture.take() {
+                    queued_texture_frees.push(texture);
+                }
+            }
+            race_art.race = Some(race);
+        }
+        if race_art.wanted == sizes {
+            race_art.steady = race_art.steady.saturating_add(1);
+        } else {
+            race_art.wanted = sizes;
+            race_art.steady = 0;
+        }
+        for (i, &size) in sizes.iter().enumerate() {
+            let remake = match &race_art.pictures[i] {
+                None => true,
+                Some((made, _)) => *made != size && race_art.steady >= RACE_ART_STEADY_FRAMES,
+            };
+            if !remake {
+                continue;
+            }
+            let Some(rgba) = super::hud_skin::resampled(race, i, size) else {
+                continue;
+            };
+            match unsafe { OwnedBwTexture::new_rgba(renderer, (size[0], size[1]), &rgba, true) } {
+                Some(texture) => {
+                    if let Some((_, old)) = race_art.pictures[i].replace((size, texture)) {
+                        queued_texture_frees.push(old);
+                    }
+                }
+                None => error!("Could not create the race art texture of size {size:?}"),
+            }
+        }
+        let mut ids = [0; super::hud_skin::PICTURES];
+        for (id, picture) in ids.iter_mut().zip(&race_art.pictures) {
+            *id = picture.as_ref()?.1.bw() as usize;
+        }
+        Some(ids)
     }
 
     pub(super) fn set_bottom_edge_colors(&mut self, colors: Option<Vec<[u8; 4]>>) {
