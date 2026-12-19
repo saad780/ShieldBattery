@@ -352,7 +352,7 @@ pub(super) fn step(bw: &BwVars, enabled: bool) {
 mod tests {
     use super::*;
 
-    fn with_training(base: UnitId, child: UnitId, run: impl FnOnce(World, &mut [bw::Unit; 3])) {
+    fn with_training(base: UnitId, child: UnitId, run: impl FnOnce(World, *mut [bw::Unit; 3])) {
         // Keep the slots and sprite alive at stable addresses throughout the simulation.
         let mut sprite: bw::Sprite = unsafe { std::mem::zeroed() };
         sprite.visibility_mask = 1;
@@ -387,7 +387,9 @@ mod tests {
             active_units: bw::unit::UnitIterator::new(array.get_by_unique_id(1)),
             array,
         };
-        run(world, &mut slots);
+        // World accesses these same slots through UnitArray. Passing an exclusive reference
+        // would let optimized builds assume that the tracker cannot see fixture edits.
+        run(world, &raw mut slots);
     }
 
     #[test]
@@ -396,13 +398,13 @@ mod tests {
             (unit::COMMAND_CENTER, unit::SCV),
             (unit::NEXUS, unit::PROBE),
         ] {
-            with_training(base, worker, |world, slots| {
+            with_training(base, worker, |world, slots| unsafe {
                 let mut tracker = Tracker::default();
                 assert!(tracker.tick(world, 1).is_empty());
-                slots[0].secondary_order_target.unit = std::ptr::null_mut();
-                slots[1].flags = 1;
-                slots[1].order = order::MOVE.0;
-                slots[1].order_target.pos = slots[2].flingy.position;
+                (*slots)[0].secondary_order_target.unit = std::ptr::null_mut();
+                (*slots)[1].flags = 1;
+                (*slots)[1].order = order::MOVE.0;
+                (*slots)[1].order_target.pos = (*slots)[2].flingy.position;
                 let orders = tracker.tick(world, 2);
                 assert_eq!(orders.len(), 1);
                 assert_eq!((orders[0].0, orders[0].1), (2, 3));
@@ -416,19 +418,19 @@ mod tests {
     #[test]
     fn drones_keep_their_own_hatchery_lair_or_hive_through_the_egg() {
         for base in [unit::HATCHERY, unit::LAIR, unit::HIVE] {
-            with_training(base, unit::LARVA, |world, slots| {
+            with_training(base, unit::LARVA, |world, slots| unsafe {
                 let mut tracker = Tracker::default();
                 assert!(tracker.tick(world, 1).is_empty());
-                slots[1].related = std::ptr::null_mut();
-                slots[1].unit_id = unit::EGG.0;
-                slots[1].build_queue[0] = unit::DRONE.0;
+                (*slots)[1].related = std::ptr::null_mut();
+                (*slots)[1].unit_id = unit::EGG.0;
+                (*slots)[1].build_queue[0] = unit::DRONE.0;
                 assert!(tracker.tick(world, 2).is_empty());
-                slots[1].unit_id = unit::DRONE.0;
-                slots[1].flags = 1;
-                slots[1].order = order::ZERG_BIRTH.0;
+                (*slots)[1].unit_id = unit::DRONE.0;
+                (*slots)[1].flags = 1;
+                (*slots)[1].order = order::ZERG_BIRTH.0;
                 assert!(tracker.tick(world, 3).is_empty());
-                slots[1].order = order::FOLLOW.0;
-                slots[1].order_target.unit = &raw mut slots[2];
+                (*slots)[1].order = order::FOLLOW.0;
+                (*slots)[1].order_target.unit = &raw mut (*slots)[2];
                 assert_eq!(tracker.tick(world, 4).len(), 1);
                 assert!(tracker.tick(world, 5).is_empty());
             });
@@ -438,17 +440,17 @@ mod tests {
     #[test]
     fn gas_waits_for_a_completed_owned_building_on_the_same_site() {
         for kind in [unit::EXTRACTOR, unit::REFINERY, unit::ASSIMILATOR] {
-            with_training(unit::NEXUS, unit::PROBE, |world, slots| {
+            with_training(unit::NEXUS, unit::PROBE, |world, slots| unsafe {
                 let mut tracker = Tracker::default();
-                slots[2].unit_id = unit::VESPENE_GEYSER.0;
+                (*slots)[2].unit_id = unit::VESPENE_GEYSER.0;
                 tracker.tick(world, 1);
-                slots[1].flags = 1;
+                (*slots)[1].flags = 1;
                 assert!(tracker.tick(world, 2).is_empty());
-                slots[2].unit_id = kind.0;
-                slots[2].player = 0;
-                slots[2].flags = 0;
+                (*slots)[2].unit_id = kind.0;
+                (*slots)[2].player = 0;
+                (*slots)[2].flags = 0;
                 assert!(tracker.tick(world, 3).is_empty());
-                slots[2].flags = 1;
+                (*slots)[2].flags = 1;
                 assert_eq!(tracker.tick(world, 4).len(), 1);
                 assert!(tracker.tick(world, 5).is_empty());
             });
@@ -459,17 +461,17 @@ mod tests {
     #[test]
     fn never_redirect_manual_orders_foreign_workers_or_reused_slots() {
         for case in 0..6 {
-            with_training(unit::COMMAND_CENTER, unit::SCV, |world, slots| {
+            with_training(unit::COMMAND_CENTER, unit::SCV, |world, slots| unsafe {
                 let mut tracker = Tracker::default();
                 tracker.tick(world, 1);
-                slots[1].flags = 1;
+                (*slots)[1].flags = 1;
                 match case {
-                    0 => slots[1].order = order::ATTACK_MOVE.0,
-                    1 => slots[1].player = 1,
-                    2 => slots[1].minor_unique_index = 1,
-                    3 => slots[2].unit_id = unit::MARINE.0,
-                    4 => slots[1].order = order::HARVEST_MINERALS_MOVE.0,
-                    _ => slots[0].minor_unique_index = 1,
+                    0 => (*slots)[1].order = order::ATTACK_MOVE.0,
+                    1 => (*slots)[1].player = 1,
+                    2 => (*slots)[1].minor_unique_index = 1,
+                    3 => (*slots)[2].unit_id = unit::MARINE.0,
+                    4 => (*slots)[1].order = order::HARVEST_MINERALS_MOVE.0,
+                    _ => (*slots)[0].minor_unique_index = 1,
                 }
                 assert!(tracker.tick(world, 2).is_empty());
                 assert!(tracker.jobs.is_empty());
