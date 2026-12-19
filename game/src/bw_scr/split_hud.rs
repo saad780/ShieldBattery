@@ -655,7 +655,7 @@ pub fn race_layout(
 
 /// Whether the player splits the console, its size in percent, and whether it shows the race's
 /// own art, as they last left them.
-static PREFS: Mutex<(bool, u8, bool)> = Mutex::new((true, DEFAULT_SCALE_PERCENT, true));
+static PREFS: Mutex<(bool, u8, bool)> = Mutex::new((true, DEFAULT_SCALE_PERCENT, false));
 
 /// Reads the player's saved choice from the app's local settings, which arrive before the game
 /// starts. Missing or out-of-range values keep the defaults.

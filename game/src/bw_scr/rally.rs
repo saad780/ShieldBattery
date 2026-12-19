@@ -881,7 +881,7 @@ impl Controls {
                         self.camera.width = DEFAULT_VIEW_WIDTH;
                         self.split = true;
                         self.console_percent = split_hud::DEFAULT_SCALE_PERCENT;
-                        self.race_art = true;
+                        self.race_art = false;
                         split_hud::save_prefs(self.split, self.console_percent, self.race_art);
                     }
                 });
