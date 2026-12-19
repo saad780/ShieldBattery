@@ -6,7 +6,7 @@ import { SAVE_SUBFOLDER } from './replay-save-naming'
 import { isPathUnderRoot } from './replay-watcher-paths'
 
 /**
- * Whether `filePath` sits inside the `ShieldBattery` save subfolder of one of `watchedFolders`.
+ * Whether `filePath` sits inside the `SAVE_SUBFOLDER` save subfolder of one of `watchedFolders`.
  * Pure (no filesystem access) so it can be unit-tested directly; the containment check itself
  * (case-insensitive, separator-normalizing, `..`-resistant) is `isPathUnderRoot`'s.
  */
@@ -20,7 +20,7 @@ export function isWithinSaveFolders(
 }
 
 /**
- * Whether `filePath` sits inside one of `watchedFolders` themselves -- not their `ShieldBattery`
+ * Whether `filePath` sits inside one of `watchedFolders` themselves -- not their `SAVE_SUBFOLDER`
  * save subfolder, since an already-indexed replay can live anywhere under a watched folder, not
  * just there. Pure (no filesystem access) so it can be unit-tested directly; the containment check
  * itself (case-insensitive, separator-normalizing, `..`-resistant) is `isPathUnderRoot`'s.
@@ -35,7 +35,7 @@ export function isWithinWatchedFolders(
 /**
  * Deletes a replay file previously written by `saveReplayToLibrary`, used to undo a fresh
  * "Save replay". Two guards keep this from being turned into an arbitrary-file-delete primitive:
- * `filePath` must resolve inside the `ShieldBattery` save subfolder of one of `watchedFolders`
+ * `filePath` must resolve inside the `SAVE_SUBFOLDER` save subfolder of one of `watchedFolders`
  * (throws otherwise -- a bug on the caller's side, not a normal outcome), and its current content
  * must still hash to `expectedHash` (returns `false` otherwise -- normal if it was already removed,
  * or has since been overwritten). The local index isn't touched here; the watcher's own reconcile

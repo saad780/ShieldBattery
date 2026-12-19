@@ -105,10 +105,22 @@ pub fn configure_private_server(origin: &str, route: Option<std::net::Ipv4Addr>)
     let Some(home) = std::env::var_os("USERPROFILE") else {
         return;
     };
-    let path = std::path::PathBuf::from(home)
-        .join(".rallyroom")
-        .join(format!("{host}.der"));
-    let Ok(cert) = std::fs::read(path) else {
+    // `.rallyroom` holds certificates placed for builds released under the RallyRoom name. The
+    // app pins from the same folders in the same order (app/rally-trust.ts), so both sides always
+    // trust the same certificate.
+    let home = std::path::PathBuf::from(home);
+    let mut cert = None;
+    for folder in [".unspire", ".rallyroom"] {
+        match std::fs::read(home.join(folder).join(format!("{host}.der"))) {
+            Ok(bytes) => {
+                cert = Some(bytes);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return,
+        }
+    }
+    let Some(cert) = cert else {
         return;
     };
     let mut store = RootCertStore::empty();

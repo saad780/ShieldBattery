@@ -1,10 +1,10 @@
 {
   "name": "shieldbattery-app",
-  "productName": "RallyRoom-Local",
-  "productFilename": "RallyRoom-Local",
+  "productName": "Unspire-Local",
+  "productFilename": "Unspire-Local",
   "private": true,
   "version": "12.5.12",
-  "description": "RallyRoom multiplayer, based on ShieldBattery",
+  "description": "Unspire private multiplayer for StarCraft: Remastered",
   "main": "dist/index.js",
   "license": "MIT",
   "author": "Travis Collins <travis@tec27.com> (http://tec27.com)",

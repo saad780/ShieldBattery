@@ -6,7 +6,7 @@ import { pickSaveFilename, sanitizeBaseFilename, SAVE_SUBFOLDER } from './replay
 
 /**
  * Downloads-and-saves flow for "Save replay": verifies the downloaded bytes against the server's
- * hash, then writes them into the watched replay folder (under a `ShieldBattery` subfolder) so the
+ * hash, then writes them into the watched replay folder (under a `SAVE_SUBFOLDER` subfolder) so the
  * local replay library indexes them on its own -- this doesn't touch the index directly.
  *
  * Returns the absolute path the replay was saved at, plus `alreadyExists: true` when an identical

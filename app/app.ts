@@ -28,6 +28,7 @@ import { container } from 'tsyringe'
 import { URL } from 'url'
 import swallowNonBuiltins from '../common/async/swallow-non-builtins'
 
+import { DEEP_LINK_SCHEMES, LEGACY_DEEP_LINK_SCHEMES } from '../common/deep-links'
 import { getErrorStack } from '../common/errors'
 import { FsDirent, TwitchOauthFlowResult, TypedIpcMain, TypedIpcSender } from '../common/ipc'
 import { LocalSettings } from '../common/settings/local-settings'
@@ -118,8 +119,13 @@ app
     )
   })
 
+// Kept from the RallyRoom name: Windows ties taskbar pins and notification settings to this id.
 const modelId = 'org.rallyroom.client'
-const deepLinkScheme = 'rallyroom'
+/**
+ * The deep-link schemes this app registers and opens: its own, then the one RallyRoom-named builds
+ * registered, so links made for those keep opening.
+ */
+const deepLinkSchemes = [DEEP_LINK_SCHEMES.production, LEGACY_DEEP_LINK_SCHEMES.production]
 setAppId(modelId)
 app.setAppUserModelId(modelId)
 
@@ -190,7 +196,7 @@ function bringWindowForward() {
 function handleLaunchArgs(args: string[]) {
   logger.info(`Handling launch args: ${JSON.stringify(args)}`)
 
-  const { replayPaths, deepLink } = classifyLaunchArgs(args, deepLinkScheme)
+  const { replayPaths, deepLink } = classifyLaunchArgs(args, deepLinkSchemes)
 
   if (replayPaths.length) {
     const replays = replayPaths.map(p => path.resolve('.', p))
@@ -315,7 +321,7 @@ const TWITCH_OAUTH_RESULT_PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ShieldBattery</title>
+<title>Unspire</title>
 <style>
   html, body { margin: 0; height: 100%; }
   body { display: flex; align-items: center; justify-content: center;
@@ -327,7 +333,7 @@ const TWITCH_OAUTH_RESULT_PAGE = `<!doctype html>
 </head>
 <body>
   <div class="card">
-    <h1>Return to ShieldBattery</h1>
+    <h1>Return to Unspire</h1>
     <p>You can close this browser tab now.</p>
   </div>
 </body>
@@ -1377,7 +1383,7 @@ async function createWindow() {
     frame: false,
     transparent: false,
     show: false,
-    title: 'RallyRoom',
+    title: 'Unspire',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       additionalArguments: [
@@ -1557,18 +1563,20 @@ async function startRallyRoom() {
   logCrashDumps().catch(() => {})
 
   if (!isDev) {
-    // Packaged builds also get this scheme from the installer (the NSIS include under tools/nsis
+    // Packaged builds also get these schemes from the installer (the NSIS include under tools/nsis
     // writes the registry entries; electron-builder's `protocols` option is ignored by its NSIS
     // target), so this call is a self-heal for a damaged or pre-existing registration rather than
     // the only source of truth. Local/dev builds skip it entirely: a non-packaged app registered
     // this way points the registry at whichever checkout's electron.exe happened to run last, and
     // nothing ever un-registers it.
-    try {
-      if (!app.setAsDefaultProtocolClient(deepLinkScheme)) {
-        logger.error(`Failed to register as the protocol handler for ${deepLinkScheme}://`)
+    for (const scheme of deepLinkSchemes) {
+      try {
+        if (!app.setAsDefaultProtocolClient(scheme)) {
+          logger.error(`Failed to register as the protocol handler for ${scheme}://`)
+        }
+      } catch (err) {
+        logger.error(`Error registering the ${scheme}:// protocol handler: ${getErrorStack(err)}`)
       }
-    } catch (err) {
-      logger.error(`Error registering the deep link protocol handler: ${getErrorStack(err)}`)
     }
   }
 
@@ -1645,8 +1653,8 @@ async function startRallyRoom() {
       logger.error(`Error initializing: ${err.stack ?? err}`)
       console.error(err)
       dialog.showErrorBox(
-        'ShieldBattery Error',
-        `There was an error initializing ShieldBattery: ${err.message}\n${err.stack}`,
+        'Unspire Error',
+        `There was an error initializing Unspire: ${err.message}\n${err.stack}`,
       )
       quitApp('initialization error')
     })
@@ -1656,7 +1664,7 @@ app
   .then(startRallyRoom)
   .catch(err => {
     logger.error(`Startup failed: ${getErrorStack(err)}`)
-    dialog.showErrorBox('RallyRoom', 'Could not open the server picker.')
+    dialog.showErrorBox('Unspire', 'Could not open the server picker.')
     app.quit()
   })
 app.on('window-all-closed', () => {
@@ -1675,8 +1683,8 @@ app.on('activate', () => {
       logger.error('Error creating window: ' + (err.stack ?? err))
       console.error(err)
       dialog.showErrorBox(
-        'ShieldBattery Error',
-        `There was an error initializing ShieldBattery: ${err.message}\n${err.stack}`,
+        'Unspire Error',
+        `There was an error initializing Unspire: ${err.message}\n${err.stack}`,
       )
       quitApp('window creation error')
     })

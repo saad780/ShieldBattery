@@ -84,7 +84,7 @@ export async function findInstallPath(): Promise<string | undefined> {
     const mapPath = p.toLowerCase()
     return (
       mapPath.includes('\\maps\\') &&
-      !/\\shieldbattery(|-dev|-local)\\maps\\/i.test(mapPath) &&
+      !/\\(?:shieldbattery|rallyroom|unspire)(|-dev|-local)\\maps\\/i.test(mapPath) &&
       (!localAppData || !mapPath.includes(localAppData))
     )
   })

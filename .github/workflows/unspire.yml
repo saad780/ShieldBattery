@@ -1,4 +1,4 @@
-name: RallyRoom Windows
+name: Unspire Windows
 on:
   push:
     branches: [rallyroom]
@@ -8,7 +8,7 @@ on:
       - 'deployment/**'
       - 'docs/**'
       - 'README.md'
-      - '.github/workflows/rallyroom.yml'
+      - '.github/workflows/unspire.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,11 +49,11 @@ jobs:
       - name: Check both release builds
         run: node game/gates.mjs --build --only clippy-release,clippy-release-x86
       - name: Package local installer
-        run: corepack pnpm run dist:rallyroom
+        run: corepack pnpm run dist:unspire
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: RallyRoom-Windows
-          path: dist/RallyRoom-setup-*.exe
+          name: Unspire-Windows
+          path: dist/Unspire-setup-*.exe
           if-no-files-found: error

@@ -23,18 +23,18 @@ export async function chooseServer() {
     height: 465,
     resizable: false,
     autoHideMenuBar: true,
-    title: 'RallyRoom',
+    title: 'Unspire',
     backgroundColor: '#101827',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   })
   picker.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   const page = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action https://connect.invalid">
-<title>RallyRoom</title><style>
+<title>Unspire</title><style>
 body{margin:40px;background:#101827;color:#f3f7fc;font:15px system-ui}h1{font-size:30px;margin:0 0 6px}p{color:#bbc8dc;margin:0 0 24px}b{color:#71e2cc}
 input,button{font:inherit;border-radius:7px;width:100%;padding:12px;box-sizing:border-box}
 input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}button{border:0;background:#71e2cc;color:#102032;font-weight:600;cursor:pointer}#status{display:block;margin-top:14px;color:#ffcc83}
-</style><h1>Rally<b>Room</b></h1><p>Private multiplayer for StarCraft</p>
+</style><h1>Un<b>spire</b></h1><p>Private multiplayer for StarCraft</p>
 <form action="https://connect.invalid/"><label>Server IP address<input autofocus required autocomplete="off" name="ip" list="previous" placeholder="192.0.2.1 or 192.0.2.1:443" maxlength="21" value="${addresses[0] ?? ''}"></label>
 <datalist id="previous">${addresses.map(a => '<option value="' + a + '">').join('')}</datalist>
 <button>Connect to server</button><button name="copy" value="1" style="margin-top:8px;background:#25364d;color:#fff">Copy server address</button><output id="status" aria-live="polite"></output></form></html>`
@@ -87,7 +87,7 @@ input{background:#18263c;color:white;border:1px solid #526783;margin:8px 0 14px}
           signal: AbortSignal.timeout(8000),
         })
         if (!reply.ok || (await reply.json()).rallyRoomProtocol !== 1) {
-          await status('This address is not a compatible RallyRoom server.')
+          await status('This address is not a compatible Unspire server.')
           return
         }
         if (picker.isDestroyed()) return

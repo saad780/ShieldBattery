@@ -1,5 +1,7 @@
+# Kept from the RallyRoom name: electron-builder derives the uninstall GUID from appId, which is how
+# this installer finds and replaces an existing RallyRoom install.
 appId: org.rallyroom.client
-productName: RallyRoom
+productName: Unspire
 extraResources:
   - from: game/dist
     to: game/dist
@@ -23,6 +25,7 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
 nsis:
   artifactName: '${productName}-setup-${version}.${ext}'
+  include: tools/nsis/unspire-installer.nsh
 win:
   icon: icon.ico
   target: nsis

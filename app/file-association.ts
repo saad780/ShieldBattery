@@ -44,7 +44,7 @@ export async function registerCurrentProgram() {
   } catch (err) {
     logger.error(`error setting file associations: ${(err as any).stack ?? err}`)
     dialog.showErrorBox(
-      'ShieldBattery Error',
+      'Unspire Error',
       `There was an error setting file associations: ${(err as any).stack ?? err}\r\n\r\n` +
         'This is a bug, please report it.',
     )

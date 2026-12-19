@@ -4,16 +4,25 @@ import { isIPv4 } from 'node:net'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
+/**
+ * Folders in the user's home directory that hold pinned server certificates, in lookup order.
+ * `.rallyroom` is the folder builds released under the RallyRoom name read, so certificates players
+ * already placed there keep working.
+ */
+const CERTIFICATE_FOLDERS = ['.unspire', '.rallyroom']
+
 /** An operator can distribute a public, self-signed server certificate privately. No key or
  * certificate ever comes from a network response. The pin is scoped to this app and this IP. */
-export async function privateCertificate(host: string) {
+export async function privateCertificate(host: string, home = homedir()) {
   if (!isIPv4(host)) throw new Error('Expected an IPv4 address')
-  try {
-    return new X509Certificate(await readFile(path.join(homedir(), '.rallyroom', host + '.der')))
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined
-    throw err
+  for (const folder of CERTIFICATE_FOLDERS) {
+    try {
+      return new X509Certificate(await readFile(path.join(home, folder, host + '.der')))
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+    }
   }
+  return undefined
 }
 
 export function verifyPrivateCertificate(

@@ -2,26 +2,32 @@ import { describe, expect, test } from 'vitest'
 import { encodePrettyId } from '../common/pretty-id'
 import { classifyLaunchArgs, MAX_DEEP_LINK_ARG_LENGTH } from './launch-args'
 
-const SCHEME = 'shieldbattery'
+const SCHEME = 'unspire'
+const SCHEMES = [SCHEME, 'rallyroom']
 const LOBBY_ID = 'AbCdEfGhIjKlMnOpQrStUv'
 const GAME_ID = '0190a7e2-3c4d-7e8f-9a0b-1c2d3e4f5a6b'
 const GAME_ROUTE_ID = encodePrettyId(GAME_ID)
 
 describe('classifyLaunchArgs', () => {
   test('classifies replay paths and skips flags', () => {
-    const result = classifyLaunchArgs(['--hidden', 'game.rep', 'C:\\replays\\Other.REP'], SCHEME)
+    const result = classifyLaunchArgs(['--hidden', 'game.rep', 'C:\\replays\\Other.REP'], SCHEMES)
     expect(result.replayPaths).toEqual(['game.rep', 'C:\\replays\\Other.REP'])
     expect(result.deepLink).toBeUndefined()
   })
 
   test('parses a deep link to an allowlisted lobby route', () => {
-    const result = classifyLaunchArgs([`${SCHEME}://lobbies/${LOBBY_ID}/some-slug`], SCHEME)
+    const result = classifyLaunchArgs([`${SCHEME}://lobbies/${LOBBY_ID}/some-slug`], SCHEMES)
     expect(result.deepLink).toEqual({ type: 'lobby', lobbyId: LOBBY_ID })
     expect(result.replayPaths).toEqual([])
   })
 
+  test('accepts any of the given schemes', () => {
+    const result = classifyLaunchArgs([`rallyroom://lobbies/${LOBBY_ID}`], SCHEMES)
+    expect(result.deepLink).toEqual({ type: 'lobby', lobbyId: LOBBY_ID })
+  })
+
   test('accepts a scheme in any case', () => {
-    const result = classifyLaunchArgs([`SHIELDBATTERY://lobbies/${LOBBY_ID}`], SCHEME)
+    const result = classifyLaunchArgs([`UNSPIRE://lobbies/${LOBBY_ID}`], SCHEMES)
     expect(result.deepLink).toEqual({ type: 'lobby', lobbyId: LOBBY_ID })
   })
 
@@ -32,14 +38,14 @@ describe('classifyLaunchArgs', () => {
         'https://example.org/download/thing.rep',
         `${SCHEME}://..\\..\\traversal.rep`,
       ],
-      SCHEME,
+      SCHEMES,
     )
     expect(result.replayPaths).toEqual([])
     expect(result.deepLink).toEqual({ type: 'lobby', lobbyId: LOBBY_ID })
   })
 
   test('drops links for a different channel scheme', () => {
-    const result = classifyLaunchArgs([`shieldbattery-staging://lobbies/${LOBBY_ID}`], SCHEME)
+    const result = classifyLaunchArgs([`unspire-staging://lobbies/${LOBBY_ID}`], SCHEMES)
     expect(result.deepLink).toBeUndefined()
   })
 
@@ -51,7 +57,7 @@ describe('classifyLaunchArgs', () => {
         `${SCHEME}://lobbies`,
         'not-a-uri://',
       ],
-      SCHEME,
+      SCHEMES,
     )
     expect(result.deepLink).toBeUndefined()
     expect(result.replayPaths).toEqual([])
@@ -59,7 +65,7 @@ describe('classifyLaunchArgs', () => {
 
   test('drops over-length deep link args unparsed', () => {
     const padded = `${SCHEME}://lobbies/${LOBBY_ID}/${'a'.repeat(MAX_DEEP_LINK_ARG_LENGTH)}`
-    const result = classifyLaunchArgs([padded], SCHEME)
+    const result = classifyLaunchArgs([padded], SCHEMES)
     expect(result.deepLink).toBeUndefined()
   })
 
@@ -67,24 +73,24 @@ describe('classifyLaunchArgs', () => {
     const otherId = 'VuTsRqPoNmLkJiHgFeDcBa'
     const result = classifyLaunchArgs(
       [`${SCHEME}://lobbies/${LOBBY_ID}`, `${SCHEME}://lobbies/${otherId}`],
-      SCHEME,
+      SCHEMES,
     )
     expect(result.deepLink).toEqual({ type: 'lobby', lobbyId: otherId })
   })
 
   test('parses a deep link to a game, with or without a timestamp', () => {
-    expect(classifyLaunchArgs([`${SCHEME}://games/${GAME_ROUTE_ID}`], SCHEME).deepLink).toEqual({
+    expect(classifyLaunchArgs([`${SCHEME}://games/${GAME_ROUTE_ID}`], SCHEMES).deepLink).toEqual({
       type: 'game',
       gameId: GAME_ID,
       timestampSeconds: undefined,
     })
     expect(
-      classifyLaunchArgs([`${SCHEME}://games/${GAME_ROUTE_ID}/summary?t=12m34s`], SCHEME).deepLink,
+      classifyLaunchArgs([`${SCHEME}://games/${GAME_ROUTE_ID}/summary?t=12m34s`], SCHEMES).deepLink,
     ).toEqual({ type: 'game', gameId: GAME_ID, timestampSeconds: 754 })
   })
 
   test('ignores a malformed game timestamp but keeps the game', () => {
-    const result = classifyLaunchArgs([`${SCHEME}://games/${GAME_ROUTE_ID}?t=soon`], SCHEME)
+    const result = classifyLaunchArgs([`${SCHEME}://games/${GAME_ROUTE_ID}?t=soon`], SCHEMES)
     expect(result.deepLink).toEqual({ type: 'game', gameId: GAME_ID, timestampSeconds: undefined })
   })
 
@@ -95,7 +101,7 @@ describe('classifyLaunchArgs', () => {
         `${SCHEME}://games`,
         `${SCHEME}://games/${GAME_ROUTE_ID}/summary/extra`,
       ],
-      SCHEME,
+      SCHEMES,
     )
     expect(result.deepLink).toBeUndefined()
   })
@@ -103,7 +109,7 @@ describe('classifyLaunchArgs', () => {
   test('the newest valid deep link wins across kinds', () => {
     const result = classifyLaunchArgs(
       [`${SCHEME}://games/${GAME_ROUTE_ID}?t=30`, `${SCHEME}://lobbies/${LOBBY_ID}`],
-      SCHEME,
+      SCHEMES,
     )
     expect(result.deepLink).toEqual({ type: 'lobby', lobbyId: LOBBY_ID })
   })

@@ -28,13 +28,16 @@ export interface LaunchArgs {
 /**
  * Classifies untrusted launch arguments (an external process placed them on the command line)
  * into local replay paths and at most one deep link. Every argument lands in exactly one bucket:
- * a `--` flag (ignored here), a URI (only the app's own scheme with an allowlisted route yields
- * anything; all other URIs are dropped), or a candidate file path (only `.rep` files are kept).
+ * a `--` flag (ignored here), a URI (only one of `deepLinkSchemes` with an allowlisted route
+ * yields anything; all other URIs are dropped), or a candidate file path (only `.rep` files are kept).
  * The newest valid deep link wins: someone who clicked several links in a row wants the last one,
  * not a queue of every click.
  */
-export function classifyLaunchArgs(args: string[], deepLinkScheme: string): LaunchArgs {
-  const expectedProtocol = `${deepLinkScheme}:`
+export function classifyLaunchArgs(
+  args: string[],
+  deepLinkSchemes: ReadonlyArray<string>,
+): LaunchArgs {
+  const expectedProtocols = deepLinkSchemes.map(scheme => `${scheme}:`)
   const replayPaths: string[] = []
   let deepLink: DeepLink | undefined
 
@@ -43,7 +46,7 @@ export function classifyLaunchArgs(args: string[], deepLinkScheme: string): Laun
       continue
     }
     if (URI_ARG_PATTERN.test(arg)) {
-      deepLink = parseDeepLink(arg, expectedProtocol) ?? deepLink
+      deepLink = parseDeepLink(arg, expectedProtocols) ?? deepLink
       continue
     }
     if (arg.toLowerCase().endsWith('.rep')) {
@@ -55,12 +58,15 @@ export function classifyLaunchArgs(args: string[], deepLinkScheme: string): Laun
 }
 
 /**
- * Parses one URI-shaped argument into a deep link, or `undefined` unless it is this channel's own
- * scheme carrying a well-formed, allowlisted route. `URL` lowercases the scheme while parsing, so
- * the protocol comparison is case-insensitive by construction. The only output is internal ids and
+ * Parses one URI-shaped argument into a deep link, or `undefined` unless it is one of this
+ * channel's own schemes carrying a well-formed, allowlisted route. `URL` lowercases the scheme
+ * while parsing, so the protocol comparison is case-insensitive by construction. The only output is internal ids and
  * a number -- never a URL or path handed onward.
  */
-function parseDeepLink(arg: string, expectedProtocol: string): DeepLink | undefined {
+function parseDeepLink(
+  arg: string,
+  expectedProtocols: ReadonlyArray<string>,
+): DeepLink | undefined {
   if (arg.length > MAX_DEEP_LINK_ARG_LENGTH) {
     return undefined
   }
@@ -71,7 +77,7 @@ function parseDeepLink(arg: string, expectedProtocol: string): DeepLink | undefi
   } catch {
     return undefined
   }
-  if (url.protocol !== expectedProtocol) {
+  if (!expectedProtocols.includes(url.protocol)) {
     return undefined
   }
 
