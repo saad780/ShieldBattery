@@ -48,6 +48,7 @@ import { fetchJson } from '../network/fetch'
 import { FetchBudget } from '../network/fetch-budget'
 import { isFetchError } from '../network/fetch-errors'
 import { useAppDispatch, useAppSelector } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { getRaceColor } from '../styles/colors'
 import { bodySmall, singleLine, titleMedium, titleTiny } from '../styles/typography'
 import { navigateToUserProfile, viewUserProfile } from './action-creators'
@@ -492,7 +493,7 @@ function UserCardBody({
         </NameLine>
         <UserRecord profile={profile} />
       </Identity>
-      <EmblemColumns modes={modes} mainRace={race} />
+      {getServerFeatures().rankedPlay ? <EmblemColumns modes={modes} mainRace={race} /> : null}
     </BodyRoot>
   )
 }
@@ -550,7 +551,7 @@ export function UserCardContent({ userId, user, state, onProfileClick }: UserCar
       actionLabel={t('users.card.openProfile', 'View profile')}
       testName='user-card-profile-button'>
       <RaceBackdrop race={race} />
-      <UserCardHeader user={user} season={season} />
+      <UserCardHeader user={user} season={getServerFeatures().rankedPlay ? season : undefined} />
       <UserCardBody userId={userId} profile={profile} modes={modes} race={race} />
     </UserCardRoot>
   )

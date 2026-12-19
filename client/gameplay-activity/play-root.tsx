@@ -13,6 +13,7 @@ import { push } from '../navigation/routing'
 import { NotConnected } from '../network/not-connected'
 import { useStableCallback, useUserLocalStorageValue } from '../react/state-hooks'
 import { useAppSelector } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { CenteredContentContainer } from '../styles/centered-container'
 
 enum PlayTab {
@@ -53,6 +54,14 @@ export function PlayRoot() {
     return undefined
   }
 
+  if (!getServerFeatures().rankedPlay) {
+    return routeParams.tab === PlayTab.Lobbies ? (
+      <LobbyPlayRoot />
+    ) : (
+      <Redirect to='/play/lobbies' replace={true} />
+    )
+  }
+
   // NOTE(tec27): We use a key to ensure the whole component gets re-rendered if the tab in the URL
   // changes, so that we don't have to call `setActiveTab` in a `useEffect` if the user hits a
   // matchmaking/lobby hotkey while already under `/play/`
@@ -68,6 +77,25 @@ const ContentGrid = styled.div`
   grid-template-columns: 1fr;
   grid-template-rows: auto 1fr;
 `
+
+const LobbyContent = styled(ContentGrid)`
+  grid-template-rows: minmax(0, 1fr);
+`
+
+function LobbyPlayRoot() {
+  const isConnected = useAppSelector(s => s.network.isConnected)
+  return (
+    <CenteredContentContainer>
+      {isConnected ? (
+        <LobbyContent data-play-content=''>
+          <Lobbies />
+        </LobbyContent>
+      ) : (
+        <NotConnected />
+      )}
+    </CenteredContentContainer>
+  )
+}
 
 // NOTE(tec27): Using a container here instead of styling directly because styling it results in
 // TS not being able to figure out the generic param, so it doesn't like our tab change handler

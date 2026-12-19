@@ -12,6 +12,7 @@ import { useButtonState } from '../material/button'
 import { Ripple } from '../material/ripple'
 import { useUserLocalStorageValue } from '../react/state-hooks'
 import { useAppDispatch } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { starcraftHealthy } from '../starcraft/health-state'
 import { closeSettings, SETTINGS_PAGE_KEY, useIsSettingsOpen } from './action-creators'
 import { AppReplaySettings } from './app/replay-settings'
@@ -58,9 +59,10 @@ export function ConnectedSettings() {
   const dispatch = useAppDispatch()
   const isLoggedIn = useIsLoggedIn()
   const isOpen = useIsSettingsOpen()
+  const defaultPage = isLoggedIn ? UserSettingsPage.Account : UserSettingsPage.Language
   const [page, setPage] = useUserLocalStorageValue<SettingsPage>(
     SETTINGS_PAGE_KEY,
-    isLoggedIn ? UserSettingsPage.Account : UserSettingsPage.Language,
+    defaultPage,
     value => {
       if (ALL_SETTINGS_PAGES.includes(value as SettingsPage)) {
         return value as SettingsPage
@@ -81,7 +83,11 @@ export function ConnectedSettings() {
           <FocusTrap focusableElem={focusableElem}>
             <span ref={setFocusableElem} tabIndex={-1}>
               <Settings
-                page={page}
+                page={
+                  page === UserSettingsPage.Connections && !getServerFeatures().externalConnections
+                    ? defaultPage
+                    : page
+                }
                 isStarcraftHealthy={healthy}
                 onChangePage={setPage}
                 onCloseSettings={() => {
@@ -155,7 +161,7 @@ function Settings({
               UserSettingsPage.Social,
               UserSettingsPage.Notifications,
               UserSettingsPage.Chat,
-              UserSettingsPage.Connections,
+              ...(getServerFeatures().externalConnections ? [UserSettingsPage.Connections] : []),
             ]
           : []
         ).map(getNavEntriesMapper())}

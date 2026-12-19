@@ -9,6 +9,7 @@ import { TextButton } from '../../material/button'
 import { CheckBox } from '../../material/check-box'
 import { SingleFileInput } from '../../material/file-input'
 import { TextField } from '../../material/text-field'
+import { getServerFeatures } from '../../server-config-storage'
 import { FlexSpacer } from '../../styles/flex-spacer'
 import { bodyMedium } from '../../styles/typography'
 import { ChannelBadge } from '../channel-badge'
@@ -142,61 +143,63 @@ export function ChannelSettingsFields({
 
   return (
     <>
-      <BannerButtonsContainer>
-        <SingleFileInput
-          {...bindCustom('banner')}
-          label={
-            bannerUrl
-              ? t('chat.channelSettings.general.changeBanner', 'Change banner')
-              : t('chat.channelSettings.general.uploadBanner', 'Upload banner')
-          }
-          allowErrors={true}
-          disabled={disabled}
-          inputProps={{ accept: 'image/*' }}
-          testName={`${testNamePrefix}-banner-input`}
-        />
-
-        {bannerUrl ? (
-          <TextButton
-            label={t('chat.channelSettings.general.removeBanner', 'Remove banner')}
+      {getServerFeatures().imageUploads ? (
+        <BannerButtonsContainer>
+          <SingleFileInput
+            {...bindCustom('banner')}
+            label={
+              bannerUrl
+                ? t('chat.channelSettings.general.changeBanner', 'Change banner')
+                : t('chat.channelSettings.general.uploadBanner', 'Upload banner')
+            }
+            allowErrors={true}
             disabled={disabled}
-            iconStart='clear'
-            onClick={() => {
-              setInputValue('uploadedBannerPath', undefined)
-              setInputValue('banner', undefined)
-            }}
+            inputProps={{ accept: 'image/*' }}
+            testName={`${testNamePrefix}-banner-input`}
           />
-        ) : (
-          <div></div>
-        )}
 
-        <SingleFileInput
-          {...bindCustom('badge')}
-          label={
-            badgeUrl
-              ? t('chat.channelSettings.general.changeBadge', 'Change badge')
-              : t('chat.channelSettings.general.uploadBadge', 'Upload badge')
-          }
-          allowErrors={true}
-          disabled={disabled}
-          inputProps={{ accept: 'image/*' }}
-          testName={`${testNamePrefix}-badge-input`}
-        />
+          {bannerUrl ? (
+            <TextButton
+              label={t('chat.channelSettings.general.removeBanner', 'Remove banner')}
+              disabled={disabled}
+              iconStart='clear'
+              onClick={() => {
+                setInputValue('uploadedBannerPath', undefined)
+                setInputValue('banner', undefined)
+              }}
+            />
+          ) : (
+            <div></div>
+          )}
 
-        {badgeUrl ? (
-          <TextButton
-            label={t('chat.channelSettings.general.removeBadge', 'Remove badge')}
+          <SingleFileInput
+            {...bindCustom('badge')}
+            label={
+              badgeUrl
+                ? t('chat.channelSettings.general.changeBadge', 'Change badge')
+                : t('chat.channelSettings.general.uploadBadge', 'Upload badge')
+            }
+            allowErrors={true}
             disabled={disabled}
-            iconStart='clear'
-            onClick={() => {
-              setInputValue('uploadedBadgePath', undefined)
-              setInputValue('badge', undefined)
-            }}
+            inputProps={{ accept: 'image/*' }}
+            testName={`${testNamePrefix}-badge-input`}
           />
-        ) : (
-          <div></div>
-        )}
-      </BannerButtonsContainer>
+
+          {badgeUrl ? (
+            <TextButton
+              label={t('chat.channelSettings.general.removeBadge', 'Remove badge')}
+              disabled={disabled}
+              iconStart='clear'
+              onClick={() => {
+                setInputValue('uploadedBadgePath', undefined)
+                setInputValue('badge', undefined)
+              }}
+            />
+          ) : (
+            <div></div>
+          )}
+        </BannerButtonsContainer>
+      ) : null}
 
       <TextFieldContainer>
         <TextField

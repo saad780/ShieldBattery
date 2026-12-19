@@ -7,6 +7,7 @@ import { ADMIN_REPORT_COUNT_MAX, AdminReportKind } from '../../common/admin-repo
 import { useSelfPermissions } from '../auth/auth-utils'
 import { MaterialIcon } from '../icons/material/material-icon'
 import { LoadingDotsArea } from '../progress/dots'
+import { getServerFeatures } from '../server-config-storage'
 import { CenteredContentContainer } from '../styles/centered-container'
 import { ContainerLevel, containerStyles } from '../styles/colors'
 import { bodySmall, labelMedium, titleLarge, titleSmall } from '../styles/typography'
@@ -226,6 +227,7 @@ function AdminIndex({ sections }: { sections: ReadonlyArray<AdminSection> }) {
 
 export default function AdminPanel() {
   const perms = useSelfPermissions()
+  const { rankedPlay, externalConnections } = getServerFeatures()
 
   const sections: AdminSection[] = [
     {
@@ -250,7 +252,7 @@ export default function AdminPanel() {
         },
         {
           path: '/admin/review-requests',
-          allowed: !!perms?.manageGameReports,
+          allowed: rankedPlay && !!perms?.manageGameReports,
           Component: LoadableReviewRequests,
           title: 'Review requests',
           description: 'Disputed matchmaking results awaiting a decision',
@@ -272,7 +274,7 @@ export default function AdminPanel() {
       pages: [
         {
           path: '/admin/matchmaking-config',
-          allowed: !!perms?.manageMatchmaking,
+          allowed: rankedPlay && !!perms?.manageMatchmaking,
           Component: LoadableMatchmakingConfig,
           title: 'Config',
           description: 'Tuning values for matchmaking and ratings',
@@ -280,7 +282,7 @@ export default function AdminPanel() {
         },
         {
           path: '/admin/matchmaking-seasons',
-          allowed: !!perms?.manageMatchmakingSeasons,
+          allowed: rankedPlay && !!perms?.manageMatchmakingSeasons,
           Component: LoadableMatchmakingSeasons,
           title: 'Seasons',
           description: 'Schedule and manage ranked seasons',
@@ -288,7 +290,7 @@ export default function AdminPanel() {
         },
         {
           path: '/admin/matchmaking-times',
-          allowed: !!perms?.manageMatchmakingTimes,
+          allowed: rankedPlay && !!perms?.manageMatchmakingTimes,
           Component: LoadableMatchmakingTimes,
           title: 'Times',
           description: 'When each matchmaking queue is open',
@@ -296,7 +298,7 @@ export default function AdminPanel() {
         },
         {
           path: '/admin/map-pools',
-          allowed: !!perms?.manageMapPools,
+          allowed: rankedPlay && !!perms?.manageMapPools,
           Component: LoadableMapPools,
           title: 'Map pools',
           description: 'Maps in rotation for each matchmaking type',
@@ -325,7 +327,7 @@ export default function AdminPanel() {
         },
         {
           path: '/admin/live-streams',
-          allowed: !!perms?.manageLiveStreams,
+          allowed: externalConnections && !!perms?.manageLiveStreams,
           Component: LoadableLiveStreams,
           title: 'Live streams',
           description: 'Which streams are featured on the site',

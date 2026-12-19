@@ -29,6 +29,7 @@ import { useIsNavigationAvailable } from '../navigation/navigation-available'
 import { LoadingDotsArea } from '../progress/dots'
 import { useCurrentMinuteMs } from '../react/date-hooks'
 import { useAppDispatch, useAppSelector } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { FriendActivityStatusLine } from '../social/friend-activity-status'
 import { JoinFriendLobbyTextButton } from '../social/join-friend-lobby-button'
 import {
@@ -299,7 +300,8 @@ export function UserProfileOverlayContents({
     variables: { userId },
     context: { suspense: false },
   })
-  const liveStream = liveData?.user?.liveStream ?? undefined
+  const { externalConnections, rankedPlay } = getServerFeatures()
+  const liveStream = externalConnections ? liveData?.user?.liveStream : undefined
   const commendCount = liveData?.user?.commendCount ?? 0
 
   const username = user?.name
@@ -322,7 +324,7 @@ export function UserProfileOverlayContents({
     }
   }, [dispatch, userId])
 
-  const hasAnyRanks = getRankedTypesByActivity(profile?.ladder ?? {}).length > 0
+  const hasAnyRanks = rankedPlay && getRankedTypesByActivity(profile?.ladder ?? {}).length > 0
   const longFormattedDate = longTimestampFormat.format(user?.created)
 
   return (
@@ -361,7 +363,7 @@ export function UserProfileOverlayContents({
           ) : (
             <LoadingUsername aria-label={t('common.loading.username', 'Username loading…')} />
           )}
-          <Title>{t('users.titles.novice', 'Novice')}</Title>
+          {rankedPlay ? <Title>{t('users.titles.novice', 'Novice')}</Title> : null}
         </UsernameAndTitle>
       </IdentityArea>
       <ActivityRow userId={userId} onDismiss={onDismiss} />

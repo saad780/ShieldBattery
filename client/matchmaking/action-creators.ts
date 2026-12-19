@@ -35,6 +35,7 @@ import { abortableThunk, RequestHandlingSpec } from '../network/abortable-thunk'
 import { clientId } from '../network/client-id'
 import { encodeBodyAsParams, fetchJson } from '../network/fetch'
 import { FetchError, isFetchError } from '../network/fetch-errors'
+import { getServerFeatures } from '../server-config-storage'
 import { externalShowSnackbar } from '../snackbars/snackbar-controller-registry'
 import { DURATION_LONG } from '../snackbars/snackbar-durations'
 import {
@@ -136,6 +137,13 @@ function showFindMatchError(err: unknown, dispatch: Dispatch) {
         )
         break
       case MatchmakingServiceErrorCode.EmailVerificationRequired:
+        if (!getServerFeatures().emailDelivery) {
+          message = i18n.t(
+            'rallyroom.ranked.unavailable',
+            'Ranked play requires a verified account on this server.',
+          )
+          break
+        }
         // The verification dialog explains the requirement itself and lets the player fix it.
         dispatch(
           openDialog({

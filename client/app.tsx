@@ -14,9 +14,9 @@ import { AppRoutes } from './app-routes'
 import { revokeSession } from './auth/action-creators'
 import { useSelfUser } from './auth/auth-utils'
 import { RestrictionClearer } from './auth/restriction-clearer'
-import './dom/window-focus'
 import { ConnectedDialogOverlay } from './dialogs/connected-dialog-overlay'
 import { DiscordActivityFirstRunPrompt } from './discord/discord-activity-prompt'
+import './dom/window-focus'
 import { DiscordActivitySync } from './discord/discord-activity-sync'
 import { UpdateOverlay, UpdateOverlayErrorBoundary } from './download/update-overlay'
 import { FileDropZoneProvider } from './file-browser/file-drop-zone'
@@ -37,7 +37,7 @@ import { LoadingDotsArea } from './progress/dots'
 import { useAppDispatch, useAppSelector } from './redux-hooks'
 import { RootErrorBoundary } from './root-error-boundary'
 import { RootState } from './root-reducer'
-import { getServerConfig } from './server-config-storage'
+import { getServerConfig, getServerFeatures } from './server-config-storage'
 import { useIsSettingsOpen } from './settings/action-creators'
 import { GameDefaultsFirstRunPrompt } from './settings/game/game-defaults-first-run-prompt'
 import { SnackbarOverlay } from './snackbars/snackbar-overlay'
@@ -286,8 +286,12 @@ const AppContent = React.memo(() => {
       {IS_ELECTRON ? <ActiveGameBlockSync /> : null}
       {IS_ELECTRON ? <ActiveGameReportFiler /> : null}
       {IS_ELECTRON ? <GameDefaultsFirstRunPrompt /> : null}
-      {IS_ELECTRON ? <DiscordActivityFirstRunPrompt /> : null}
-      {IS_ELECTRON ? <DiscordActivitySync /> : null}
+      {IS_ELECTRON && getServerFeatures().externalConnections ? (
+        <>
+          <DiscordActivityFirstRunPrompt />
+          <DiscordActivitySync />
+        </>
+      ) : null}
       <LazyConnectedSettings />
       <DraftScreenOverlay />
       <ConnectedDialogOverlay />

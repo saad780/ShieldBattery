@@ -5,6 +5,7 @@ import { useQuery } from 'urql'
 import { FragmentType, graphql, useFragment } from '../gql'
 import { elevationPlus1 } from '../material/shadows'
 import { useAppDispatch } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { CenteredContentContainer } from '../styles/centered-container'
 import { ContainerLevel, containerStyles } from '../styles/colors'
 import { singleLine, titleLarge } from '../styles/typography'
@@ -129,7 +130,7 @@ export function GameList() {
           loadPage={loadPage}
           surface='games'
           scrollParent={scrollParent}
-          showSourceFilter={true}
+          showSourceFilter={getServerFeatures().rankedPlay}
           showResult={true}
           noResultsText={t('games.list.noMatchingGames', 'No matching games.')}
           errorText={t('games.list.retrievingError', 'There was an error retrieving the games.')}

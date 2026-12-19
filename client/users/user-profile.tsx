@@ -30,6 +30,7 @@ import { useScrollMemory } from '../navigation/router-hooks'
 import { replace } from '../navigation/routing'
 import { LoadingDotsArea } from '../progress/dots'
 import { useAppDispatch, useAppSelector } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { CenteredContentContainer } from '../styles/centered-container'
 import { selectableTextContainer } from '../styles/text-selection'
 import {
@@ -107,6 +108,7 @@ export function ConnectedUserProfilePage({
   const profile = useAppSelector(s => s.users.idToProfile.get(userId))
   const matchHistory = useAppSelector(s => s.users.idToMatchHistory.get(userId)) ?? []
   const isAdmin = useHasAnyPermission('editPermissions', 'banUsers', 'manageGameReports')
+  const { rankedPlay } = getServerFeatures()
   const seasons = useAppSelector(s => s.matchmakingSeasons.byId)
 
   const [loadingError, setLoadingError] = useState<Error>()
@@ -137,11 +139,15 @@ export function ConnectedUserProfilePage({
     }
   }, [usernameFromRoute, user])
 
+  const unavailableTab =
+    (subPage === UserProfileSubPage.Admin && !isAdmin) ||
+    (!rankedPlay &&
+      (subPage === UserProfileSubPage.Stats || subPage === UserProfileSubPage.Seasons))
   useEffect(() => {
-    if (subPage === UserProfileSubPage.Admin && !isAdmin) {
+    if (unavailableTab) {
       navigateToUserProfile(userId, usernameFromRoute, UserProfileSubPage.Summary, replace)
     }
-  }, [subPage, isAdmin, userId, usernameFromRoute])
+  }, [unavailableTab, userId, usernameFromRoute])
 
   if (loadingError) {
     // TODO(tec27): Handle specific errors, e.g. not found vs server error
@@ -160,7 +166,7 @@ export function ConnectedUserProfilePage({
       user={user}
       profile={profile}
       matchHistory={matchHistory}
-      subPage={subPage}
+      subPage={unavailableTab ? UserProfileSubPage.Summary : subPage}
       onTabChange={(tab: UserProfileSubPage) => {
         navigateToUserProfile(user?.id ?? userId, user?.name ?? '_', tab)
       }}
@@ -407,6 +413,7 @@ export function UserProfilePage({
 }: UserProfilePageProps) {
   const { t } = useTranslation()
   const selfUser = useSelfUser()
+  const { rankedPlay, externalConnections } = getServerFeatures()
   // TODO(tec27): Build the title feature :)
   const title = t('users.titles.novice', 'Novice')
 
@@ -423,15 +430,15 @@ export function UserProfilePage({
     variables: { userId: user.id },
     context: { suspense: false },
   })
-  useQueryPolling(reexecuteHeaderQuery, LIVE_STREAMS_POLL_INTERVAL_MS)
+  useQueryPolling(reexecuteHeaderQuery, LIVE_STREAMS_POLL_INTERVAL_MS, externalConnections)
   const commendCount = headerData?.user?.commendCount
   const commendCountLabel = t('users.profile.commendCount', {
     defaultValue: '{{count}} commends',
     defaultValue_one: '{{count}} commend',
     count: commendCount ?? 0,
   })
-  const twitchChannel = headerData?.user?.twitchChannel
-  const liveStream = headerData?.user?.liveStream ?? undefined
+  const twitchChannel = externalConnections ? headerData?.user?.twitchChannel : undefined
+  const liveStream = externalConnections ? headerData?.user?.liveStream : undefined
   const isLive = !!liveStream
 
   let content: React.ReactNode
@@ -490,7 +497,7 @@ export function UserProfilePage({
               startingText={t('users.profile.copyLink', 'Copy link to profile')}
             />
           </UsernameRow>
-          <TitleMedium>{title}</TitleMedium>
+          {rankedPlay ? <TitleMedium>{title}</TitleMedium> : null}
           <ProfileMetaRow>
             {commendCount !== undefined ? (
               <Tooltip text={commendCountLabel} position='bottom'>
@@ -533,15 +540,22 @@ export function UserProfilePage({
             value={UserProfileSubPage.Summary}
             text={t('users.profile.tabs.summary', 'Summary')}
           />
-          <TabItem value={UserProfileSubPage.Stats} text={t('users.profile.tabs.stats', 'Stats')} />
+          {rankedPlay ? (
+            <TabItem
+              value={UserProfileSubPage.Stats}
+              text={t('users.profile.tabs.stats', 'Stats')}
+            />
+          ) : null}
           <TabItem
             value={UserProfileSubPage.MatchHistory}
             text={t('users.profile.tabs.matchHistory', 'Match history')}
           />
-          <TabItem
-            value={UserProfileSubPage.Seasons}
-            text={t('users.profile.tabs.season', 'Seasons')}
-          />
+          {rankedPlay ? (
+            <TabItem
+              value={UserProfileSubPage.Seasons}
+              text={t('users.profile.tabs.season', 'Seasons')}
+            />
+          ) : null}
           {isAdmin ? (
             <TabItem
               value={UserProfileSubPage.Admin}
@@ -808,7 +822,8 @@ function SummaryPage({
     (a, b) => b.wins + b.losses - (a.wins + a.losses),
   )
 
-  const hasAnyRanks = getRankedTypesByActivity(profile.ladder).length > 0
+  const hasAnyRanks =
+    getServerFeatures().rankedPlay && getRankedTypesByActivity(profile.ladder).length > 0
   const expandedRanks = useIsExpandedRanksRequested()
   const [spoilerFree, setSpoilerFree] = useSpoilerFree()
 

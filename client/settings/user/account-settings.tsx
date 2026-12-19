@@ -51,6 +51,7 @@ import { Tooltip } from '../../material/tooltip'
 import { isFetchError } from '../../network/fetch-errors'
 import { useNow } from '../../react/date-hooks'
 import { useAppDispatch, useAppSelector } from '../../redux-hooks'
+import { getServerFeatures } from '../../server-config-storage'
 import { useSnackbarController } from '../../snackbars/snackbar-overlay'
 import { styledWithAttrs } from '../../styles/styled-with-attrs'
 import {
@@ -188,6 +189,7 @@ export function UserAccountSettings() {
   const currentUser = useFragment(CurrentUserFragment, data?.currentUser)
   const { emailText, revealed, toggleRevealed } = useRevealableEmail(currentUser?.email)
   const selfUser = useSelfUser()
+  const { emailDelivery, imageUploads } = getServerFeatures()
   const reduxEmailVerified = selfUser?.emailVerified
 
   const deleteAccountSummary = t('settings.user.account.deleteAccount.summary', {
@@ -305,47 +307,49 @@ export function UserAccountSettings() {
 
   return (
     <Root>
-      <Section>
-        <SectionHeader>{t('settings.user.account.avatar.header', 'Avatar')}</SectionHeader>
-        <AvatarCard>
-          <AvatarPreview user={selfUser?.name} image={selfUser?.avatarUrl} />
-          <AvatarActions>
-            <HiddenFileInput
-              ref={avatarFileInputRef}
-              type='file'
-              accept='image/*'
-              onChange={onAvatarFileSelected}
-              data-testid='avatar-file-input'
-            />
-            <FilledButton
-              label={
-                selfUser?.avatarUrl
-                  ? t('settings.user.account.avatar.change', 'Change avatar')
-                  : t('settings.user.account.avatar.upload', 'Upload avatar')
-              }
-              disabled={avatarUpdating || !!avatarRestriction}
-              onClick={() => avatarFileInputRef.current?.click()}
-              testName='upload-avatar-button'
-            />
-            {avatarRestriction ? (
-              <AvatarRestrictionText data-testid='avatar-upload-restricted-text'>
-                {t('settings.user.account.avatar.uploadRestricted', {
-                  defaultValue: 'Restricted from uploading avatars until {{date}}',
-                  date: longTimestampFormat.format(avatarRestriction.endTime),
-                })}
-              </AvatarRestrictionText>
-            ) : null}
-            {selfUser?.avatarUrl ? (
-              <TextButton
-                label={t('common.actions.remove', 'Remove')}
-                disabled={avatarUpdating}
-                onClick={onRemoveAvatar}
-                testName='remove-avatar-button'
+      {imageUploads ? (
+        <Section>
+          <SectionHeader>{t('settings.user.account.avatar.header', 'Avatar')}</SectionHeader>
+          <AvatarCard>
+            <AvatarPreview user={selfUser?.name} image={selfUser?.avatarUrl} />
+            <AvatarActions>
+              <HiddenFileInput
+                ref={avatarFileInputRef}
+                type='file'
+                accept='image/*'
+                onChange={onAvatarFileSelected}
+                data-testid='avatar-file-input'
               />
-            ) : null}
-          </AvatarActions>
-        </AvatarCard>
-      </Section>
+              <FilledButton
+                label={
+                  selfUser?.avatarUrl
+                    ? t('settings.user.account.avatar.change', 'Change avatar')
+                    : t('settings.user.account.avatar.upload', 'Upload avatar')
+                }
+                disabled={avatarUpdating || !!avatarRestriction}
+                onClick={() => avatarFileInputRef.current?.click()}
+                testName='upload-avatar-button'
+              />
+              {avatarRestriction ? (
+                <AvatarRestrictionText data-testid='avatar-upload-restricted-text'>
+                  {t('settings.user.account.avatar.uploadRestricted', {
+                    defaultValue: 'Restricted from uploading avatars until {{date}}',
+                    date: longTimestampFormat.format(avatarRestriction.endTime),
+                  })}
+                </AvatarRestrictionText>
+              ) : null}
+              {selfUser?.avatarUrl ? (
+                <TextButton
+                  label={t('common.actions.remove', 'Remove')}
+                  disabled={avatarUpdating}
+                  onClick={onRemoveAvatar}
+                  testName='remove-avatar-button'
+                />
+              ) : null}
+            </AvatarActions>
+          </AvatarCard>
+        </Section>
+      ) : null}
 
       <Section>
         <UserCard>
@@ -410,19 +414,20 @@ export function UserAccountSettings() {
               <EditableOverline>{t('settings.user.account.email', 'Email')}</EditableOverline>
 
               <EmailItemAndIcon>
-                {currentUser.emailVerified ? (
-                  <Tooltip
-                    text={t('settings.user.account.emailVerified', 'Verified')}
-                    position='bottom'>
-                    <VerifiedIcon data-testid='email-verified-icon' />
-                  </Tooltip>
-                ) : (
-                  <Tooltip
-                    text={t('settings.user.account.emailUnverified', 'Unverified')}
-                    position='bottom'>
-                    <UnverifiedIcon data-testid='email-unverified-icon' />
-                  </Tooltip>
-                )}
+                {emailDelivery &&
+                  (currentUser.emailVerified ? (
+                    <Tooltip
+                      text={t('settings.user.account.emailVerified', 'Verified')}
+                      position='bottom'>
+                      <VerifiedIcon data-testid='email-verified-icon' />
+                    </Tooltip>
+                  ) : (
+                    <Tooltip
+                      text={t('settings.user.account.emailUnverified', 'Unverified')}
+                      position='bottom'>
+                      <UnverifiedIcon data-testid='email-unverified-icon' />
+                    </Tooltip>
+                  ))}
                 <EmailItem>
                   <BodyLarge data-testid='account-email-text'>{emailText}</BodyLarge>
                   <BodyMedium>
@@ -432,7 +437,7 @@ export function UserAccountSettings() {
               </EmailItemAndIcon>
             </EditableContent>
             <MultiButtons>
-              {!currentUser.emailVerified ? (
+              {emailDelivery && !currentUser.emailVerified ? (
                 <FilledButton
                   label={t('auth.emailVerification.verify', 'Verify')}
                   testName='verify-email-button'

@@ -7,7 +7,7 @@ import koaStatic from 'koa-static'
 import { readFile as readLocalFile } from 'node:fs/promises'
 import path from 'path'
 import { container } from 'tsyringe'
-import { ServerConfig } from '../common/server-config'
+import { PRIVATE_SERVER_FEATURES, ServerConfig } from '../common/server-config'
 import { toSelfUserJson } from '../common/users/sb-user'
 import { ClientSessionInfo } from '../common/users/session'
 import './http-apis'
@@ -70,6 +70,19 @@ export default function applyRoutes(app: Koa, graphqlOrigin: string) {
     publicAssetsUrl: publicAssetsConfig.publicAssetsUrl,
     graphqlOrigin,
     translationHashes: computeTranslationHashes(),
+  }
+  if (process.env.RALLYROOM_PRIVATE === 'true') {
+    // The private gateway requires a session for account recovery and blocks external callbacks.
+    serverConfig.features = {
+      ...PRIVATE_SERVER_FEATURES,
+      emailDelivery: !!(
+        process.env.SB_MAILGUN_KEY &&
+        process.env.SB_MAILGUN_FROM &&
+        process.env.SB_MAILGUN_DOMAIN
+      ),
+      imageUploads: !!process.env.GOOGLE_APPLICATION_CREDENTIALS,
+      rankedPlay: process.env.RALLYROOM_RANKED === 'true',
+    }
   }
   const pageMetadataContext: PageMetadataContext = {
     canonicalHost: process.env.SB_CANONICAL_HOST!.replace(/\/$/, ''),

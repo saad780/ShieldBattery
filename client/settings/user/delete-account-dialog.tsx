@@ -22,6 +22,7 @@ import { PasswordTextField } from '../../material/password-text-field'
 import { TextField } from '../../material/text-field'
 import { isFetchError } from '../../network/fetch-errors'
 import { useAppDispatch } from '../../redux-hooks'
+import { getServerFeatures } from '../../server-config-storage'
 import { BodyMedium } from '../../styles/typography'
 import { closeSettings } from '../action-creators'
 import {
@@ -123,11 +124,17 @@ export function DeleteAccountDialog({ onCancel }: CommonDialogProps) {
                       'settings.user.account.deleteAccount.scheduledTitle',
                       'Account deletion scheduled',
                     ),
-                    simpleContent: t('settings.user.account.deleteAccount.scheduledContent', {
-                      defaultValue:
-                        'Your account will be deleted on {{date}}. To keep it, log in before then. We also sent these details to your email address.',
-                      date: longTimestampFormat.format(scheduledFor),
-                    }),
+                    simpleContent: getServerFeatures().emailDelivery
+                      ? t('settings.user.account.deleteAccount.scheduledContent', {
+                          defaultValue:
+                            'Your account will be deleted on {{date}}. To keep it, log in before then. We also sent these details to your email address.',
+                          date: longTimestampFormat.format(scheduledFor),
+                        })
+                      : t('rallyroom.account.deletionScheduled', {
+                          defaultValue:
+                            'Your account will be deleted on {{date}}. To keep it, log in before then.',
+                          date: longTimestampFormat.format(scheduledFor),
+                        }),
                     hasButton: true,
                   },
                   // Logging out drops the server connection, which would otherwise close this.

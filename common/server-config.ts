@@ -11,6 +11,8 @@ export type TranslationHashes = Partial<Record<TranslationLanguage, string>>
  * injected into the HTML document for the web version.
  */
 export interface ServerConfig {
+  /** UI availability only. Permissions and request validation still belong to the server. */
+  features?: ServerFeatures
   /** URL to the server's public directory containing static content. */
   publicAssetsUrl: string
   /** Network origin for any GraphQL requests. */
@@ -21,4 +23,20 @@ export interface ServerConfig {
    * built-in config, which can lack this.
    */
   translationHashes?: TranslationHashes
+}
+
+export interface ServerFeatures {
+  emailDelivery: boolean
+  accountRecovery: boolean
+  imageUploads: boolean
+  rankedPlay: boolean
+  externalConnections: boolean
+}
+
+export const PRIVATE_SERVER_FEATURES: Readonly<ServerFeatures> = {
+  emailDelivery: false,
+  accountRecovery: false,
+  imageUploads: false,
+  rankedPlay: false,
+  externalConnections: false,
 }

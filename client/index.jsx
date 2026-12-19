@@ -158,16 +158,19 @@ rootElemPromise
     registerDispatch(reduxStore.dispatch)
     await registerSocketHandlers()
 
-    let action
-    let configPromise
-    let sessionPromise
-
-    if (!window._sbInitData) {
-      configPromise = fetchJson('/config', { signal: AbortSignal.timeout(CONFIG_TIMEOUT_MS) })
-    } else {
-      configPromise = Promise.resolve(window._sbInitData.serverConfig)
+    // Session initialization decides whether to prompt for verification using this server's
+    // features. A restored session can otherwise arrive before /config and use stale settings.
+    try {
+      const config = window._sbInitData
+        ? window._sbInitData.serverConfig
+        : await fetchJson('/config', { signal: AbortSignal.timeout(CONFIG_TIMEOUT_MS) })
+      setServerConfig(config)
+    } catch (err) {
+      log.warning(`An error when retrieving the server config: ${err?.stack ?? err}`)
     }
 
+    let action
+    let sessionPromise
     // TODO(tec27): Could use a service worker to add the auth header to non-fetch requests to get
     // this working + avoid the extra request for logged out users
     if (!window._sbInitData?.session) {
@@ -190,16 +193,6 @@ rootElemPromise
     }
 
     reduxStore.dispatch(action)
-
-    try {
-      const config = await configPromise
-      setServerConfig(config)
-    } catch (err) {
-      // Ignoring the error here shouldn't be that big of a deal since the config is usually cached
-      // in the client's local storage anyway. But also, most config properties should have some
-      // default values to fall back on to ensure things don't break.
-      log.warning(`An error when retrieving the server config: ${err?.stack ?? err}`)
-    }
 
     i18n.on('failedLoading', (language, namespace, message) => {
       log.warning(`Failed to load the ${language} ${namespace} translations: ${message}`)

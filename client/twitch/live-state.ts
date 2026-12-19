@@ -3,6 +3,7 @@ import { useQuery, UseQueryExecute } from 'urql'
 import { SbUserId } from '../../common/users/sb-user-id'
 import { useIsDocumentVisible } from '../dom/document-visibility'
 import { graphql } from '../gql'
+import { getServerFeatures } from '../server-config-storage'
 
 export const LiveUserIdsQuery = graphql(/* GraphQL */ `
   query LiveUserIds {
@@ -38,13 +39,15 @@ export const LiveUsersContext = createContext<ReadonlySet<SbUserId>>(new Set())
  * already stale.
  */
 export function useLiveUserIds({ poll = false }: { poll?: boolean } = {}): ReadonlySet<SbUserId> {
+  const enabled = getServerFeatures().externalConnections
   const [{ data }, reexecuteQuery] = useQuery({
+    pause: !enabled,
     query: LiveUserIdsQuery,
     // Never suspend: this feeds ubiquitous, always-mounted consumers (every avatar, via the context
     // provider), where suspending on a first fetch would blank large parts of the app.
     context: { ttl: LIVE_USER_IDS_POLL_INTERVAL_MS, suspense: false },
   })
-  useQueryPolling(reexecuteQuery, LIVE_USER_IDS_POLL_INTERVAL_MS, poll)
+  useQueryPolling(reexecuteQuery, LIVE_USER_IDS_POLL_INTERVAL_MS, enabled && poll)
   return useMemo(() => new Set(data?.liveStreamUserIds ?? []), [data?.liveStreamUserIds])
 }
 

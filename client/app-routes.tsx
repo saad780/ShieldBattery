@@ -12,6 +12,7 @@ import { MainLayoutLoadingDotsArea } from './main-layout'
 import { AnimatedSwitch } from './navigation/animated-switch'
 import { StaticNewsRedirect } from './news/static-news-redirect'
 import { RULES_PATH } from './rules/rules-urls'
+import { getServerFeatures } from './server-config-storage'
 import { TwitchOAuthCallback } from './twitch/twitch-oauth-callback'
 
 const AdminPanel = React.lazy(() => import('./admin/panel'))
@@ -97,6 +98,7 @@ export function AppRoutes({
   container: React.ReactElement<{ children: React.ReactNode }>
 }) {
   const isAdmin = useIsAdmin()
+  const { accountRecovery, externalConnections, rankedPlay } = getServerFeatures()
 
   return (
     <AnimatedSwitch container={container} fallback={<MainLayoutLoadingDotsArea />}>
@@ -107,28 +109,38 @@ export function AppRoutes({
       <Route path='/licenses' component={LicensesPage} />
       <Route path='/terms-of-service' component={TermsOfServicePage} />
 
-      <Route path='/forgot-password' component={ForgotPassword} />
-      <Route path='/recover-username' component={RecoverUsername} />
+      {accountRecovery ? (
+        <>
+          <Route path='/forgot-password' component={ForgotPassword} />
+          <Route path='/recover-username' component={RecoverUsername} />
+          <Route path='/reset-password' component={ResetPassword} />
+        </>
+      ) : null}
       <Route path='/login' component={Login} />
-      <Route path='/reset-password' component={ResetPassword} />
       <Route path='/signup' component={IS_ELECTRON ? Signup : OnlyInAppPage} />
       <Route
         path='/signup-i-know-im-not-in-the-app-but-i-really-want-to-anyway'
         component={Signup}
       />
 
-      <Route path='/twitch/callback' component={TwitchOAuthCallback} />
+      {externalConnections ? (
+        <Route path='/twitch/callback' component={TwitchOAuthCallback} />
+      ) : null}
 
       {isAdmin ? <Route path='/admin/*?' component={AdminPanel} /> : <></>}
 
       <Route path='/chat/*?' component={ChannelRouteComponent} />
       <Route path='/games/*?' component={GamesRouteComponent} />
       <Route path={CHANNELS_GUIDE_PATH} component={ChannelsGuidePage} />
-      <Route path={LADDER_GUIDE_PATH} component={LadderGuidePage} />
-      <Route path={MATCHMAKING_GUIDE_PATH} component={MatchmakingGuidePage} />
-      <Route path='/ladder/*?' component={LadderRouteComponent} />
-      <Route path='/leagues/*?' component={LeagueRoot} />
-      <Route path='/live' component={LiveStreamsPage} />
+      {rankedPlay ? (
+        <>
+          <Route path={LADDER_GUIDE_PATH} component={LadderGuidePage} />
+          <Route path={MATCHMAKING_GUIDE_PATH} component={MatchmakingGuidePage} />
+          <Route path='/ladder/*?' component={LadderRouteComponent} />
+          <Route path='/leagues/*?' component={LeagueRoot} />
+        </>
+      ) : null}
+      {externalConnections ? <Route path='/live' component={LiveStreamsPage} /> : null}
       <Route path='/lobbies/:lobbyId/*?' component={IS_ELECTRON ? LobbyView : LobbyLandingPage} />
       <Route path='/maps/*?' component={MapsRoot} />
       <Route path='/news/:id/*?' component={NewsPostPage} />

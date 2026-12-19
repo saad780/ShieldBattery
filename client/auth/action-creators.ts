@@ -26,6 +26,7 @@ import {
   encodeBodyAsParams,
   fetchJson,
 } from '../network/fetch'
+import { getServerFeatures } from '../server-config-storage'
 import { loadCachedAccountSettings } from '../settings/action-creators'
 import { lastWhisperSenderAtom } from '../whispers/whisper-atoms'
 import { collectProof } from './collect-proof'
@@ -113,6 +114,7 @@ export function initSession(
     scheduleSessionRefresh()
 
     if (
+      getServerFeatures().emailDelivery &&
       !wasSignup &&
       !session.user.emailVerified &&
       !localStorage.getItem('__SB_TEST_DONT_SHOW_EMAIL_VERIFICATION_DIALOG')

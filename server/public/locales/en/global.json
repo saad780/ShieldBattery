@@ -179,7 +179,6 @@
         "notice": "This account is scheduled for deletion on {{date}}. Logging in will cancel the deletion and keep the account."
       },
       "rememberMe": "Remember me",
-      "title": "Log in to ShieldBattery",
       "username": "Username"
     },
     "noPermissionsPage": {
@@ -2737,6 +2736,9 @@
     "termsOfServiceAllCaps": "Terms of Service"
   },
   "rallyroom": {
+    "account": {
+      "deletionScheduled": "Your account will be deleted on {{date}}. To keep it, log in before then."
+    },
     "all": "Enable all",
     "army": "Select all army",
     "autoMine": "Auto-mine at resource rally points",
@@ -2762,8 +2764,14 @@
     "invite": "Server invitation code",
     "limit": "Selection limit",
     "load": "Load preset",
+    "login": {
+      "title": "Log in to RallyRoom"
+    },
     "none": "Disable all",
     "production": "Distribute training across buildings",
+    "ranked": {
+      "unavailable": "Ranked play requires a verified account on this server."
+    },
     "recovery": "Resume from replay",
     "rejoin": "Wait for disconnected players",
     "restore": "Restore defaults",

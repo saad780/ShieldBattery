@@ -11,6 +11,8 @@ import { logOut } from './auth/action-creators'
 import { redirectToLogin, useIsLoggedIn, useSelfUser } from './auth/auth-utils'
 import { ConnectedAvatar } from './avatars/avatar'
 import { useShowPendingBugReport } from './bugs/pending-bug-report'
+import { urlForChannel } from './chat/channel-url'
+import { anyChannelNeedsAttention } from './chat/chat-reducer'
 import { openDialog, openSimpleDialog } from './dialogs/action-creators'
 import { DialogType } from './dialogs/dialog-type'
 import { useBreakpoint } from './dom/dimension-hooks'
@@ -50,9 +52,10 @@ import { useShowPolicyNotificationsIfNeeded } from './policies/show-notification
 import { LoadingDotsArea } from './progress/dots'
 import { useMultiplexRef } from './react/refs'
 import { useUserLocalStorageValue } from './react/state-hooks'
-import { useAppDispatch } from './redux-hooks'
+import { useAppDispatch, useAppSelector } from './redux-hooks'
 import { useReplaysLink } from './replays/replay-library-urls'
 import { RULES_PATH } from './rules/rules-urls'
+import { getServerFeatures } from './server-config-storage'
 import { openSettings } from './settings/action-creators'
 import { CAN_PIN_WIDTH, SocialSidebar } from './social/social-sidebar'
 import { SocialSidebarButton } from './social/social-sidebar-button'
@@ -61,6 +64,7 @@ import { LiveUsersContext, useLiveUserIds } from './twitch/live-state'
 import { navigateToUserProfile } from './users/action-creators'
 import { AvailabilityPicker } from './users/availability-picker'
 import { SelfProfileOverlay } from './users/self-profile-overlay'
+import { hasAttentionWorthyWhisper } from './whispers/whisper-reducer'
 
 const ALT_A = { keyCode: keycode('a'), altKey: true }
 const ALT_B = { keyCode: keycode('b'), altKey: true }
@@ -284,7 +288,7 @@ interface MenuItemProps {
   href: string
   routePattern: string
   flipped?: boolean
-  hotkey: HotkeyProp
+  hotkey?: HotkeyProp
   showPip?: boolean
   /** Runs before the link navigates; preventing the event's default cancels the navigation. */
   onClick?: (event: React.MouseEvent) => void
@@ -308,7 +312,7 @@ function AppBarMenuItem({
 
   const [linkElem, setLinkElem] = useState<HTMLAnchorElement | null>(null)
   const combinedRef = useMultiplexRef<HTMLAnchorElement>(setLinkElem, ref)
-  useButtonHotkey({ elem: linkElem, hotkey })
+  useButtonHotkey({ elem: linkElem, hotkey: hotkey ?? [] })
 
   return (
     <Link href={href} asChild={true} onClick={onClick}>
@@ -607,7 +611,7 @@ function AppBarUser({
           tabIndex={isNameOverflowing ? 0 : -1}>
           <UserButtonName ref={nameRef}>{user.name}</UserButtonName>
         </Tooltip>
-        <TitleTiny>{title}</TitleTiny>
+        {getServerFeatures().rankedPlay ? <TitleTiny>{title}</TitleTiny> : null}
       </UserButtonNameAndTitle>
       <Ripple ref={rippleRef} />
     </UserButton>
@@ -660,6 +664,55 @@ function AppBar({
   const [appMenuOpen, onOpenAppMenu, onCloseAppMenu] = useNavigationMenuState('mainLayout.appMenu')
   const [appMenuFocusable, setAppMenuFocusable] = useState<HTMLAnchorElement | null>(null)
   const replaysLink = useReplaysLink()
+  const { rankedPlay } = getServerFeatures()
+  const chatHref = useAppSelector(s => {
+    const first = s.chat.joinedChannels.values().next().value
+    return first !== undefined
+      ? urlForChannel(first, s.chat.idToBasicInfo.get(first)?.name)
+      : '/chat/list'
+  })
+  const unreadChat = useAppSelector(s => anyChannelNeedsAttention(s.chat))
+  const unreadWhispers = useAppSelector(s =>
+    hasAttentionWorthyWhisper(s.whispers, s.relationships.blocks),
+  )
+  const communityLinks: Array<
+    Pick<MenuItemProps, 'href' | 'routePattern' | 'hotkey' | 'showPip'> & {
+      text: string
+      icon: string
+    }
+  > = rankedPlay
+    ? [
+        {
+          href: '/ladder/',
+          routePattern: '/ladder/*?',
+          hotkey: ALT_D,
+          text: t('ladder.activity.title', 'Ladder'),
+          icon: 'military_tech',
+        },
+        {
+          href: '/leagues/',
+          routePattern: '/leagues/*?',
+          hotkey: ALT_A,
+          text: t('leagues.activity.title', 'Leagues'),
+          icon: 'social_leaderboard',
+        },
+      ]
+    : [
+        {
+          href: chatHref,
+          routePattern: '/chat/*?',
+          showPip: unreadChat,
+          text: t('social.chat.label', 'Chat'),
+          icon: 'forum',
+        },
+        {
+          href: '/whispers',
+          routePattern: '/whispers/*?',
+          showPip: unreadWhispers,
+          text: t('navigation.leftNav.whispers', 'Whispers'),
+          icon: 'chat_bubble',
+        },
+      ]
 
   const [profileOverlayOpen, openProfileOverlay, closeProfileOverlay] = usePopoverController()
   const [profileEntryElem, setProfileEntryElem] = useState<HTMLButtonElement | null>(null)
@@ -674,7 +727,7 @@ function AppBar({
   useHistoryNavigationShortcuts()
   useKeyListener({
     onKeyDown: (event: KeyboardEvent) => {
-      if (keyEventMatches(event, ALT_F)) {
+      if (rankedPlay && keyEventMatches(event, ALT_F)) {
         if (location.pathname !== '/play/matchmaking') {
           push('/play/matchmaking')
         }
@@ -814,20 +867,17 @@ function AppBar({
                 <AppBarMenuItem href='/maps/' routePattern='/maps/*?' flipped={true} hotkey={ALT_M}>
                   {t('maps.activity.title', 'Maps')}
                 </AppBarMenuItem>
-                <AppBarMenuItem
-                  href='/ladder/'
-                  routePattern='/ladder/*?'
-                  flipped={true}
-                  hotkey={ALT_D}>
-                  {t('ladder.activity.title', 'Ladder')}
-                </AppBarMenuItem>
-                <AppBarMenuItem
-                  href='/leagues/'
-                  routePattern='/leagues/*?'
-                  flipped={true}
-                  hotkey={ALT_A}>
-                  {t('leagues.activity.title', 'Leagues')}
-                </AppBarMenuItem>
+                {communityLinks.map(({ href, routePattern, hotkey, showPip, text }) => (
+                  <AppBarMenuItem
+                    key={routePattern}
+                    href={href}
+                    routePattern={routePattern}
+                    flipped={true}
+                    hotkey={hotkey}
+                    showPip={showPip}>
+                    {text}
+                  </AppBarMenuItem>
+                ))}
               </MenuItemsEnd>
             </MenuItems>
           </>
@@ -910,18 +960,15 @@ function AppBar({
           icon={<MaterialIcon icon='map' />}
           text={t('maps.activity.title', 'Maps')}
         />
-        <NavigationMenuItem
-          href='/ladder/'
-          routePattern='/ladder/*?'
-          icon={<MaterialIcon icon='military_tech' />}
-          text={t('ladder.activity.title', 'Ladder')}
-        />
-        <NavigationMenuItem
-          href='/leagues/'
-          routePattern='/leagues/*?'
-          icon={<MaterialIcon icon='social_leaderboard' />}
-          text={t('leagues.activity.title', 'Leagues')}
-        />
+        {communityLinks.map(({ href, routePattern, icon, text }) => (
+          <NavigationMenuItem
+            key={routePattern}
+            href={href}
+            routePattern={routePattern}
+            icon={<MaterialIcon icon={icon} />}
+            text={text}
+          />
+        ))}
       </NavigationMenuOverlay>
     </>
   )

@@ -15,6 +15,7 @@ import { PasswordTextField } from '../material/password-text-field'
 import { TextField } from '../material/text-field'
 import { isFetchError } from '../network/fetch-errors'
 import { useAppDispatch } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { BodyLarge } from '../styles/typography'
 import { logIn } from './action-creators'
 import { passwordValidator, usernameValidator } from './auth-form-validators'
@@ -220,7 +221,7 @@ export function Login() {
   ) : null
 
   return (
-    <AuthLayout title={t('auth.login.title', 'Log in to ShieldBattery')}>
+    <AuthLayout title={t('rallyroom.login.title', 'Log in to RallyRoom')}>
       {pendingDeletionNotice ?? (lastError ? <UserErrorDisplay error={lastError} /> : null)}
       <SessionRestoreNotice />
       <StyledForm noValidate={true} onSubmit={submit}>
@@ -275,12 +276,16 @@ export function Login() {
           />
         </RememberAndSubmit>
 
-        <UsernameRecoveryLink href='/recover-username'>
-          {t('auth.login.forgotUsername', 'Recover username')}
-        </UsernameRecoveryLink>
-        <PasswordRecoveryLink href='/forgot-password'>
-          {t('auth.login.forgotPassword', 'Reset password')}
-        </PasswordRecoveryLink>
+        {getServerFeatures().accountRecovery ? (
+          <>
+            <UsernameRecoveryLink href='/recover-username'>
+              {t('auth.login.forgotUsername', 'Recover username')}
+            </UsernameRecoveryLink>
+            <PasswordRecoveryLink href='/forgot-password'>
+              {t('auth.login.forgotPassword', 'Reset password')}
+            </PasswordRecoveryLink>
+          </>
+        ) : null}
       </StyledForm>
       <div>
         <Trans t={t} i18nKey='auth.login.createAccountLinkText'>

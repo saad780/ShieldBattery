@@ -27,6 +27,14 @@ Use RallyRoom 12.5.6 or later on every PC for auto-mining. In a Casual game the 
 
 The native panel shows up to 12 units or one building. Extra selections are indicated by circles and a total. The client splits movement, targeted orders, stop and hold into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
 
+## Private server interface
+
+RallyRoom 12.5.7 opens **Play** in the lobby browser. **Chat** opens your first joined channel or the channel list if you have none. **Whispers** opens private conversations. Use **Alt + H** for the chat sidebar and **Alt + E** for friends. From a lobby, right-click another player and select **Invite to Lobby**. Players can choose who may invite them in **Settings → Notifications**.
+
+The private server advertises available features in `/config`. Restart the client after changing server settings. By default, the interface hides ranked queues, ladder and leagues, external account connections, email verification and image uploads. Email addresses remain part of signup. Disabling delivery leaves verification status unchanged. Members can change their password while signed in. Store credentials safely because the private gateway blocks guest account recovery.
+
+The server enables email verification controls when all three Mailgun settings are present, and image uploads when Google Cloud credentials are provided. Set `RALLYROOM_RANKED=true` on the web service only if you intend to administer competitive play, including map pools and queue schedules. These interface settings do not grant permissions or change access controls.
+
 ## Continue a recording
 
 This experimental feature extends [WillemKauf's replay work](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). It requires a RallyRoom recording with recovery enabled, its original game record, and access to the map. A continuation starts a new game and replays the recorded commands to a chosen frame. Use a frame before anyone left.

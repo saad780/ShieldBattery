@@ -4,6 +4,7 @@ import { SbUserId } from '../../common/users/sb-user-id'
 import { GameListFilters, GameListView } from '../games/game-list-view'
 import { GameListSearchPage } from '../games/use-game-list-search'
 import { useAppDispatch } from '../redux-hooks'
+import { getServerFeatures } from '../server-config-storage'
 import { getMatchHistory } from './action-creators'
 
 const MatchHistoryContainer = styled.div`
@@ -54,7 +55,7 @@ export function ConnectedMatchHistory({
         loadPage={loadPage}
         surface='matchHistory'
         scrollParent={scrollParent}
-        showRankedCustom={true}
+        showRankedCustom={getServerFeatures().rankedPlay}
         showResult={true}
         forUserId={userId}
         noResultsText={t('user.matchHistory.noMatchingGames', 'No matching games.')}
