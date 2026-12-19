@@ -283,9 +283,9 @@ pub fn save_prefs(on: bool, size: u8) {
     let mut saved = crate::app_messages::SettingsChanged::default();
     saved.local.insert("splitConsoleOn".into(), on.into());
     saved.local.insert("splitConsoleSize".into(), size.into());
-    crate::game_thread::send_game_msg_to_async(crate::game_thread::GameThreadMessage::SettingsChanged(
-        saved,
-    ));
+    crate::game_thread::send_game_msg_to_async(
+        crate::game_thread::GameThreadMessage::SettingsChanged(saved),
+    );
 }
 
 /// Which piece a console dialog is shown in.
