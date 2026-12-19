@@ -22,7 +22,6 @@
 pub mod alliances;
 pub mod chat_history;
 pub mod colors;
-pub mod compact_hud;
 pub mod disconnect;
 pub mod end_card;
 pub mod fonts;

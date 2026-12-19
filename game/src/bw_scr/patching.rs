@@ -1512,9 +1512,16 @@ impl BwScr {
                 // so there's small bug with clicks right after console is shown/hidden.
                 exe.hook_closure_address(
                     Console_HitTest,
-                    move |console, x, y, orig| match self.console_art_hidden() {
-                        true => 0,
-                        false => orig(console, x, y),
+                    move |console, x, y, orig| {
+                        if self.console_art_hidden() {
+                            0
+                        } else if super::split_hud::active() {
+                            // A split console's art is where its pieces are, which the cursor
+                            // mapping has already measured the cursor against.
+                            u8::from(super::split_hud::cursor_over_piece())
+                        } else {
+                            orig(console, x, y)
+                        }
                     },
                     relative,
                 );
@@ -1526,7 +1533,7 @@ impl BwScr {
                     Console_Draw,
                     move |console, orig| match self.console_art_hidden() {
                         true => 0,
-                        false => orig(console),
+                        false => super::split_hud::draw_art(|| orig(console)),
                     },
                     relative,
                 );
@@ -1543,7 +1550,8 @@ impl BwScr {
                 exe.hook_closure_address(
                     UpdateAndDrawParticles,
                     move |orig| {
-                        if !self.console_art_hidden() {
+                        // A split console's pieces aren't where the emitters are put.
+                        if !self.console_art_hidden() && !super::split_hud::active() {
                             orig();
                         }
                     },

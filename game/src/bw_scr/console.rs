@@ -29,44 +29,51 @@ impl BwScr {
         self.console_hidden_state.load(Ordering::Relaxed)
     }
 
+    /// Whether the console's art is held back from the screen: while the console is hidden.
     pub fn console_art_hidden(&self) -> bool {
-        self.console_hidden() || self.compact_hud_scale.load(Ordering::Relaxed) != 0
+        self.console_hidden()
     }
 
-    /// Resize only the band's share of the viewport. The minimap, menu, portrait, orders
-    /// and any interactive status display remain at the game's own dialog coordinates.
-    pub unsafe fn set_compact_hud(
-        &self,
-        first_dialog: Option<Dialog>,
-        dock: Option<overlay_ui::compact_hud::Dock>,
-    ) {
-        let scale = dock.map_or(0, |d| u32::from(d.scale));
-        let status = dock.is_some_and(|d| d.native.is_none());
+    /// Splits the console into pieces along the bottom of the screen, or puts it back together.
+    ///
+    /// The game view runs to the bottom of the screen under a split console, between and behind
+    /// its pieces, as it does under a hidden one. The zoom the view is at is kept through the
+    /// resize.
+    pub unsafe fn set_split_console(&self, split: bool) {
         unsafe {
-            if self.compact_status.swap(status, Ordering::Relaxed) != status {
-                for dialog in bw::iter_dialogs(first_dialog) {
-                    if dialog.as_control().string() == "StatData" {
-                        set_dialog_visible(dialog, !status && !self.console_hidden());
-                    }
-                }
+            let was = self.split_console.swap(split, Ordering::Relaxed);
+            if self.console_hidden() {
+                return;
             }
-            if self.compact_hud_scale.swap(scale, Ordering::Relaxed) != scale {
-                let original = f32::from_bits(
-                    self.original_game_screen_height_ratio
-                        .load(Ordering::Relaxed),
-                );
-                if original > 0.0 && original <= 1.0 && !self.console_hidden() {
-                    let height = if scale == 0 {
-                        original
-                    } else {
-                        1.0 - (1.0 - original) * scale as f32 / 100.0
-                    };
-                    super::rally::resize_at_zoom(self.zoom.resolve(), || {
-                        self.set_game_screen_height(height)
-                    });
-                }
+            let original = f32::from_bits(
+                self.original_game_screen_height_ratio
+                    .load(Ordering::Relaxed),
+            );
+            if !(original > 0.0 && original <= 1.0) {
+                return;
+            }
+            let height = if split { 1.0 } else { original };
+            // A map load gives the view the map's own height back, which a split console undoes.
+            let current = self.game_screen_height_ratio.as_ref().map(|r| r.resolve());
+            if was != split || current.is_some_and(|current| current != height) {
+                // Kept on the same spot of the map: the game's own clamp can read a bound that
+                // isn't up to date yet and pull the view into the map's corner.
+                let center = bw::Point {
+                    x: (self.screen_x.resolve() + self.game_screen_width_bwpx.resolve() / 2) as i16,
+                    y: (self.screen_y.resolve() + self.game_screen_height_bwpx.resolve() / 2)
+                        as i16,
+                };
+                super::rally::resize_at_zoom(self.zoom.resolve(), || {
+                    self.set_game_screen_height(height)
+                });
+                self.center_screen(&center);
             }
         }
+    }
+
+    /// Whether the console is split, as [`set_split_console`](Self::set_split_console) last left it.
+    pub fn console_split(&self) -> bool {
+        self.split_console.load(Ordering::Relaxed)
     }
 
     pub fn minimap_hidden(&self) -> bool {
@@ -105,7 +112,7 @@ impl BwScr {
                 }
             }
             self.console_hidden_state.store(!visible, Ordering::Relaxed);
-            let height = if visible {
+            let height = if visible && !self.console_split() {
                 f32::from_bits(
                     self.original_game_screen_height_ratio
                         .load(Ordering::Relaxed),

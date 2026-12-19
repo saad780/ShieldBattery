@@ -1911,7 +1911,7 @@ mod tests {
     }
 
     #[test]
-    fn wide_compact_panel_uses_three_rows_for_a_full_group() {
+    fn a_wide_panel_uses_three_rows_for_a_full_group() {
         let panel = Rect::from_min_size(Pos2::ZERO, vec2(560., 76.));
         let tile = |index| player_tile(panel, 48, index);
         assert!(tile(0).height() >= 25.);

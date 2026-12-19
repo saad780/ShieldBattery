@@ -85,6 +85,8 @@ mod game_locale;
 mod game_settings;
 mod game_stats;
 mod hotkey_presses;
+#[cfg(debug_assertions)]
+mod hud_probe;
 mod init;
 mod load_pump;
 mod monitors;
@@ -103,6 +105,7 @@ pub(crate) mod sent_group_changes;
 mod shader_replaces;
 mod skin_map;
 mod sound;
+pub(crate) mod split_hud;
 pub(crate) mod sprite_image_pools;
 mod sprite_unit_map;
 mod stat_txt;
@@ -588,9 +591,8 @@ pub struct BwScr {
     obs_ui_init_as_player: AtomicBool,
     /// If console was hidden in replay / obs ui
     console_hidden_state: AtomicBool,
-    /// Personal HUD scale in percent, or zero with the original console.
-    compact_hud_scale: AtomicU32,
-    compact_status: AtomicBool,
+    /// Whether the console is split into pieces (see `split_hud`).
+    split_console: AtomicBool,
     /// The unit the game's view follows for a watcher who asked it to.
     followed_unit: Mutex<Option<FollowedUnit>>,
     /// If the minimap was hidden in replay / obs ui. Separate from the console's state: the minimap
@@ -5114,6 +5116,8 @@ impl bw::Bw for BwScr {
             monitors: displays,
             ..overlay_ui::options::OptionsLists::default()
         });
+
+        split_hud::load_prefs(&settings.local);
 
         // A watcher's panels are as they left them in the last game they watched. Saved by an older
         // or newer client, unknown fields are ignored and missing ones take their defaults.

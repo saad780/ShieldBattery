@@ -78,7 +78,7 @@ impl RenderState {
     }
 }
 
-const EMPTY_SUB_COMMANDS: scr::DrawSubCommands = scr::DrawSubCommands {
+pub(super) const EMPTY_SUB_COMMANDS: scr::DrawSubCommands = scr::DrawSubCommands {
     unk: 0,
     first: null_mut(),
 };
@@ -257,9 +257,9 @@ struct ColoredVertex {
     color: u32,
 }
 
-struct VertexBufferAlloc<T> {
-    data: *mut T,
-    byte_offset: usize,
+pub(super) struct VertexBufferAlloc<T> {
+    pub(super) data: *mut T,
+    pub(super) byte_offset: usize,
     length: usize,
 }
 
@@ -346,14 +346,7 @@ pub unsafe fn add_overlays(
     unsafe {
         update_textures(bw.renderer, state, &mut overlay_out.textures_delta);
         if let Some((square, primitives)) = overlay_out.behind_minimap.take() {
-            draw_behind_minimap(
-                state,
-                bw,
-                ui,
-                square,
-                primitives,
-                overlay_out.dock.is_some(),
-            );
+            draw_behind_minimap(state, bw, ui, square, primitives);
         }
         for (layer, primitives) in overlay_out.primitives.into_iter() {
             let (layer, render_target) = match screen {
@@ -403,7 +396,6 @@ unsafe fn draw_behind_minimap(
     ui: &RenderTarget,
     square: egui::Rect,
     primitives: Vec<egui::ClippedPrimitive>,
-    compact: bool,
 ) {
     /// How far outside the square, in shares of the screen, a draw can start and still be the
     /// minimap's: what rounding the square to the game's pixels and back leaves.
@@ -430,10 +422,7 @@ unsafe fn draw_behind_minimap(
                 }
                 let at = vertices.add(command.vertex_buffer_offset_bytes) as *const [f32; 2];
                 let [x, y] = at.read_unaligned();
-                // The compact frame also runs under the portrait and command card. Include
-                // their earlier draws, excluding corners of the full-screen world quad.
-                (across.contains(&x) && up.contains(&y))
-                    || (compact && x > 0.0 && x < 1.0 && (0.0..=0.36).contains(&y))
+                across.contains(&x) && up.contains(&y)
             })
             .map(|sort| (sort.layer, sort.index))
             .min();
@@ -729,7 +718,7 @@ unsafe fn set_render_target_wh_recip(command: *mut scr::DrawCommand, render_targ
     }
 }
 
-unsafe fn new_draw_command(
+pub(super) unsafe fn new_draw_command(
     commands: *mut scr::DrawCommands,
     layer: u16,
 ) -> Option<*mut scr::DrawCommand> {
@@ -755,6 +744,67 @@ unsafe fn new_draw_command(
     }
 }
 
+/// Clips a draw to `rect`, `[x, y, w, h]` in shares of its target up from the bottom left.
+pub(super) unsafe fn add_scissor(
+    commands: *mut scr::DrawCommands,
+    command: *mut scr::DrawCommand,
+    rect: [f32; 4],
+) -> Result<(), DrawError> {
+    unsafe {
+        add_draw_subcommand(commands, addr_of_mut!((*command).subcommands_pre), 1, rect)?;
+        add_draw_subcommand(commands, addr_of_mut!((*command).subcommands_post), 2, ())
+    }
+}
+
+/// Moves the queued draw `copy` to be drawn right after `original`, in `original`'s layer, ahead
+/// of everything the game queued after `original` there.
+pub(super) unsafe fn place_after(
+    commands: *mut scr::DrawCommands,
+    original: *const scr::DrawCommand,
+    copy: *const scr::DrawCommand,
+) {
+    unsafe {
+        let draw_sort = addr_of_mut!((*commands).draw_sort_vector) as *mut scr::BwVector;
+        let sorts = std::slice::from_raw_parts_mut(
+            (*draw_sort).data as *mut scr::DrawSort,
+            (*draw_sort).length,
+        );
+        let Some((layer, index)) = sorts
+            .iter()
+            .find(|sort| std::ptr::eq(sort.command, original))
+            .map(|sort| (sort.layer, sort.index))
+        else {
+            return;
+        };
+        for sort in sorts.iter_mut() {
+            if std::ptr::eq(sort.command, copy) {
+                sort.layer = layer;
+                sort.index = index + 1;
+            } else if sort.layer == layer && sort.index > index {
+                sort.index += 1;
+            }
+        }
+    }
+}
+
+/// The layer a queued draw was given.
+pub(super) unsafe fn layer_of(
+    commands: *mut scr::DrawCommands,
+    command: *const scr::DrawCommand,
+) -> Option<u16> {
+    unsafe {
+        let draw_sort = addr_of_mut!((*commands).draw_sort_vector) as *mut scr::BwVector;
+        let sorts = std::slice::from_raw_parts(
+            (*draw_sort).data as *const scr::DrawSort,
+            (*draw_sort).length,
+        );
+        sorts
+            .iter()
+            .find(|sort| std::ptr::eq(sort.command, command))
+            .map(|sort| sort.layer)
+    }
+}
+
 unsafe fn pop_draw_commands(commands: *mut scr::DrawCommands, pos: u16) {
     unsafe {
         let pop_amount = (*commands).draw_command_count - pos;
@@ -764,7 +814,7 @@ unsafe fn pop_draw_commands(commands: *mut scr::DrawCommands, pos: u16) {
     }
 }
 
-unsafe fn allocate_vertices(
+pub(super) unsafe fn allocate_vertices(
     vertex_buf: *mut scr::VertexBuffer,
     floats_per_vertex: u32,
     vertex_count: u32,
@@ -796,7 +846,7 @@ unsafe fn vertex_buf_capacity_bytes(vertex_buf: *mut scr::VertexBuffer) -> usize
     unsafe { (*vertex_buf).buffer_size_u32s * 4 }
 }
 
-unsafe fn allocate_indices(
+pub(super) unsafe fn allocate_indices(
     vertex_buf: *mut scr::VertexBuffer,
     count: u32,
 ) -> VertexBufferAlloc<u16> {

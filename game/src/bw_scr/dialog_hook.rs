@@ -17,6 +17,7 @@ use super::{BwScr, console};
 static CHAT_BOX_EVENT_HANDLER: EventHandler = EventHandler::new();
 static MSG_FILTER_EVENT_HANDLER: EventHandler = EventHandler::new();
 static MINIMAP_EVENT_HANDLER: EventHandler = EventHandler::new();
+static FLUFF_EVENT_HANDLER: EventHandler = EventHandler::new();
 static MINIMAP_BUTTON1_EVENT_HANDLER: EventHandler = EventHandler::new();
 static MINIMAP_BUTTON2_EVENT_HANDLER: EventHandler = EventHandler::new();
 static CONSOLE_DIALOG_EVENT_HANDLERS: [EventHandler; console::CONSOLE_DIALOGS.len()] =
@@ -500,6 +501,12 @@ pub unsafe fn spawn_dialog_hook(
             let inited = MINIMAP_EVENT_HANDLER.init(minimap_event_handler);
             inited.set_orig(event_handler);
             inited.func() as usize
+        } else if name == "StatFluf" && event_handler != 0 {
+            // Invisible dialogs over the parts of the console's art that rise above its controls,
+            // which keep clicks there from the game view. Every one has the same handler.
+            let inited = FLUFF_EVENT_HANDLER.init(fluff_event_handler);
+            inited.set_orig(event_handler);
+            inited.func() as usize
         } else if let Some(index) = console::CONSOLE_DIALOGS.iter().position(|&x| x == name) {
             // Note: Minimap which is hooked above is also a console dialog, and its
             // event handler should do same thing as this one.
@@ -838,6 +845,10 @@ unsafe extern "C" fn minimap_event_handler(
         if bw.minimap_hidden() && !allow_event_on_hidden_dialog(event) {
             return 0;
         }
+        if super::split_hud::holds_back_pointer(console::MINIMAP_DIALOG) && is_pointer_event(event)
+        {
+            return 0;
+        }
         let ret = orig(ctrl, event);
         // Init event
         if (*event).ty == 0xe && (*event).ext_type == 0x0 {
@@ -995,17 +1006,30 @@ unsafe extern "C" fn console_dialog_event_handler(
         let bw = get_bw();
         let control = Control::new(ctrl);
         let name = control.string();
-        // Keep status changes and hotkeys flowing while the compact card owns the mouse.
-        if name == "StatData"
-            && bw.compact_status.load(Ordering::Relaxed)
-            && is_pointer_event(event)
-        {
+        // With the console split, its dialogs are where the game lays them out, not where they
+        // are shown: the cursor is only moved onto them while it is over a piece.
+        if super::split_hud::holds_back_pointer(name) && is_pointer_event(event) {
             return 0;
         }
         if bw.console_dialog_hidden(name)
             && !allow_event_on_hidden_dialog(event)
             && !(name == MENU_BUTTON_DIALOG && !is_pointer_event(event))
         {
+            return 0;
+        }
+        orig(ctrl, event)
+    }
+}
+
+/// The event handler of the dialogs that cover the console's art, which with the console split
+/// are where its art no longer is.
+unsafe extern "C" fn fluff_event_handler(
+    ctrl: *mut bw::Control,
+    event: *mut bw::ControlEvent,
+    orig: unsafe extern "C" fn(*mut bw::Control, *mut bw::ControlEvent) -> u32,
+) -> u32 {
+    unsafe {
+        if super::split_hud::holds_back_pointer("StatFluf") && is_pointer_event(event) {
             return 0;
         }
         orig(ctrl, event)

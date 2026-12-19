@@ -715,19 +715,30 @@ fn peek_message_w(
 
 /// Reports the position [`wnd_proc_scr`] set for SC:R's window procedure to read for the mouse
 /// message it's handling, once; every other call gets the cursor's current position.
+///
+/// While the console is split into pieces, a position over a piece is reported as where the game
+/// has that part of the console (see `bw_scr::split_hud`).
 fn get_cursor_pos(point: *mut POINT, orig: unsafe extern "C" fn(*mut POINT) -> i32) -> i32 {
-    if !point.is_null()
-        && !scr_hooks_disabled()
-        && let Some((depth, dispatched)) = DISPATCHED_MOUSE_POINT.get()
+    if point.is_null() || scr_hooks_disabled() {
+        return unsafe { orig(point) };
+    }
+    let ret = if let Some((depth, dispatched)) = DISPATCHED_MOUSE_POINT.get()
         && depth == WND_PROC_DEPTH.get()
     {
         DISPATCHED_MOUSE_POINT.set(None);
         unsafe {
             *point = dispatched;
         }
-        return 1;
+        1
+    } else {
+        unsafe { orig(point) }
+    };
+    if ret != 0 {
+        unsafe {
+            crate::bw_scr::split_hud::map_cursor(&mut (*point).x, &mut (*point).y);
+        }
     }
-    unsafe { orig(point) }
+    ret
 }
 
 fn show_window(window: HWND, show: i32, orig: unsafe extern "C" fn(HWND, i32) -> u32) -> u32 {

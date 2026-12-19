@@ -109,6 +109,11 @@ impl BwScr {
                         orig();
                         pop_mode_override();
                         let end = (*commands).draw_command_count;
+                        super::split_hud::place_software_cursor(
+                            commands,
+                            self.vertex_buffer.resolve(),
+                            first..end,
+                        );
                         self.software_cursor_draw_commands
                             .0
                             .store(u32::from(first), Ordering::Relaxed);
@@ -169,6 +174,9 @@ impl BwScr {
                     let graphic_layers =
                         self.graphic_layers.and_then(|x| NonNull::new(x.resolve()));
                     let callbacks = with_tooltip_layer_hider(extra_funcs, extra_func_len);
+                    if second_draw == 0 {
+                        super::split_hud::begin_frame();
+                    }
                     self.unit_health_bars.set_drawing(second_draw == 0);
                     self.unit_highlights.set_drawing(second_draw == 0);
                     orig(
@@ -484,7 +492,13 @@ impl BwScr {
                                     self.center_screen(&group.units[0].position());
                                 }
                             }
-                            self.set_bottom_overpan(overlay_out.bottom_overpan_share);
+                            // The view can scroll the map's bottom edge out from under a split
+                            // console's middle piece, as with the observer's panels.
+                            let split_overpan = super::split_hud::current_layout()
+                                .map_or(0.0, |l| l.solid(super::split_hud::STATUS)[2]);
+                            self.set_bottom_overpan(
+                                overlay_out.bottom_overpan_share.max(split_overpan),
+                            );
                             if let Some(unit) = overlay_out.follow_unit {
                                 self.set_followed_unit(*unit, true);
                             }
@@ -500,9 +514,27 @@ impl BwScr {
                             {
                                 self.set_console_visible(first_dialog, overlay_out.console_visible);
                             }
+                            // HD only: the pieces are cut along the HD console's art.
+                            let split = overlay_out
+                                .split_console
+                                .filter(|_| game_started && !is_replay_or_obs && is_hd);
                             if game_started && !is_replay_or_obs {
-                                self.set_compact_hud(first_dialog, overlay_out.dock);
+                                self.set_split_console(split.is_some());
                             }
+                            self.split_console_draws(
+                                split,
+                                first_dialog,
+                                commands,
+                                vertex_buffer,
+                                ui_target,
+                            );
+                            #[cfg(debug_assertions)]
+                            super::hud_probe::after_draw(
+                                first_dialog,
+                                commands,
+                                vertex_buffer,
+                                ui_target,
+                            );
                             let minimap_shown = !self.minimap_hidden();
                             if overlay_out.minimap_visible != minimap_shown {
                                 self.set_minimap_visible(first_dialog, overlay_out.minimap_visible);
@@ -946,6 +978,47 @@ const SHADER_CONSTANT_BRIGHTNESS: usize = 16;
 impl BwScr {
     /// Whether `renderer` is SC:R's Prism renderer, the one that draws the brightness curve and
     /// lets draws other than its own final pass reach the backbuffer.
+    /// Moves the console's draws for this frame into the split console's pieces, and keeps the
+    /// cursor mapping on the same layout. `split` is the race and size asked for, `None` for the
+    /// console as the game lays it out.
+    unsafe fn split_console_draws(
+        &self,
+        split: Option<(super::split_hud::Race, u8)>,
+        first_dialog: Option<bw_dat::dialog::Dialog>,
+        commands: *mut scr::DrawCommands,
+        vertex_buffer: *mut scr::VertexBuffer,
+        ui_target: *mut scr::RenderTarget,
+    ) {
+        use super::split_hud;
+        unsafe {
+            let layout = split
+                .filter(|_| !ui_target.is_null())
+                .and_then(|(race, percent)| {
+                    let target = &*ui_target;
+                    if target.height == 0 {
+                        return None;
+                    }
+                    let ui_width = 480.0 * target.width as f32 / target.height as f32;
+                    let areas = split_hud::Areas::read(first_dialog);
+                    let status_middle = areas
+                        .status
+                        .map(|r| (f32::from(r.left) + f32::from(r.right)) / 2.0 / ui_width)?;
+                    let art = split_hud::status_art(commands, vertex_buffer, status_middle);
+                    split_hud::layout(race, percent, ui_width, &areas, art)
+                });
+            if let Some(layout) = &layout {
+                split_hud::transform_draws(
+                    layout,
+                    commands,
+                    vertex_buffer,
+                    1,
+                    split_hud::tooltip_piece(),
+                );
+            }
+            split_hud::set_cursor_layout(layout);
+        }
+    }
+
     unsafe fn is_prism_renderer(&self, renderer: *mut scr::Renderer) -> bool {
         unsafe { (*renderer).vtable == self.prism_renderer_vtable.0 as *const scr::V_Renderer }
     }
@@ -981,6 +1054,19 @@ unsafe fn with_tooltip_layer_hider(
 /// what they turn on, so this runs after them, before any layer draws.
 unsafe extern "C" fn hide_tooltip_layer_if_console_hidden() {
     let bw = get_bw();
+    // Also the moment the split console's draws are told apart from: after the HUD update and
+    // before anything is drawn.
+    unsafe {
+        let layers = bw.graphic_layers.map_or(null_mut(), |x| x.resolve());
+        super::split_hud::prepare_frame(
+            bw.resolve_first_dialog(),
+            if layers.is_null() {
+                null_mut()
+            } else {
+                layers.add(1)
+            },
+        );
+    }
     if bw.console_hidden()
         && let Some(layers) = bw
             .graphic_layers

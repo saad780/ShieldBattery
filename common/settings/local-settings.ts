@@ -384,6 +384,13 @@ export interface LocalSettings extends ShieldBatteryAppSettings {
    * fills in anything missing. Undefined until the user first changes one.
    */
   observerPanels?: Record<string, boolean | string>
+  /**
+   * Whether the in-game console is split into scaled-down pieces along the bottom of the screen,
+   * as the player last left it in the F10 menu. Undefined until they first change it.
+   */
+  splitConsoleOn?: boolean
+  /** The split console's size in percent of the game's own, from 50 to 100. */
+  splitConsoleSize?: number
 
   /**
    * Whether to launch the 32-bit game client instead of the (default) 64-bit one. Discouraged;

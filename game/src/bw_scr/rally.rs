@@ -5,11 +5,10 @@ mod plan;
 mod workers;
 use self::plan::*;
 use super::draw_overlay::{BwVars, player_portrait};
+use super::split_hud::{self, Layout};
 use crate::bw::{self, commands::id};
 use bw_dat::{Unit, UnitArray, unit};
 use egui::{Color32, Modifiers, Pos2, Rect, pos2};
-use overlay_ui::compact_hud::Dock;
-use overlay_ui::observer::RaceView;
 use overlay_ui::observer::{SelectedUnitClick, render_player_selection};
 use parking_lot::Mutex;
 use std::time::{Duration, Instant};
@@ -281,9 +280,9 @@ pub(super) struct Controls {
     start: Option<(Pos2, Vec<u32>)>,
     building_click: Option<BuildingClick>,
     show_controls: bool,
-    compact: bool,
-    hud_percent: u8,
-    detailed_unit: Option<u32>,
+    /// Whether the console is split into scaled-down pieces, and their size in percent.
+    split: bool,
+    console_percent: u8,
     pending: Vec<Action>,
     groups: [Vec<u32>; 10],
     workers: workers::Workers,
@@ -435,11 +434,13 @@ impl Controls {
                 && bw.local_player_id < 8);
         if allowed != self.allowed || show_controls != self.show_controls {
             *ACTIVE.lock() = None;
+            let (split, console_percent) = split_hud::saved_prefs();
             *self = Self {
                 allowed,
                 show_controls,
                 enabled: allowed,
-                hud_percent: 67,
+                split,
+                console_percent,
                 ..Default::default()
             };
         }
@@ -707,44 +708,31 @@ impl Controls {
         if !self.can_use_keys || self.enabled & IDLE == 0 || bw.units.is_none() {
             return None;
         }
-        let button = self.workers.draw(ui, bw)?;
+        // Over the minimap's piece of a split console, which is lower than the console's minimap.
+        let above = split_hud::current_layout().map(|layout| {
+            let screen = ui.ctx().viewport_rect();
+            let [left, _, top] = layout.solid(split_hud::MINIMAP);
+            // The art rises a little past the minimap's buttons.
+            let top = top + 0.035 * layout.scale;
+            pos2(
+                screen.left() + left * screen.width() + 6.0,
+                screen.top() + (1.0 - top) * screen.height(),
+            )
+        });
+        let button = self.workers.draw(ui, bw, above)?;
         if button.clicked() {
             self.pending.push(Action::Idle);
         }
         Some(button.rect)
     }
 
-    pub(super) fn dock(&mut self, bw: &BwVars, screen: Rect, race: RaceView) -> Option<Dock> {
-        if !self.compact || !self.show_controls || !bw.game_started || bw.is_replay_or_obs {
-            return None;
-        }
-        let array = bw.units?;
-        let first = bw.client_selection[0];
-        if first.map(|u| array.to_unique_id(u)) != self.detailed_unit {
-            self.detailed_unit = None;
-        }
-        // Native cargo, production and upgrade controls must keep receiving their own clicks.
-        let native = first
-            .filter(|&u| {
-                bw.client_selection[1].is_none()
-                    && (self.detailed_unit.is_some()
-                        || !available(u, bw.local_player_id)
-                        || u.id().is_building()
-                        || !u.is_completed()
-                        || u.has_loaded_units()
-                        || unsafe { (**u).build_queue.iter().any(|&id| id != unit::NONE.0) })
-            })
-            .map(|_| selection_panel(bw, screen, false, 1));
-        Some(Dock::new(screen, race, self.hud_percent, native))
+    /// The size of the split console in percent, while the player has it split.
+    pub(super) fn split_console(&self, bw: &BwVars) -> Option<u8> {
+        (self.split && self.show_controls && bw.game_started && !bw.is_replay_or_obs)
+            .then_some(self.console_percent)
     }
 
-    pub(super) fn draw(
-        &mut self,
-        ui: &egui::Ui,
-        bw: &BwVars,
-        menu: bool,
-        dock: Option<Dock>,
-    ) -> Option<Rect> {
+    pub(super) fn draw(&mut self, ui: &egui::Ui, bw: &BwVars, menu: bool) -> Option<Rect> {
         if !self.show_controls {
             return None;
         }
@@ -772,28 +760,7 @@ impl Controls {
                 .lock()
                 .as_ref()
                 .map(|s| (s.buildings, s.tags.clone()));
-            let (buildings, tags) = if let Some(selection) = extended {
-                selection
-            } else {
-                let dock = dock.filter(|d| d.native.is_none())?;
-                let units = bw
-                    .client_selection
-                    .iter()
-                    .flatten()
-                    .copied()
-                    .filter(|&u| available(u, bw.local_player_id));
-                let tags: Vec<_> = units.map(|u| array.to_unique_id(u)).collect();
-                if tags.len() <= 1 {
-                    if let Some(&tag) = tags.first()
-                        && let Some(unit) = resolve(array, tag, bw.local_player_id)
-                        && dock.unit(ui, &player_portrait(bw, unit))
-                    {
-                        self.detailed_unit = Some(tag);
-                    }
-                    return Some(dock.center);
-                }
-                (false, tags)
-            };
+            let (buildings, tags) = extended?;
             let painter = ctx.layer_painter(egui::LayerId::background());
             let mut portraits = Vec::with_capacity(tags.len());
             for tag in tags {
@@ -809,14 +776,10 @@ impl Controls {
                 egui::FontId::proportional(16.0),
                 Color32::WHITE,
             );
-            let panel = match dock {
-                Some(dock) if !buildings => dock.roster(),
-                Some(dock) => {
-                    let area = selection_panel(bw, screen, true, portraits.len());
-                    area.with_min_y(area.bottom() - area.height() * f32::from(dock.scale) / 100.)
-                }
-                None => selection_panel(bw, screen, buildings, portraits.len()),
-            };
+            let mut panel = selection_panel(bw, screen, buildings, portraits.len());
+            if let Some(layout) = split_hud::current_layout() {
+                panel = shown_in_piece(&layout, split_hud::STATUS, panel, screen);
+            }
             if let Some(click) = render_player_selection(ui, panel, &portraits) {
                 let index = match click {
                     SelectedUnitClick::Pick(i)
@@ -830,7 +793,7 @@ impl Controls {
             return Some(panel);
         }
         let before = self.enabled;
-        let window = egui::Window::new("RallyRoom")
+        let window = egui::Window::new("Unspire")
             .id(egui::Id::new("rally-controls"))
             .anchor(egui::Align2::LEFT_CENTER, [14.0, 0.0])
             .resizable(false)
@@ -847,14 +810,19 @@ impl Controls {
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
                 ui.strong("Personal controls");
-                ui.checkbox(&mut self.compact, "Compact HUD · race theme");
-                if self.compact {
-                    ui.add(
-                        egui::Slider::new(&mut self.hud_percent, 65..=90)
+                let toggled = ui.checkbox(&mut self.split, "Split console").changed();
+                let mut resized = false;
+                if self.split {
+                    let slider = ui.add(
+                        egui::Slider::new(&mut self.console_percent, split_hud::SCALE_PERCENT)
                             .suffix("%")
-                            .text("Panel height"),
+                            .text("Console size"),
                     );
-                    ui.label("Click a unit card for full details.");
+                    // Saved once the handle is let go, not for every step of a drag.
+                    resized = slider.drag_stopped() || (slider.changed() && !slider.dragged());
+                }
+                if toggled || resized {
+                    split_hud::save_prefs(self.split, self.console_percent);
                 }
                 for (flag, label) in [
                     (ZOOM, "Extended zoom (up to 2×)"),
@@ -898,19 +866,30 @@ impl Controls {
                 ui.horizontal(|ui| {
                     if ui.button("All off").clicked() {
                         self.enabled = 0;
-                        self.compact = false;
                     }
                     if ui.button("Lobby defaults").clicked() {
                         self.enabled = self.allowed;
                         self.camera.width = DEFAULT_VIEW_WIDTH;
-                        self.compact = false;
-                        self.hud_percent = 67;
+                        self.split = true;
+                        self.console_percent = split_hud::DEFAULT_SCALE_PERCENT;
+                        split_hud::save_prefs(self.split, self.console_percent);
                     }
                 });
             });
         self.reset |= before != self.enabled;
         window.map(|w| w.response.rect)
     }
+}
+
+/// Where a rect over the console, in the overlay's points, is shown in one of the split console's
+/// pieces.
+fn shown_in_piece(layout: &Layout, piece: usize, rect: Rect, screen: Rect) -> Rect {
+    let (w, h) = (screen.width().max(1.0), screen.height().max(1.0));
+    let shown = |p: Pos2| {
+        let [x, y] = layout.to_screen(piece, [p.x / w, 1.0 - p.y / h]);
+        pos2(x * w, (1.0 - y) * h)
+    };
+    Rect::from_two_pos(shown(rect.min), shown(rect.max))
 }
 
 fn screen_point(bw: &BwVars, u: Unit, width: f32) -> Pos2 {

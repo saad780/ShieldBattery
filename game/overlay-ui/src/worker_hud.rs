@@ -3,7 +3,7 @@ use crate::kit::text::{self, BodyWeight};
 use crate::kit::widgets::{ColumnGlyph, paint_column_glyph};
 use crate::observer::{ProductionIcon, minimap_reserve};
 use crate::tr_plural;
-use egui::{Align2, Color32, Rect, Response, Sense, StrokeKind, Ui, Vec2, vec2};
+use egui::{Align2, Color32, Pos2, Rect, Response, Sense, StrokeKind, Ui, Vec2, vec2};
 
 /// SC:R lays the three resource icons out from the right on a 480-high console.
 /// Reserve a fourth equal cell before minerals, independent of all four values.
@@ -17,11 +17,15 @@ fn worker_icon_rect(screen: Rect) -> Rect {
 }
 
 /// Only the idle button captures the pointer. The worker readout stays transparent to orders.
+///
+/// The idle button sits above the minimap, with its bottom left corner at `above` when the
+/// minimap isn't where the console usually has it.
 pub fn render_worker_hud(
     ui: &Ui,
     icon: Option<ProductionIcon>,
     total: u32,
     idle: usize,
+    above: Option<Pos2>,
 ) -> Option<Response> {
     let screen = ui.ctx().viewport_rect();
     let unit = screen.height() / 480.0;
@@ -76,9 +80,10 @@ pub fn render_worker_hud(
     let count = text::body(7.0 * unit, BodyWeight::Medium)
         .with_color(gold)
         .galley(ui, &text);
-    let minimap = minimap_reserve(screen);
-    // Leave room for the sculpted console and the buttons along the minimap's top edge.
-    let bottom_left = minimap.left_top() - vec2(0.0, 52.0 * unit);
+    let bottom_left = above.unwrap_or_else(|| {
+        // Leave room for the sculpted console and the buttons along the minimap's top edge.
+        minimap_reserve(screen).left_top() - vec2(0.0, 52.0 * unit)
+    });
     let size = vec2(count.size().x + 31.0 * unit, 14.0 * unit);
     let button = Rect::from_min_size(bottom_left - vec2(0.0, size.y), size);
     let response = ui.interact(button, ui.id().with("rally-idle"), Sense::click());
@@ -148,7 +153,7 @@ mod tests {
                     ..Default::default()
                 };
                 let mut output = ctx.run_ui(input, |ui| {
-                    let button = render_worker_hud(ui, None, total, 2).unwrap().rect;
+                    let button = render_worker_hud(ui, None, total, 2, None).unwrap().rect;
                     assert!(button.width() < 60.0 * unit);
                     assert!(button.height() <= 14.1 * unit);
                     assert!(button.top() > 280.0 * unit);
@@ -187,7 +192,7 @@ mod tests {
                 ..Default::default()
             };
             ctx.run_ui(input, |ui| {
-                result = render_worker_hud(ui, None, 14, idle);
+                result = render_worker_hud(ui, None, 14, idle, None);
             })
             .textures_delta
             .clear();

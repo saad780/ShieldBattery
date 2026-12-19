@@ -79,6 +79,8 @@ const LOCAL_SETTING_VALIDATORS: Partial<Record<keyof LocalSettings, Validator>> 
   framePacing: isOneOf(ALL_FRAME_PACINGS),
   rollbackTarget: isIntegerIn(0, MAX_ROLLBACK_TARGET),
   emulateTurnRate24Delay: isBoolean,
+  splitConsoleOn: isBoolean,
+  splitConsoleSize: isIntegerIn(50, 100),
   observerPanels: value =>
     typeof value === 'object' &&
     value !== null &&
