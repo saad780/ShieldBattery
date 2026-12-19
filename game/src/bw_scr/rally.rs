@@ -3,11 +3,13 @@
 mod mining;
 mod plan;
 use self::plan::*;
-use super::draw_overlay::BwVars;
+use super::draw_overlay::{BwVars, player_portrait};
 use crate::bw::{self, commands::id};
 use bw_dat::{Unit, UnitArray, order, unit};
 use egui::{Color32, Modifiers, Pos2, Rect, pos2};
+use overlay_ui::observer::{SelectedUnitClick, render_player_selection};
 use parking_lot::Mutex;
+use std::time::Instant;
 
 #[derive(Default)]
 struct Selection {
@@ -16,6 +18,33 @@ struct Selection {
     buildings: bool,
     train: bool,
     cursor: usize,
+}
+
+// The engine also clamps zoom inside update_game_screen_size. Limit the override to the
+// one synchronous resize of an opted-in player's HD camera, on the calling thread. All other
+// requests (including native wheel animations, observers and replays) keep the native result.
+thread_local! {
+    static CAMERA_REQUEST: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn camera_scale(requested: f32, native: f32) -> f32 {
+    CAMERA_REQUEST
+        .get()
+        .filter(|&target| (1.0 / 1.5..1.0).contains(&target) && (requested - target).abs() < 0.0001)
+        .unwrap_or(native)
+}
+
+#[cfg(test)]
+#[test]
+fn only_the_pending_local_camera_request_can_extend_zoom() {
+    assert_eq!(camera_scale(0.8, 1.0), 1.0);
+    CAMERA_REQUEST.set(Some(0.8));
+    assert_eq!(camera_scale(0.8, 1.0), 0.8);
+    assert_eq!(camera_scale(0.9, 1.0), 1.0);
+    CAMERA_REQUEST.set(Some(0.5));
+    assert_eq!(camera_scale(0.5, 1.0), 1.0);
+    CAMERA_REQUEST.set(None);
+    assert_eq!(camera_scale(0.8, 1.0), 1.0);
 }
 
 static ACTIVE: Mutex<Option<Selection>> = Mutex::new(None);
@@ -99,6 +128,7 @@ pub(super) fn expand(command: &[u8]) -> Option<Vec<Vec<u8>>> {
 }
 
 enum Action {
+    Portrait(u32, SelectedUnitClick),
     Army,
     Idle,
     Cycle,
@@ -112,7 +142,7 @@ pub(super) struct Controls {
     enabled: u32,
     can_use_keys: bool,
     camera: CameraZoom,
-    last_zoom: Option<f32>,
+    zoom_notice: Option<Instant>,
     start: Option<(Pos2, Vec<u32>)>,
     pending: Vec<Action>,
     groups: [Vec<u32>; 10],
@@ -164,6 +194,7 @@ impl Controls {
             return false;
         }
         self.camera.scroll(delta);
+        self.zoom_notice = Some(Instant::now());
         true
     }
 
@@ -172,22 +203,31 @@ impl Controls {
         let game = bw::get_bw();
         unsafe {
             let Some(target) = self.camera.target(
-                self.enabled & ZOOM != 0,
+                self.enabled & ZOOM != 0 && bw.is_hd,
                 game.zoom.resolve(),
                 (view.width, view.height),
                 bw.map_size,
             ) else {
                 return;
             };
-            game.zoom.write(target);
+            // Let the engine update the projection, scroll bounds and coordinate conversion
+            // together. Pre-setting zoom can leave the scale changed and the view untouched.
+            CAMERA_REQUEST.set(bw.is_hd.then_some(target));
             (game.update_game_screen_size)(target);
-            if self.last_zoom != Some(target) {
-                self.last_zoom = Some(target);
-                debug!(
-                    "RallyRoom zoom {target:.3}: view width {} -> {} map pixels",
-                    view.width,
-                    game.game_screen_width_bwpx.resolve(),
-                );
+            CAMERA_REQUEST.set(None);
+            let width = game.game_screen_width_bwpx.resolve();
+            let scale = game.zoom.resolve();
+            debug!(
+                "RallyRoom zoom {target:.3}: view width {} -> {width} map pixels (HD {}, scale {scale:.3}, clamp {})",
+                view.width,
+                bw.is_hd,
+                game.clamp_zoom.is_some(),
+            );
+            self.zoom_notice = Some(Instant::now());
+            if !self.camera.applied(target, scale, width) {
+                // Don't leave the mouse converting against a scale the renderer didn't apply.
+                (game.update_game_screen_size)(self.camera.normal_scale());
+                return;
             }
             game.center_screen(&bw::Point {
                 x: (view.left + view.width / 2) as i16,
@@ -301,6 +341,33 @@ impl Controls {
         for action in std::mem::take(&mut self.pending) {
             let owned = bw.active_units.filter(|&u| available(u, player));
             let mut tags: Vec<u32> = match action {
+                Action::Portrait(tag, click) => {
+                    let Some(unit) = resolve(array, tag, player) else {
+                        continue;
+                    };
+                    if !current.contains(&tag) || !accepts_input {
+                        continue;
+                    }
+                    match click {
+                        SelectedUnitClick::Pick(_) => vec![tag],
+                        SelectedUnitClick::Deselect(_) => {
+                            current.iter().copied().filter(|&t| t != tag).collect()
+                        }
+                        SelectedUnitClick::PickKind(_) => current
+                            .iter()
+                            .copied()
+                            .filter(|&t| {
+                                resolve(array, t, player).is_some_and(|u| u.id() == unit.id())
+                            })
+                            .collect(),
+                        SelectedUnitClick::Follow(_) => {
+                            unsafe {
+                                bw::get_bw().center_screen(&unit.position());
+                            }
+                            continue;
+                        }
+                    }
+                }
                 Action::Army => owned
                     .filter(|u| {
                         u.is_completed()
@@ -429,24 +496,47 @@ impl Controls {
         }
     }
 
-    pub(super) fn draw(&mut self, ctx: &egui::Context, bw: &BwVars, menu: bool) -> Option<Rect> {
+    pub(super) fn draw(&mut self, ui: &egui::Ui, bw: &BwVars, menu: bool) -> Option<Rect> {
         if self.allowed == 0 {
             return None;
         }
+        let ctx = ui.ctx();
         let screen = ctx.viewport_rect();
         if !menu {
+            if !self.can_use_keys {
+                return None;
+            }
+            if self.enabled & ZOOM != 0
+                && self
+                    .zoom_notice
+                    .is_some_and(|at| at.elapsed().as_secs_f32() < 2.0)
+            {
+                ui.painter().text(
+                    pos2(screen.center().x, 68.0),
+                    egui::Align2::CENTER_TOP,
+                    self.camera.status(bw.is_hd),
+                    egui::FontId::proportional(16.0),
+                    Color32::WHITE,
+                );
+            }
             let active = ACTIVE.lock();
             let selection = active.as_ref()?;
+            let buildings = selection.buildings;
+            let tags = selection.tags.clone();
+            drop(active);
             let array = bw.units?;
             let painter = ctx.layer_painter(egui::LayerId::background());
-            for &tag in &selection.tags {
-                if let Some(u) = resolve(array, tag, bw.local_player_id)
-                    && bw.map_view.contains(&u.position())
-                {
+            let mut portraits = Vec::with_capacity(tags.len());
+            for tag in tags {
+                let Some(u) = resolve(array, tag, bw.local_player_id) else {
+                    continue;
+                };
+                portraits.push((tag, player_portrait(bw, u)));
+                if bw.map_view.contains(&u.position()) {
                     let center = screen_point(bw, u, screen.width());
                     painter.circle_stroke(
                         center,
-                        if selection.buildings { 22.0 } else { 10.0 },
+                        if buildings { 22.0 } else { 10.0 },
                         (1.5, Color32::LIGHT_GREEN),
                     );
                 }
@@ -454,11 +544,22 @@ impl Controls {
             painter.text(
                 pos2(screen.center().x, 42.0),
                 egui::Align2::CENTER_TOP,
-                format!("{} selected", selection.tags.len()),
+                format!("{} selected", portraits.len()),
                 egui::FontId::proportional(16.0),
                 Color32::WHITE,
             );
-            return None;
+            let panel = selection_panel(bw, screen, buildings, portraits.len());
+            if let Some(click) = render_player_selection(ui, panel, &portraits) {
+                let index = match click {
+                    SelectedUnitClick::Pick(i)
+                    | SelectedUnitClick::Deselect(i)
+                    | SelectedUnitClick::PickKind(i)
+                    | SelectedUnitClick::Follow(i) => i,
+                };
+                self.pending
+                    .push(Action::Portrait(portraits[index].0, click));
+            }
+            return Some(panel);
         }
         let before = self.enabled;
         let window = egui::Window::new("RallyRoom")
@@ -466,9 +567,18 @@ impl Controls {
             .anchor(egui::Align2::LEFT_CENTER, [14.0, 0.0])
             .resizable(false)
             .collapsible(false)
-            .order(egui::Order::Foreground)
+            // Like the shell's other popup menus, stay above the game menu's full-screen
+            // click shield. A click here must not dismiss F10 as an outside click.
+            .order(egui::Order::Tooltip)
+            .frame(
+                egui::Frame::window(ui.style())
+                    .fill(Color32::from_rgb(15, 30, 55))
+                    .stroke((1.0, Color32::from_rgb(68, 111, 171)))
+                    .inner_margin(12.0),
+            )
             .show(ctx, |ui| {
-                ui.label("Personal controls");
+                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.strong("Personal controls");
                 for (flag, label) in [
                     (ZOOM, "Extended zoom (up to 1.5×)"),
                     (LIMIT, "Expanded selection"),
@@ -505,6 +615,7 @@ impl Controls {
                             .suffix("×")
                             .text("View width"),
                     );
+                    ui.label(self.camera.status(bw.is_hd));
                     ui.label("Mouse wheel down to zoom out, up to zoom in");
                 }
                 ui.horizontal(|ui| {
@@ -530,4 +641,30 @@ fn screen_point(bw: &BwVars, u: Unit, width: f32) -> Pos2 {
         (pos.x as f32 - view.left as f32) * scale,
         (pos.y as f32 - view.top as f32) * scale,
     )
+}
+
+/// SC:R dialogs use a 480-high canvas, with the horizontal extent set by the aspect ratio.
+/// Preserve the queue and cancel buttons of the primary building by placing its group above it.
+fn selection_panel(bw: &BwVars, screen: Rect, buildings: bool, count: usize) -> Rect {
+    let scale = screen.height() / 480.0;
+    let stat = bw::iter_dialogs(bw.dialogs.first())
+        .find(|d| d.as_control().string() == "StatData")
+        .map(|d| d.as_control().screen_coords());
+    let mut panel = if let Some(r) = stat {
+        Rect::from_min_max(
+            pos2(r.left as f32 * scale, r.top as f32 * scale),
+            pos2((r.right + 1) as f32 * scale, (r.bottom + 1) as f32 * scale),
+        )
+    } else {
+        Rect::from_center_size(
+            pos2(screen.center().x - 40.0 * scale, 423.0 * scale),
+            egui::vec2(206., 78.) * scale,
+        )
+    };
+    if buildings {
+        let rows = count.div_ceil(6).clamp(1, 4);
+        panel = panel.with_max_y(panel.top() + (rows as f32 * 20.0 + 4.0) * scale);
+        panel = panel.translate(egui::vec2(0., -panel.height()));
+    }
+    panel
 }

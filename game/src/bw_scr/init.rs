@@ -512,6 +512,7 @@ impl BwScr {
             .game_screen_height_bwpx()
             .ok_or("game_screen_height_bwpx")?;
         let game_screen_height_ratio = analysis.game_screen_height_ratio();
+        let clamp_zoom = analysis.clamp_zoom();
         let zoom = analysis.zoom().ok_or("zoom")?;
         let bottom_overpan = (|| {
             Some(BottomOverpan {
@@ -818,6 +819,7 @@ impl BwScr {
             game_screen_width_bwpx: Value::new(ctx, game_screen_width_bwpx),
             game_screen_height_bwpx: Value::new(ctx, game_screen_height_bwpx),
             zoom: Value::new(ctx, zoom),
+            clamp_zoom,
             bottom_overpan,
             cursor_scale_factor: Value::new(ctx, cursor_scale_factor),
             game_screen_height_ratio: game_screen_height_ratio.map(move |x| Value::new(ctx, x)),

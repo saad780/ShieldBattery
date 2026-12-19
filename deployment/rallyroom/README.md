@@ -13,7 +13,7 @@ RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/Sh
 
 | Control | Effect when enabled |
 | --- | --- |
-| Wider view | Up to 1.5 times the initial width, limited by the map edges |
+| Wider view | In HD, start at up to 1.5× the initial width. Scroll up over the map to zoom in and down to zoom out. The F10 readout shows the measured width. Small maps limit the maximum. |
 | Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
 | Drag over buildings | Select several buildings. The primary building supplies the command card. |
 | Ctrl + number, Shift + number, number | Save, extend or recall a group |
@@ -25,7 +25,9 @@ RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/Sh
 
 Use RallyRoom 12.5.6 or later on every PC for auto-mining. In a Casual game the host can uncheck **Auto-mine at resource rally points**. In a Classic game the host can enable just that option. Players can switch it off in the F10 menu. Rally a Command Center, Nexus, Hatchery, Lair or Hive directly onto the resource. Workers rallied to a bare geyser wait for an Extractor, Refinery or Assimilator you own to finish there. Giving a worker a different order cancels its assignment. Ground rallies and workers already in the field keep their usual behavior.
 
-The native panel shows up to 12 units or one building. Extra selections are indicated by circles and a total. The client splits movement, targeted orders, stop and hold into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
+Groups of 13–48 units fill the bottom panel with one portrait per unit. Multiple buildings appear above the primary building’s queue. Click a portrait to select just that unit, Shift-click to remove it, Ctrl-click to keep its type, or right-click to center the camera on it.
+
+The client splits movement, targeted orders, stop and hold into ordinary commands and restores the primary selection. Other commands apply to the primary selection. The lobby controls leave unit statistics, resources and game speed alone.
 
 ## Private server interface
 

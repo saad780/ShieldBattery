@@ -1226,6 +1226,11 @@ fn carries_units(game: Game, unit: Unit) -> bool {
     unit.id() == bw_dat::unit::BUNKER || unit.is_transport(game)
 }
 
+/// The local player's group needs neither an observer player list nor a production queue.
+pub(in crate::bw_scr) fn player_portrait(bw: &BwVars, unit: Unit) -> SelectedUnitView {
+    carried_unit_view(bw, &[], unit)
+}
+
 /// One unit as a slot of the panel reports it, with nothing of what it is making or carrying.
 ///
 /// What a carried unit is doing is not a reading the panel has room for, and a unit inside a unit

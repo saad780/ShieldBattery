@@ -657,6 +657,17 @@ impl BwScr {
                 address,
             );
 
+            if let Some(clamp) = self.clamp_zoom {
+                exe.hook_closure_address(
+                    ClampZoom,
+                    move |zoom, orig| {
+                        let native = orig(zoom);
+                        super::rally::camera_scale(zoom, native)
+                    },
+                    clamp.0 as usize - base,
+                );
+            }
+
             let address = self.update_game_screen_size as usize - base;
             exe.hook_closure_address(
                 UpdateGameScreenSize,

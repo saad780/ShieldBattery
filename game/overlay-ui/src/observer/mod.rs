@@ -56,7 +56,7 @@ pub use selection::{
     CarriedUnitView, ProductionProgressView, ResourcesLeftView, SelectedUnitClick,
     SelectedUnitView, SelectionCase, SelectionOutcome, SelectionView, StatusColor, SubjectProgress,
     UnitResearchView, UnitStatusView, UnitUpgradeView, UpgradeEffect, WeaponDamageView,
-    render_selection_view,
+    render_player_selection, render_selection_view,
 };
 pub use team_cards::{
     TeamCardPlayerView, TeamCardTotalsView, TeamCardView, TeamCardsView, render_team_cards_view,

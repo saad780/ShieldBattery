@@ -30,6 +30,9 @@ pub(super) fn limit(value: u32) -> usize {
 pub(super) struct CameraZoom {
     pub width: f32,
     normal: Option<f32>,
+    base_width: u32,
+    visible: u32,
+    rejected: Option<f32>,
 }
 
 impl Default for CameraZoom {
@@ -37,12 +40,16 @@ impl Default for CameraZoom {
         Self {
             width: 1.5,
             normal: None,
+            base_width: 0,
+            visible: 0,
+            rejected: None,
         }
     }
 }
 
 impl CameraZoom {
     pub fn scroll(&mut self, delta: i16) {
+        self.rejected = None;
         self.width = (self.width - f32::from(delta) / 1200.0).clamp(1.0, 1.5);
     }
 
@@ -59,14 +66,53 @@ impl CameraZoom {
             return None;
         }
         let target = if enabled {
+            if self.normal.is_none() {
+                self.base_width = view.0;
+            }
+            self.visible = view.0;
             let normal = *self.normal.get_or_insert(current);
+            if current == normal && self.base_width != view.0 {
+                self.base_width = view.0;
+                self.rejected = None;
+            }
             let min_zoom =
                 current * (view.0 as f32 / map.0 as f32).max(view.1 as f32 / map.1 as f32);
             (normal / self.width).max(min_zoom).min(normal)
         } else {
-            self.normal.take()?
+            self.rejected = None;
+            let normal = self.normal.take()?;
+            return ((normal - current).abs() > 0.0001).then_some(normal);
         };
-        ((target - current).abs() > 0.0001).then_some(target)
+        (self.rejected != Some(target)
+            && ((target - current).abs() > 0.0001 || !self.matches_width(target, view.0)))
+        .then_some(target)
+    }
+
+    pub fn normal_scale(&self) -> f32 {
+        self.normal.unwrap_or(1.0)
+    }
+
+    fn matches_width(&self, scale: f32, width: u32) -> bool {
+        let expected = self.base_width as f32 * self.normal_scale() / scale;
+        (width as f32 - expected).abs() <= 2.0
+    }
+
+    pub fn applied(&mut self, scale: f32, actual: f32, width: u32) -> bool {
+        let applied = (scale - actual).abs() < 0.0001 && self.matches_width(scale, width);
+        self.visible = width;
+        self.rejected = (!applied).then_some(scale);
+        applied
+    }
+
+    pub fn status(&self, hd: bool) -> String {
+        if !hd {
+            return "Switch to HD graphics (F5) for extended zoom".into();
+        }
+        if self.rejected.is_some() {
+            return "Extended zoom unavailable in this view".into();
+        }
+        let ratio = self.visible as f32 / self.base_width.max(1) as f32;
+        format!("Visible map width  {ratio:.2}×  ·  {} px", self.visible)
     }
 }
 
@@ -123,6 +169,25 @@ mod tests {
         assert_eq!(zoom.target(true, 1.0, view, map), Some(wide));
         assert_eq!(zoom.target(false, wide, (1200, 720), map), Some(1.0));
         assert_eq!(zoom.target(false, 1.0, view, map), None);
+    }
+
+    #[test]
+    fn only_count_zoom_when_the_visible_map_changes() {
+        let mut zoom = CameraZoom::default();
+        let map = (4096, 4096);
+        let view = (853, 383);
+        let wide = zoom.target(true, 1.0, view, map).unwrap();
+        assert!(!zoom.applied(wide, wide, 853));
+        assert!(zoom.status(true).contains("unavailable"));
+        // A rejected resize should not run again on every frame.
+        assert_eq!(zoom.target(true, 1.0, view, map), None);
+        zoom.scroll(-120);
+        assert_eq!(zoom.target(true, wide, view, map), Some(wide));
+        assert!(!zoom.applied(wide, 1.0, 1280));
+        assert!(zoom.applied(wide, wide, 1280));
+        assert!(zoom.status(true).contains("1.50×"));
+        assert_eq!(zoom.target(true, wide, (1280, 575), map), None);
+        assert_eq!(zoom.target(false, wide, (1280, 575), map), Some(1.0));
     }
 
     #[test]

@@ -714,11 +714,11 @@ fn draw_body(ui: &mut Ui, view: &SelectionView) -> Option<SelectedUnitClick> {
 /// Makes `tile` the target for the unit at `index` of the selection, washing it while the pointer
 /// is over it or pressing it.
 fn unit_target(ui: &Ui, tile: Rect, index: usize) -> Option<SelectedUnitClick> {
-    let response = ui.interact(
-        tile,
-        ui.id().with(("sb_selected_unit", index)),
-        Sense::click(),
-    );
+    tile_target(ui, tile, index, ui.id().with(("sb_selected_unit", index)))
+}
+
+fn tile_target(ui: &Ui, tile: Rect, index: usize, id: Id) -> Option<SelectedUnitClick> {
+    let response = ui.interact(tile, id, Sense::click());
     widgets::state_overlay(ui, &response, tile, theme::radius(theme::RADIUS_CHIP));
     if response.secondary_clicked() {
         Some(SelectedUnitClick::Follow(index))
@@ -752,6 +752,54 @@ fn unit_target(ui: &Ui, tile: Rect, index: usize) -> Option<SelectedUnitClick> {
     } else {
         None
     }
+}
+
+/// The player's extended group shares the console's footprint. Keep the entire group visible
+/// at once, growing to twelve columns and four rows for a full 48-unit selection.
+fn player_tile(panel: Rect, count: usize, index: usize) -> Rect {
+    let columns = match count {
+        0..=12 => count.clamp(1, 6),
+        13..=16 => 8,
+        17..=30 => 10,
+        _ => 12,
+    };
+    let rows = count.div_ceil(columns).max(1);
+    let cell = (panel.width() / columns as f32).min(panel.height() / rows as f32);
+    let origin = panel.center() - vec2(columns as f32, rows as f32) * (cell * 0.5);
+    let offset = vec2((index % columns) as f32, (index / columns) as f32) * cell;
+    Rect::from_min_size(origin + offset, Vec2::splat(cell))
+}
+
+/// Reuse the game's wireframes and the observer panel's damage colors and click conventions.
+/// Key the press by unit tag so a casualty between press and release cannot retarget a click.
+pub fn render_player_selection(
+    ui: &Ui,
+    panel: Rect,
+    units: &[(u32, SelectedUnitView)],
+) -> Option<SelectedUnitClick> {
+    let mut clicked = None;
+    ui.painter()
+        .rect_filled(panel, 2.0, Color32::from_rgb(4, 10, 22));
+    for (index, (tag, unit)) in units.iter().enumerate() {
+        let cell = player_tile(panel.shrink(2.0), units.len(), index);
+        let stroke = (cell.height() / 20.0).clamp(1.0, 2.0);
+        let bars = TileBars {
+            thickness: stroke,
+            gap: 0.5,
+            energy: false,
+        };
+        let tile = cell.shrink(1.0);
+        let tile = tile.with_max_y(tile.bottom() - 2.0 * (stroke + bars.gap));
+        paint_small_tile(
+            ui,
+            tile,
+            unit,
+            SLOT_CODE_SIZE.min(cell.height() * 0.42),
+            bars,
+        );
+        clicked = clicked.or(tile_target(ui, cell, index, ui.id().with(("rr_unit", tag))));
+    }
+    clicked
 }
 
 /// Draws the grid of small tiles, filling each column from top to bottom in the game's order, and
@@ -1844,6 +1892,62 @@ mod tests {
 
     fn selection(units: Vec<SelectedUnitView>) -> SelectionView {
         SelectionView { units }
+    }
+
+    #[test]
+    fn every_player_portrait_fits_and_can_be_clicked_separately() {
+        for width in [300., 468., 810.] {
+            let panel = Rect::from_min_size(pos2(154., 470.), vec2(width, width * 0.34));
+            for count in 2..=48 {
+                let mut previous: Vec<Rect> = Vec::new();
+                for i in 0..count {
+                    let tile = player_tile(panel, count, i);
+                    assert!(panel.expand(0.001).contains_rect(tile));
+                    assert!(tile.height() >= 24.);
+                    assert!(previous.iter().all(|r| !r.intersects(tile.shrink(0.001))));
+                    previous.push(tile);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn clicks_reach_portraits_past_the_native_limit() {
+        let panel = Rect::from_min_size(pos2(300., 500.), vec2(480., 168.));
+        for (count, modifiers, expected) in [
+            (15, Modifiers::NONE, SelectedUnitClick::Pick(14)),
+            (28, Modifiers::SHIFT, SelectedUnitClick::Deselect(27)),
+            (48, Modifiers::CTRL, SelectedUnitClick::PickKind(47)),
+        ] {
+            let mut units = Vec::new();
+            for tag in 0..count {
+                let mut probe = unit((36, 40), Some((15, 20)), 0);
+                probe.icon.texture = Some(egui::TextureId::User(0));
+                units.push((tag as u32, probe));
+            }
+            let pos = player_tile(panel.shrink(2.), count, count - 1).center();
+            let press = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers,
+            };
+            let ctx = Context::default();
+            let mut click = None;
+            for event in [Event::PointerMoved(pos), press(true), press(false)] {
+                let input = RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 720.))),
+                    events: vec![event],
+                    ..Default::default()
+                };
+                ctx.run_ui(input, |ui| {
+                    click = render_player_selection(ui, panel, &units);
+                })
+                .textures_delta
+                .clear();
+            }
+            assert_eq!(click, Some(expected));
+        }
     }
 
     #[test]

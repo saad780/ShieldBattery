@@ -776,6 +776,10 @@ impl<'e> Analysis<'e> {
         self.0.net_format_turn_rate()
     }
 
+    pub fn clamp_zoom(&mut self) -> Option<VirtualAddress> {
+        self.0.clamp_zoom()
+    }
+
     pub fn update_game_screen_size(&mut self) -> Option<VirtualAddress> {
         self.0.update_game_screen_size()
     }

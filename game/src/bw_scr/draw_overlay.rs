@@ -40,6 +40,7 @@ use self::alliances::AlliancesState;
 use self::chat_history::ChatHistoryCache;
 use self::production::ProductionState;
 use self::stats::ObserverViewCache;
+pub(super) use self::stats::player_portrait;
 
 // The overlay's fonts, colours, and disconnect presentation live in the host-compilable `overlay-ui`
 // crate; re-exported here so the DLL's other overlays keep referring to them by the same paths.
@@ -1000,7 +1001,7 @@ impl OverlayState {
                 frame_output = self.shell.frame(&ctx, &host_frame, &mut views);
                 if let Some(area) =
                     self.rally
-                        .draw(&ctx, bw, self.shell.top_modal() == Some(ModalId::GameMenu))
+                        .draw(ui, bw, self.shell.top_modal() == Some(ModalId::GameMenu))
                 {
                     self.ui_rects.push(UiRect {
                         area,

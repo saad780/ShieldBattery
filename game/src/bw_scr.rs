@@ -213,6 +213,7 @@ pub struct BwScr {
     /// Usually ~0.8 so that the ui console doesn't cover bottom of the map.
     game_screen_height_ratio: Option<Value<f32>>,
     zoom: Value<f32>,
+    clamp_zoom: Option<VirtualAddress>,
     /// What lets a watcher's view scroll past the map's bottom edge, out from under the overlay's
     /// bottom panels. `None` where the analysis did not find it, which leaves the edge where the
     /// game puts it.
@@ -6734,6 +6735,7 @@ mod hooks {
         !0 => NetFormatTurnRate(*mut scr::NetFormatTurnRateResult, bool) ->
             *mut scr::NetFormatTurnRateResult;
         !0 => UpdateGameScreenSize(f32);
+        !0 => ClampZoom(f32) -> f32;
         // The default middle-mouse-down/up UI event handlers. Each takes the event and returns a
         // value the dispatcher ignores. Down is hooked to swap in the custom-sensitivity grab pan
         // callback after the original installs the built-in one; up to restore the cursor position.
