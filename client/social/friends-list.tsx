@@ -8,6 +8,8 @@ import { FriendActivityStatus, UserRelationshipJson } from '../../common/users/r
 import { SbUserId } from '../../common/users/sb-user-id'
 import { useSelfUser } from '../auth/auth-utils'
 import { ConnectedAvatar } from '../avatars/avatar'
+import { openDialog } from '../dialogs/action-creators'
+import { DialogType } from '../dialogs/dialog-type'
 import { useObservedDimensions } from '../dom/dimension-hooks'
 import { MaterialIcon } from '../icons/material/material-icon'
 import { LoadErrorRow } from '../lists/load-error-row'
@@ -17,7 +19,6 @@ import { ScrollDivider, useScrollIndicatorState } from '../material/scroll-indic
 import { TabItem, Tabs } from '../material/tabs'
 import { useNavigationTracker } from '../navigation/navigation-tracker'
 import { LoadingDotsArea } from '../progress/dots'
-import { useUserLocalStorageValue } from '../react/state-hooks'
 import { useAppDispatch, useAppSelector } from '../redux-hooks'
 import { openSettings } from '../settings/action-creators'
 import { UserSettingsPage } from '../settings/settings-page'
@@ -126,9 +127,13 @@ export function RelationshipsLoadErrorRow({
   )
 }
 
+/**
+ * The tabs atop the friends list. Only the list itself is ever shown; the others open the add-friend
+ * dialog and the social settings.
+ */
 enum FriendsListTab {
   List = 'List',
-  Requests = 'Requests',
+  AddFriend = 'AddFriend',
   Settings = 'Settings',
 }
 
@@ -153,12 +158,6 @@ const FriendsListContent = styled.div`
   flex-grow: 1;
 `
 
-function validateFriendsListTab(value: unknown): FriendsListTab | undefined {
-  return Object.values(FriendsListTab).includes(value as FriendsListTab)
-    ? (value as FriendsListTab)
-    : undefined
-}
-
 export function FriendsList() {
   const { t } = useTranslation()
   const { onNavigation } = useNavigationTracker()
@@ -166,11 +165,6 @@ export function FriendsList() {
   useRelationshipsLoader()
   const dispatch = useAppDispatch()
   const loadError = useAppSelector(s => s.relationships.loadError)
-  const [activeTab, setActiveTab] = useUserLocalStorageValue(
-    'friendsList.tab',
-    FriendsListTab.List,
-    validateFriendsListTab,
-  )
 
   // NOTE(tec27): We grab the height of the content container here so we can increase the viewport
   // of Virtuoso. Virtuoso uses getBoundingClientRect() to retrieve viewport dimensions (and cannot
@@ -189,8 +183,6 @@ export function FriendsList() {
         message={t('social.friendsList.loadFailed', "Couldn't load your friends list")}
       />
     )
-  } else if (activeTab === FriendsListTab.Requests) {
-    listContent = <VirtualizedFriendRequestsList height={contentRect?.height ?? 0} />
   } else {
     listContent = <VirtualizedFriendsList height={contentRect?.height ?? 0} />
   }
@@ -200,14 +192,14 @@ export function FriendsList() {
       <FriendsListHeader>
         <FriendsListTabsContainer>
           <Tabs
-            activeTab={activeTab}
+            activeTab={FriendsListTab.List}
             onChange={tab => {
-              if (tab === FriendsListTab.Settings) {
+              if (tab === FriendsListTab.AddFriend) {
+                dispatch(openDialog({ type: DialogType.AddFriend }))
+              } else if (tab === FriendsListTab.Settings) {
                 dispatch(openSettings(UserSettingsPage.Social))
                 onNavigation()
-                return
               }
-              setActiveTab(tab)
             }}>
             <TabItem
               text={<FadedFriendsIcon />}
@@ -217,7 +209,7 @@ export function FriendsList() {
             <TabItem
               text={<FadedFriendAddIcon />}
               title={t('social.friendsList.tabs.addFriends', 'Add friends')}
-              value={FriendsListTab.Requests}
+              value={FriendsListTab.AddFriend}
             />
             <TabItem
               text={<FadedFriendSettingsIcon />}
@@ -226,11 +218,7 @@ export function FriendsList() {
             />
           </Tabs>
         </FriendsListTabsContainer>
-        <TitleText>
-          {activeTab === FriendsListTab.Requests
-            ? t('social.friendsList.title.addFriends', 'Add friends')
-            : t('social.friendsList.title.friends', 'Friends')}
-        </TitleText>
+        <TitleText>{t('social.friendsList.title.friends', 'Friends')}</TitleText>
         <ScrollDivider $show={!isAtTop} $showAt='bottom' />
       </FriendsListHeader>
       <FriendsListContent ref={dimensionRef}>
@@ -267,6 +255,7 @@ const VertPadding = styled.div<{ context?: unknown }>`
 
 enum FriendsListRowType {
   Header,
+  Request,
   Online,
   Offline,
 }
@@ -275,6 +264,12 @@ interface HeaderData {
   type: FriendsListRowType.Header
   label: string
   count: number
+}
+
+interface RequestData {
+  type: FriendsListRowType.Request
+  userId: SbUserId
+  relationship: UserRelationshipJson
 }
 
 interface OnlineData {
@@ -289,92 +284,171 @@ interface OfflineData {
   isLive: boolean
 }
 
-type FriendsListRowData = HeaderData | OnlineData | OfflineData
+type FriendsListRowData = HeaderData | RequestData | OnlineData | OfflineData
 
 /**
  * Identifies a row by what it holds rather than by where it sits, so that entries keep their
  * component state (an open profile overlay, say) when the list reorders around them.
  */
 function computeFriendsRowKey(_index: number, row: FriendsListRowData): React.Key {
-  return row.type === FriendsListRowType.Header ? `header:${row.label}` : `user:${row.userId}`
+  switch (row.type) {
+    case FriendsListRowType.Header:
+      return `header:${row.label}`
+    case FriendsListRowType.Request:
+      return `request:${row.userId}`
+    default:
+      return `user:${row.userId}`
+  }
 }
 
+/**
+ * The friends list: requests waiting on the user's answer first, then friends (online, then
+ * offline), then the requests the user sent that are still waiting on the other side.
+ */
 function VirtualizedFriendsList({ height }: { height: number }) {
   const { t } = useTranslation()
   const friends = useAppSelector(s => s.relationships.friends)
+  const incomingRequests = useAppSelector(s => s.relationships.incomingRequests)
+  const outgoingRequests = useAppSelector(s => s.relationships.outgoingRequests)
   const friendActivityStatus = useAppSelector(s => s.relationships.friendActivityStatus)
   const sortedFriendUserEntries = useAppSelector(
     useUserEntriesSelector(friends),
     areUserEntriesEqual,
   )
+  const sortedIncomingUserEntries = useAppSelector(
+    useUserEntriesSelector(incomingRequests),
+    areUserEntriesEqual,
+  )
+  const sortedOutgoingUserEntries = useAppSelector(
+    useUserEntriesSelector(outgoingRequests),
+    areUserEntriesEqual,
+  )
   const liveUserIds = useLiveUserIds()
 
   const rowData = useMemo((): ReadonlyArray<FriendsListRowData> => {
-    // Every status other than Offline (including the in-activity ones) belongs in the online group.
-    const online: SbUserId[] = []
-    const offline: SbUserId[] = []
-    for (const [id] of sortedFriendUserEntries) {
-      const status = friendActivityStatus.get(id) ?? FriendActivityStatus.Offline
-      ;(status === FriendActivityStatus.Offline ? offline : online).push(id)
+    let result: FriendsListRowData[] = []
+
+    if (sortedIncomingUserEntries.length > 0) {
+      result.push({
+        type: FriendsListRowType.Header,
+        label: t('social.friendsList.header.friendRequests', 'Friend requests'),
+        count: sortedIncomingUserEntries.length,
+      })
+      result = result.concat(
+        sortedIncomingUserEntries.map(([userId]) => ({
+          type: FriendsListRowType.Request,
+          userId,
+          relationship: incomingRequests.get(userId)!,
+        })),
+      )
     }
 
-    // Surface live friends first within each group (Array.sort is stable, so the existing name
-    // order is preserved among equally-live friends).
-    const liveFirst = (ids: SbUserId[]) =>
-      ids.sort((a, b) => (liveUserIds.has(b) ? 1 : 0) - (liveUserIds.has(a) ? 1 : 0))
+    if (sortedFriendUserEntries.length > 0) {
+      // Every status other than Offline (including the in-activity ones) belongs in the online
+      // group.
+      const online: SbUserId[] = []
+      const offline: SbUserId[] = []
+      for (const [id] of sortedFriendUserEntries) {
+        const status = friendActivityStatus.get(id) ?? FriendActivityStatus.Offline
+        ;(status === FriendActivityStatus.Offline ? offline : online).push(id)
+      }
 
-    const onlineFriends = liveFirst(online)
-    let result: FriendsListRowData[] = [
-      {
+      // Surface live friends first within each group (Array.sort is stable, so the existing name
+      // order is preserved among equally-live friends).
+      const liveFirst = (ids: SbUserId[]) =>
+        ids.sort((a, b) => (liveUserIds.has(b) ? 1 : 0) - (liveUserIds.has(a) ? 1 : 0))
+
+      const onlineFriends = liveFirst(online)
+      result.push({
         type: FriendsListRowType.Header,
         label: t('social.friendsList.header.online', 'Online'),
         count: onlineFriends.length,
-      },
-    ]
-
-    result = result.concat(
-      onlineFriends.map(userId => ({
-        type: FriendsListRowType.Online,
-        userId,
-        isLive: liveUserIds.has(userId),
-      })),
-    )
-
-    const offlineFriends = liveFirst(offline)
-    if (offlineFriends.length > 0) {
-      result.push({
-        type: FriendsListRowType.Header,
-        label: t('social.friendsList.header.offline', 'Offline'),
-        count: offlineFriends.length,
       })
-
       result = result.concat(
-        offlineFriends.map(userId => ({
-          type: FriendsListRowType.Offline,
+        onlineFriends.map(userId => ({
+          type: FriendsListRowType.Online,
           userId,
           isLive: liveUserIds.has(userId),
+        })),
+      )
+
+      const offlineFriends = liveFirst(offline)
+      if (offlineFriends.length > 0) {
+        result.push({
+          type: FriendsListRowType.Header,
+          label: t('social.friendsList.header.offline', 'Offline'),
+          count: offlineFriends.length,
+        })
+        result = result.concat(
+          offlineFriends.map(userId => ({
+            type: FriendsListRowType.Offline,
+            userId,
+            isLive: liveUserIds.has(userId),
+          })),
+        )
+      }
+    }
+
+    if (sortedOutgoingUserEntries.length > 0) {
+      result.push({
+        type: FriendsListRowType.Header,
+        label: t('social.friendsList.header.sentRequests', 'Sent requests'),
+        count: sortedOutgoingUserEntries.length,
+      })
+      result = result.concat(
+        sortedOutgoingUserEntries.map(([userId]) => ({
+          type: FriendsListRowType.Request,
+          userId,
+          relationship: outgoingRequests.get(userId)!,
         })),
       )
     }
 
     return result
-  }, [friendActivityStatus, liveUserIds, sortedFriendUserEntries, t])
+  }, [
+    friendActivityStatus,
+    incomingRequests,
+    liveUserIds,
+    outgoingRequests,
+    sortedFriendUserEntries,
+    sortedIncomingUserEntries,
+    sortedOutgoingUserEntries,
+    t,
+  ])
 
   const renderRow = useCallback((index: number, row: FriendsListRowData) => {
-    if (row.type === FriendsListRowType.Header) {
-      return (
-        <ListOverline $firstOverline={index === 0}>
-          {row.label} ({row.count})
-        </ListOverline>
-      )
-    } else {
-      const faded = row.type === FriendsListRowType.Offline
-      return <FriendEntry userId={row.userId} faded={faded} isLive={row.isLive} />
+    switch (row.type) {
+      case FriendsListRowType.Header:
+        return (
+          <ListOverline $firstOverline={index === 0}>
+            {row.label} ({row.count})
+          </ListOverline>
+        )
+      case FriendsListRowType.Request:
+        return (
+          <FriendEntry
+            userId={row.userId}
+            actions={<FriendRequestActions userId={row.userId} relationship={row.relationship} />}
+          />
+        )
+      default:
+        return (
+          <FriendEntry
+            userId={row.userId}
+            faded={row.type === FriendsListRowType.Offline}
+            isLive={row.isLive}
+          />
+        )
     }
   }, [])
 
-  return friends.size === 0 ? (
-    <EmptyList>{t('common.lists.empty', 'Nothing to see here')}</EmptyList>
+  return rowData.length === 0 ? (
+    <EmptyList>
+      {t(
+        'social.friendsList.empty',
+        'No friends yet. Use the Add friends button above to send someone a request.',
+      )}
+    </EmptyList>
   ) : (
     <Virtuoso
       components={{ Footer: VertPadding }}
@@ -386,191 +460,91 @@ function VirtualizedFriendsList({ height }: { height: number }) {
   )
 }
 
-enum FriendRequestsRowType {
-  Header,
-  User,
-}
-
-interface FriendRequestsHeaderData {
-  type: FriendRequestsRowType.Header
-  label: string
-  count: number
-}
-
-interface FriendRequestsUserData {
-  type: FriendRequestsRowType.User
+/**
+ * The answers to a pending friend request: remove one the user sent, or decline or accept one sent
+ * to them.
+ */
+function FriendRequestActions({
+  userId,
+  relationship,
+}: {
   userId: SbUserId
   relationship: UserRelationshipJson
-}
-
-type FriendRequestsRowData = FriendRequestsHeaderData | FriendRequestsUserData
-
-/**
- * Identifies a row by what it holds rather than by where it sits, so that entries keep their
- * component state (an open profile overlay, say) when the list reorders around them.
- */
-function computeFriendRequestsRowKey(_index: number, row: FriendRequestsRowData): React.Key {
-  return row.type === FriendRequestsRowType.Header ? `header:${row.label}` : `user:${row.userId}`
-}
-
-function VirtualizedFriendRequestsList({ height }: { height: number }) {
+}) {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const snackbarController = useSnackbarController()
   const selfUser = useSelfUser()!
-  const incomingRequests = useAppSelector(s => s.relationships.incomingRequests)
-  const outgoingRequests = useAppSelector(s => s.relationships.outgoingRequests)
-  const sortedIncomingUserEntries = useAppSelector(
-    useUserEntriesSelector(incomingRequests),
-    areUserEntriesEqual,
-  )
-  const sortedOutgoingUserEntries = useAppSelector(
-    useUserEntriesSelector(outgoingRequests),
-    areUserEntriesEqual,
-  )
 
-  const rowData = useMemo((): ReadonlyArray<FriendRequestsRowData> => {
-    let result: FriendRequestsRowData[] = []
-    if (sortedIncomingUserEntries.length > 0) {
-      result.push({
-        type: FriendRequestsRowType.Header,
-        label: t('social.friendsList.header.incoming', 'Incoming'),
-        count: sortedIncomingUserEntries.length,
-      })
+  const reportError = (err: Error, prefix: string) => {
+    snackbarController.showSnackbar(userRelationshipErrorToString(err, prefix, t), DURATION_LONG)
+  }
 
-      result = result.concat(
-        sortedIncomingUserEntries.map(([userId]) => ({
-          type: FriendRequestsRowType.User,
-          userId,
-          relationship: incomingRequests.get(userId)!,
-        })),
-      )
-    }
-
-    if (sortedOutgoingUserEntries.length > 0) {
-      result.push({
-        type: FriendRequestsRowType.Header,
-        label: t('social.friendsList.header.outgoing', 'Outgoing'),
-        count: sortedOutgoingUserEntries.length,
-      })
-
-      result = result.concat(
-        sortedOutgoingUserEntries.map(([userId]) => ({
-          type: FriendRequestsRowType.User,
-          userId,
-          relationship: outgoingRequests.get(userId)!,
-        })),
-      )
-    }
-
-    return result
-  }, [incomingRequests, outgoingRequests, sortedIncomingUserEntries, sortedOutgoingUserEntries, t])
-
-  const renderRow = useCallback(
-    (index: number, row: FriendRequestsRowData) => {
-      if (row.type === FriendRequestsRowType.Header) {
-        return (
-          <ListOverline $firstOverline={index === 0}>
-            {row.label} ({row.count})
-          </ListOverline>
-        )
-      } else {
-        const actions =
-          row.relationship.fromId === selfUser.id ? (
-            <>
-              <IconButton
-                icon={<MaterialIcon icon='close' />}
-                title={t('common.actions.remove', 'Remove')}
-                onClick={() => {
-                  dispatch(
-                    removeFriendRequest(row.userId, {
-                      onSuccess: () => {},
-                      onError: err => {
-                        snackbarController.showSnackbar(
-                          userRelationshipErrorToString(
-                            err,
-                            t(
-                              'social.errors.friendsList.errorRemovingFriendRequest',
-                              'Error removing friend request',
-                            ),
-                            t,
-                          ),
-                          DURATION_LONG,
-                        )
-                      },
-                    }),
-                  )
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <IconButton
-                icon={<MaterialIcon icon='close' />}
-                title={t('common.actions.decline', 'Decline')}
-                onClick={() => {
-                  dispatch(
-                    declineFriendRequest(row.userId, {
-                      onSuccess: () => {},
-                      onError: err => {
-                        snackbarController.showSnackbar(
-                          userRelationshipErrorToString(
-                            err,
-                            t(
-                              'social.errors.friendsList.errorDecliningFriendRequest',
-                              'Error declining friend request',
-                            ),
-                            t,
-                          ),
-                          DURATION_LONG,
-                        )
-                      },
-                    }),
-                  )
-                }}
-              />
-              <IconButton
-                icon={<MaterialIcon icon='check' />}
-                title={t('common.actions.accept', 'Accept')}
-                onClick={() => {
-                  dispatch(
-                    acceptFriendRequest(row.userId, {
-                      onSuccess: () => {},
-                      onError: err => {
-                        snackbarController.showSnackbar(
-                          userRelationshipErrorToString(
-                            err,
-                            t(
-                              'social.errors.friendsList.errorAcceptingFriendRequest',
-                              'Error accepting friend request',
-                            ),
-                            t,
-                          ),
-                          DURATION_LONG,
-                        )
-                      },
-                    }),
-                  )
-                }}
-              />
-            </>
+  if (relationship.fromId === selfUser.id) {
+    return (
+      <IconButton
+        icon={<MaterialIcon icon='close' />}
+        title={t('common.actions.remove', 'Remove')}
+        onClick={() => {
+          dispatch(
+            removeFriendRequest(userId, {
+              onSuccess: () => {},
+              onError: err =>
+                reportError(
+                  err,
+                  t(
+                    'social.errors.friendsList.errorRemovingFriendRequest',
+                    'Error removing friend request',
+                  ),
+                ),
+            }),
           )
-        return <FriendEntry userId={row.userId} actions={actions} />
-      }
-    },
-    [selfUser.id, t, dispatch, snackbarController],
-  )
+        }}
+      />
+    )
+  }
 
-  return rowData.length === 0 ? (
-    <EmptyList>{t('common.lists.empty', 'Nothing to see here')}</EmptyList>
-  ) : (
-    <Virtuoso
-      components={{ Footer: VertPadding }}
-      computeItemKey={computeFriendRequestsRowKey}
-      data={rowData}
-      itemContent={renderRow}
-      increaseViewportBy={height}
-    />
+  return (
+    <>
+      <IconButton
+        icon={<MaterialIcon icon='close' />}
+        title={t('common.actions.decline', 'Decline')}
+        onClick={() => {
+          dispatch(
+            declineFriendRequest(userId, {
+              onSuccess: () => {},
+              onError: err =>
+                reportError(
+                  err,
+                  t(
+                    'social.errors.friendsList.errorDecliningFriendRequest',
+                    'Error declining friend request',
+                  ),
+                ),
+            }),
+          )
+        }}
+      />
+      <IconButton
+        icon={<MaterialIcon icon='check' />}
+        title={t('common.actions.accept', 'Accept')}
+        onClick={() => {
+          dispatch(
+            acceptFriendRequest(userId, {
+              onSuccess: () => {},
+              onError: err =>
+                reportError(
+                  err,
+                  t(
+                    'social.errors.friendsList.errorAcceptingFriendRequest',
+                    'Error accepting friend request',
+                  ),
+                ),
+            }),
+          )
+        }}
+      />
+    </>
   )
 }
 

@@ -94,6 +94,9 @@ const LeagueExplainerDialog = React.lazy(async () => ({
 const LeaveLeagueDialog = React.lazy(async () => ({
   default: (await import('../leagues/leave-league-dialog')).LeaveLeagueDialog,
 }))
+const AddFriendDialog = React.lazy(async () => ({
+  default: (await import('../social/add-friend-dialog')).AddFriendDialog,
+}))
 const JoinCodeDialog = React.lazy(async () => ({
   default: (await import('../lobbies/join-code-dialog')).JoinCodeDialog,
 }))
@@ -238,6 +241,8 @@ function getDialog(dialogType: DialogType): {
       return { component: AcceptMatchDialog }
     case DialogType.AcceptableUse:
       return { component: AcceptableUseDialog }
+    case DialogType.AddFriend:
+      return { component: AddFriendDialog }
     case DialogType.AdminCloseChannel:
       return { component: AdminCloseChannelDialog }
     case DialogType.AdminDeleteChannel:

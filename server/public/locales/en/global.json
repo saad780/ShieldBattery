@@ -3652,6 +3652,18 @@
     }
   },
   "social": {
+    "addFriend": {
+      "alreadyFriends": "You're already friends with {{name}}.",
+      "alreadyRequested": "You already sent {{name}} a friend request.",
+      "explainer": "Enter a player's name. They'll show up in your friends list once they accept.",
+      "nameLabel": "Player name",
+      "nowFriends": "You're now friends with {{name}}.",
+      "requestSent": "Friend request sent to {{name}}.",
+      "self": "That's you. Enter a friend's name.",
+      "sendFailed": "Couldn't send the friend request",
+      "submit": "Send request",
+      "title": "Add a friend"
+    },
     "chat": {
       "label": "Chat",
       "loadingChannelsError": "Error loading chat channels",
@@ -3669,11 +3681,12 @@
       "label": "Friends ({{friendCount}})"
     },
     "friendsList": {
+      "empty": "No friends yet. Use the Add friends button above to send someone a request.",
       "header": {
-        "incoming": "Incoming",
+        "friendRequests": "Friend requests",
         "offline": "Offline",
         "online": "Online",
-        "outgoing": "Outgoing"
+        "sentRequests": "Sent requests"
       },
       "loadFailed": "Couldn't load your friends list",
       "loadingUsername": "Username loading…",
@@ -3683,7 +3696,6 @@
         "socialSettings": "Social settings"
       },
       "title": {
-        "addFriends": "Add friends",
         "friends": "Friends"
       }
     },

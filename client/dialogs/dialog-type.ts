@@ -22,6 +22,7 @@ import { GameReportReason } from '../gql/graphql'
 export enum DialogType {
   AcceptableUse = 'acceptableUse',
   AcceptMatch = 'acceptMatch',
+  AddFriend = 'addFriend',
   AdminCloseChannel = 'adminCloseChannel',
   AdminDeleteChannel = 'adminDeleteChannel',
   AdminRenameChannel = 'adminRenameChannel',
@@ -94,6 +95,7 @@ type BaseDialogPayload<D, DataType = undefined> = DataType extends undefined
 
 type AcceptableUseDialogPayload = BaseDialogPayload<typeof DialogType.AcceptableUse>
 type AcceptMatchDialogPayload = BaseDialogPayload<typeof DialogType.AcceptMatch>
+type AddFriendDialogPayload = BaseDialogPayload<typeof DialogType.AddFriend>
 type AdminCloseChannelDialogPayload = BaseDialogPayload<
   typeof DialogType.AdminCloseChannel,
   {
@@ -552,6 +554,7 @@ type TwitchRemoveLiveStreamConfirmationDialogPayload = BaseDialogPayload<
 export type DialogPayload =
   | AcceptableUseDialogPayload
   | AcceptMatchDialogPayload
+  | AddFriendDialogPayload
   | AdminCloseChannelDialogPayload
   | AdminDeleteChannelDialogPayload
   | AdminRenameChannelDialogPayload

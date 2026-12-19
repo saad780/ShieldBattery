@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { USERNAME_MAXLENGTH } from '../../common/constants'
 import { SbUser } from '../../common/users/sb-user'
 import { UserErrorCode } from '../../common/users/user-network'
 import { ConnectedAvatar } from '../avatars/avatar'
+import { useAutoFocusRef } from '../material/auto-focus'
 import { MenuItem } from '../material/menu/item'
 import { getMenuItemId, MenuList } from '../material/menu/menu'
 import { Popover, usePopoverController, useRefAnchorPosition } from '../material/popover'
@@ -48,12 +49,32 @@ export interface UsernameFieldProps {
   className?: string
   /** Leave the signed-in user out of the suggestions. Defaults to false. */
   excludeSelf?: boolean
+  /** Focus the field once it's shown. Defaults to false. */
+  autoFocus?: boolean
+  /**
+   * Leave the picked user's name in the field rather than clearing it, for a field that names one
+   * user for a form to act on. Defaults to false.
+   */
+  keepNameOnPick?: boolean
+  /** Shown under the field, for a problem the form found with the picked user. */
+  errorText?: string
+  /** Disables the field, while the form acts on the picked user, say. */
+  disabled?: boolean
+  /**
+   * Receives a `submit` that does what Enter does, for a form's own submit button: picks the
+   * highlighted suggestion, or looks the typed name up.
+   */
+  submitRef?: React.Ref<UsernameFieldHandle>
+}
+
+export interface UsernameFieldHandle {
+  submit: () => void
 }
 
 /**
  * A text field for naming a user. Matching users are suggested as the name is typed; Enter picks
  * the highlighted suggestion, or, with none showing, looks up the typed name exactly. The field
- * clears after a pick.
+ * clears after a pick unless `keepNameOnPick` is set.
  */
 export function UsernameField({
   label,
@@ -61,6 +82,11 @@ export function UsernameField({
   dense,
   className,
   excludeSelf = false,
+  autoFocus = false,
+  keepNameOnPick = false,
+  errorText,
+  disabled = false,
+  submitRef,
 }: UsernameFieldProps) {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
@@ -73,6 +99,7 @@ export function UsernameField({
   const [fieldWidth, setFieldWidth] = useState(0)
   const abortRef = useRef<AbortController>(undefined)
   const fieldRef = useRef<HTMLDivElement | null>(null)
+  const autoFocusRef = useAutoFocusRef<HTMLInputElement>()
   const [anchorRef, anchorX, anchorY, refreshAnchorPos] = useRefAnchorPosition<HTMLDivElement>(
     'left',
     'bottom',
@@ -99,7 +126,7 @@ export function UsernameField({
 
   const pick = (user: SbUser) => {
     closeList()
-    setQuery('')
+    setQuery(keepNameOnPick ? user.name : '')
     setActiveIndex(0)
     onPick(user)
   }
@@ -139,18 +166,29 @@ export function UsernameField({
     )
   }
 
+  const submit = () => {
+    const active = listShowing ? suggestions[clampedActiveIndex] : undefined
+    if (active) {
+      pick(active)
+    } else {
+      lookUp()
+    }
+  }
+  useImperativeHandle(submitRef, () => ({ submit }))
+
   return (
     <>
       <TextField
+        ref={autoFocus ? autoFocusRef : undefined}
         className={className}
         containerRef={containerRef}
         value={query}
         label={label}
         dense={dense}
         floatingLabel={true}
-        disabled={lookingUp}
-        allowErrors={!!error}
-        errorText={error}
+        disabled={lookingUp || disabled}
+        allowErrors={!!(error ?? errorText)}
+        errorText={error ?? errorText}
         maxLength={USERNAME_MAXLENGTH}
         inputProps={{
           autoCapitalize: 'off',
@@ -177,14 +215,7 @@ export function UsernameField({
         }}
         // The suggestions belong to the focused field
         onBlur={closeList}
-        onEnterKeyDown={() => {
-          const active = listShowing ? suggestions[clampedActiveIndex] : undefined
-          if (active) {
-            pick(active)
-          } else {
-            lookUp()
-          }
-        }}
+        onEnterKeyDown={submit}
       />
 
       {/* Pressing a row doesn't take focus from the field, so the blur that closes the list
