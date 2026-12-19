@@ -92,7 +92,7 @@ pub fn render_worker_hud(
     } else if response.hovered() {
         Color32::from_rgb(65, 55, 36)
     } else {
-        Color32::from_rgb(16, 27, 44)
+        Color32::from_rgb(26, 21, 41)
     };
     painter.rect(button, 4.0, fill, (0.5 * unit, gold), StrokeKind::Inside);
     draw_icon(Rect::from_center_size(

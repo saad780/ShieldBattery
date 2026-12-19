@@ -803,8 +803,8 @@ impl Controls {
             .order(egui::Order::Tooltip)
             .frame(
                 egui::Frame::window(ui.style())
-                    .fill(Color32::from_rgb(15, 30, 55))
-                    .stroke((1.0, Color32::from_rgb(68, 111, 171)))
+                    .fill(Color32::from_rgb(26, 21, 41))
+                    .stroke((1.0, Color32::from_rgb(86, 49, 194)))
                     .inner_margin(12.0),
             )
             .show(ctx, |ui| {

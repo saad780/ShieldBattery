@@ -72,12 +72,12 @@ const GlobalStyle = createGlobalStyle`
   }
 
   a:link, a:visited {
-    color: var(--color-amber70);
+    color: var(--theme-amber);
     text-decoration: none;
   }
 
   a:hover, a:active {
-    color: var(--color-amber80);
+    color: var(--theme-amber-container);
     text-decoration: underline;
   }
 

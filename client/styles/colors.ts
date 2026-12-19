@@ -3,17 +3,17 @@ import { css } from 'styled-components'
 import { assertUnreachable } from '../../common/assert-unreachable'
 import { RaceChar } from '../../common/races'
 
-export const blue10 = '#10151e'
-export const blue20 = '#12203a'
-export const blue30 = '#10295b'
-export const blue40 = '#123a86'
-export const blue50 = '#1a59c6'
-export const blue60 = '#2f77ec'
-export const blue70 = '#4c88ea'
-export const blue80 = '#7eb1ff'
-export const blue90 = '#91bbf9'
-export const blue95 = '#bfd9ff'
-export const blue99 = '#e6f0ff'
+export const blue10 = '#0e0b17'
+export const blue20 = '#191230'
+export const blue30 = '#261a4f'
+export const blue40 = '#3a2482'
+export const blue50 = '#5631c2'
+export const blue60 = '#7448f0'
+export const blue70 = '#8d6bf5'
+export const blue80 = '#ad95ff'
+export const blue90 = '#c2b0ff'
+export const blue95 = '#dcd2ff'
+export const blue99 = '#f2eeff'
 
 export const amber10 = '#1b1509'
 export const amber20 = '#413001'
@@ -39,17 +39,17 @@ export const purple90 = '#cda6ee'
 export const purple95 = '#eacefd'
 export const purple99 = '#f3ebf9'
 
-export const greyBlue10 = '#101725'
-export const greyBlue20 = '#182031'
-export const greyBlue30 = '#202d47'
-export const greyBlue40 = '#2e3e5b'
-export const greyBlue50 = '#495d82'
-export const greyBlue60 = '#62789e'
-export const greyBlue70 = '#748bb3'
-export const greyBlue80 = '#9bb1d3'
-export const greyBlue90 = '#abbeda'
-export const greyBlue95 = '#c8d7ee'
-export const greyBlue99 = '#dceeff'
+export const greyBlue10 = '#120f1c'
+export const greyBlue20 = '#1b1729'
+export const greyBlue30 = '#28223b'
+export const greyBlue40 = '#383050'
+export const greyBlue50 = '#51486e'
+export const greyBlue60 = '#6c638c'
+export const greyBlue70 = '#867ca8'
+export const greyBlue80 = '#a99fca'
+export const greyBlue90 = '#bab1d8'
+export const greyBlue95 = '#d3cdec'
+export const greyBlue99 = '#ebe7ff'
 
 export const grey10 = '#16181f'
 export const grey20 = '#252a31'
@@ -63,17 +63,17 @@ export const grey90 = '#e0e7f0'
 export const grey95 = '#ebf1fa'
 export const grey99 = '#edf7fe'
 
-export const colorContainerLowest = '#141d2a'
-export const colorContainerLow = '#182237'
-export const colorContainer = '#18273e'
-export const colorContainerHigh = '#1c2b46'
-export const colorContainerHighest = '#1c304f'
+export const colorContainerLowest = '#151120'
+export const colorContainerLow = '#1a1529'
+export const colorContainer = '#1f1931'
+export const colorContainerHigh = '#241d3a'
+export const colorContainerHighest = '#292042'
 // Colors that aren't intended to be used directly, but will be added to the container elevation
 // hierarchy when inside a container (to ensure we can basically always e.g. put a card in a
 // container and still have its bounds visible)
-const colorContainerHighestPlus1 = '#1f3355'
-const colorContainerHighestPlus2 = '#20375c'
-const colorContainerHighestPlus3 = '#213961'
+const colorContainerHighestPlus1 = '#2d2348'
+const colorContainerHighestPlus2 = '#31264f'
+const colorContainerHighestPlus3 = '#352955'
 
 const colorError = '#ff6e6e'
 const colorSuccess = '#66bb6a'
@@ -89,6 +89,12 @@ const colorPositiveInvert = '#2f6805'
 /** Color used to indicate something negative (e.g. losing). */
 const colorNegative = '#e66060'
 const colorNegativeInvert = '#ae061a'
+
+/**
+ * Unspire's second brand color, the cyan the mark's spires rise into. For highlights that need to
+ * stand apart from the violet primary: the wordmark's accent, eyebrow labels, key hints.
+ */
+export const colorAccent = '#7ef0ff'
 
 export const colorZerg = '#c1a3f5'
 export const colorProtoss = '#ead36d'
@@ -158,15 +164,21 @@ export const THEME_CSS = css`
   --color-grey95: ${grey95};
   --color-grey99: ${grey99};
 
+  --theme-accent: ${colorAccent};
+
   --theme-primary: var(--color-blue60);
   --theme-on-primary: var(--color-blue99);
   --theme-primary-container: var(--color-blue40);
   --theme-on-primary-container: var(--color-blue99);
 
-  --theme-amber: var(--color-amber60);
-  --theme-on-amber: var(--color-amber10);
-  --theme-amber-container: var(--color-amber70);
-  --theme-on-amber-container: var(--color-amber10);
+  /*
+   * The interaction accent (active tabs, focus rings, links, selections) keeps its upstream name
+   * but follows Unspire's cyan. The amber ramp itself stays gold, for things that mean gold.
+   */
+  --theme-amber: ${colorAccent};
+  --theme-on-amber: #06262c;
+  --theme-amber-container: #a9f6ff;
+  --theme-on-amber-container: #06262c;
 
   --theme-purple: var(--color-purple60);
   --theme-on-purple: var(--color-purple99);

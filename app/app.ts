@@ -325,10 +325,10 @@ const TWITCH_OAUTH_RESULT_PAGE = `<!doctype html>
 <style>
   html, body { margin: 0; height: 100%; }
   body { display: flex; align-items: center; justify-content: center;
-    font-family: system-ui, -apple-system, sans-serif; background: #10151e; color: #e0e7f0; }
+    font-family: system-ui, -apple-system, sans-serif; background: #0e0b17; color: #f2eeff; }
   .card { text-align: center; padding: 32px; }
   h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
-  p { margin: 0; color: #abbeda; }
+  p { margin: 0; color: #b8afd6; }
 </style>
 </head>
 <body>
@@ -1379,7 +1379,7 @@ async function createWindow() {
 
     acceptFirstMouse: true,
     accentColor: '#123a86', // This is used for the border of the window on Win 11
-    backgroundColor: '#10151e', // NOTE(tec27): This should always match the background in root CSS
+    backgroundColor: '#0e0b17', // NOTE(tec27): This should always match the background in root CSS
     frame: false,
     transparent: false,
     show: false,

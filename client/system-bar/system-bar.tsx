@@ -4,6 +4,8 @@ import { DEV_INDICATOR } from '../../common/flags'
 import { useIsAdmin } from '../admin/admin-permissions'
 import { AdminReportCounts } from '../admin/admin-report-counts'
 import { MaterialIcon } from '../icons/material/material-icon'
+import Mark from '../logos/logo-no-bg.svg?react'
+import Wordmark from '../logos/wordmark.svg?react'
 import { Tooltip } from '../material/tooltip'
 import { push } from '../navigation/routing'
 import { labelLarge, labelMedium } from '../styles/typography'
@@ -50,12 +52,20 @@ const DevIndicator = styled.div`
   -webkit-app-region: no-drag;
 `
 
-const StyledLockup = styled.strong`
-  ${labelLarge};
-  margin-left: 8px;
-  letter-spacing: 0.5px;
-  & span {
-    color: #81ecd3;
+const Lockup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 10px;
+  color: var(--theme-on-surface);
+
+  & > svg:first-child {
+    width: 18px;
+    height: 18px;
+  }
+  & > svg:last-child {
+    width: 74px;
+    height: auto;
   }
 `
 
@@ -86,9 +96,10 @@ export function SystemBar() {
       <SizeLeft />
       <SizeRight />
       <LeftSide>
-        <StyledLockup>
-          Rally<span>Room</span>
-        </StyledLockup>
+        <Lockup role='img' aria-label='Unspire'>
+          <Mark aria-hidden={true} />
+          <Wordmark aria-hidden={true} />
+        </Lockup>
         <VersionText />
         <HistoryButtons />
         {DEV_INDICATOR ? (

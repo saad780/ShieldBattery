@@ -1,17 +1,17 @@
 #![allow(dead_code)]
 use egui::Color32;
 
-pub const BLUE10: Color32 = Color32::from_rgb(16, 21, 30);
-pub const BLUE20: Color32 = Color32::from_rgb(18, 32, 58);
-pub const BLUE30: Color32 = Color32::from_rgb(16, 41, 91);
-pub const BLUE40: Color32 = Color32::from_rgb(18, 58, 134);
-pub const BLUE50: Color32 = Color32::from_rgb(26, 89, 198);
-pub const BLUE60: Color32 = Color32::from_rgb(47, 119, 236);
-pub const BLUE70: Color32 = Color32::from_rgb(76, 136, 234);
-pub const BLUE80: Color32 = Color32::from_rgb(126, 177, 255);
-pub const BLUE90: Color32 = Color32::from_rgb(145, 187, 249);
-pub const BLUE95: Color32 = Color32::from_rgb(191, 217, 255);
-pub const BLUE99: Color32 = Color32::from_rgb(230, 240, 255);
+pub const BLUE10: Color32 = Color32::from_rgb(14, 11, 23);
+pub const BLUE20: Color32 = Color32::from_rgb(25, 18, 48);
+pub const BLUE30: Color32 = Color32::from_rgb(38, 26, 79);
+pub const BLUE40: Color32 = Color32::from_rgb(58, 36, 130);
+pub const BLUE50: Color32 = Color32::from_rgb(86, 49, 194);
+pub const BLUE60: Color32 = Color32::from_rgb(116, 72, 240);
+pub const BLUE70: Color32 = Color32::from_rgb(141, 107, 245);
+pub const BLUE80: Color32 = Color32::from_rgb(173, 149, 255);
+pub const BLUE90: Color32 = Color32::from_rgb(194, 176, 255);
+pub const BLUE95: Color32 = Color32::from_rgb(220, 210, 255);
+pub const BLUE99: Color32 = Color32::from_rgb(242, 238, 255);
 
 pub const AMBER10: Color32 = Color32::from_rgb(27, 21, 9);
 pub const AMBER20: Color32 = Color32::from_rgb(65, 48, 1);
@@ -37,17 +37,17 @@ pub const PURPLE90: Color32 = Color32::from_rgb(205, 166, 238);
 pub const PURPLE95: Color32 = Color32::from_rgb(234, 206, 253);
 pub const PURPLE99: Color32 = Color32::from_rgb(243, 235, 249);
 
-pub const GREY_BLUE10: Color32 = Color32::from_rgb(16, 23, 37);
-pub const GREY_BLUE20: Color32 = Color32::from_rgb(24, 32, 49);
-pub const GREY_BLUE30: Color32 = Color32::from_rgb(32, 45, 71);
-pub const GREY_BLUE40: Color32 = Color32::from_rgb(46, 62, 91);
-pub const GREY_BLUE50: Color32 = Color32::from_rgb(73, 93, 130);
-pub const GREY_BLUE60: Color32 = Color32::from_rgb(98, 120, 158);
-pub const GREY_BLUE70: Color32 = Color32::from_rgb(116, 139, 179);
-pub const GREY_BLUE80: Color32 = Color32::from_rgb(155, 177, 211);
-pub const GREY_BLUE90: Color32 = Color32::from_rgb(171, 190, 218);
-pub const GREY_BLUE95: Color32 = Color32::from_rgb(200, 215, 238);
-pub const GREY_BLUE99: Color32 = Color32::from_rgb(220, 238, 255);
+pub const GREY_BLUE10: Color32 = Color32::from_rgb(18, 15, 28);
+pub const GREY_BLUE20: Color32 = Color32::from_rgb(27, 23, 41);
+pub const GREY_BLUE30: Color32 = Color32::from_rgb(40, 34, 59);
+pub const GREY_BLUE40: Color32 = Color32::from_rgb(56, 48, 80);
+pub const GREY_BLUE50: Color32 = Color32::from_rgb(81, 72, 110);
+pub const GREY_BLUE60: Color32 = Color32::from_rgb(108, 99, 140);
+pub const GREY_BLUE70: Color32 = Color32::from_rgb(134, 124, 168);
+pub const GREY_BLUE80: Color32 = Color32::from_rgb(169, 159, 202);
+pub const GREY_BLUE90: Color32 = Color32::from_rgb(186, 177, 216);
+pub const GREY_BLUE95: Color32 = Color32::from_rgb(211, 205, 236);
+pub const GREY_BLUE99: Color32 = Color32::from_rgb(235, 231, 255);
 
 pub const GREY10: Color32 = Color32::from_rgb(22, 24, 31);
 pub const GREY20: Color32 = Color32::from_rgb(37, 42, 49);
@@ -61,14 +61,14 @@ pub const GREY90: Color32 = Color32::from_rgb(224, 231, 240);
 pub const GREY95: Color32 = Color32::from_rgb(235, 241, 250);
 pub const GREY99: Color32 = Color32::from_rgb(237, 247, 254);
 
-pub const CONTAINER_LOWEST: Color32 = Color32::from_rgb(20, 29, 42);
-pub const CONTAINER_LOW: Color32 = Color32::from_rgb(24, 34, 55);
-pub const CONTAINER: Color32 = Color32::from_rgb(24, 39, 62);
-pub const CONTAINER_HIGH: Color32 = Color32::from_rgb(28, 43, 70);
-pub const CONTAINER_HIGHEST: Color32 = Color32::from_rgb(28, 48, 79);
-pub const CONTAINER_HIGHEST_PLUS_1: Color32 = Color32::from_rgb(31, 51, 85);
-pub const CONTAINER_HIGHEST_PLUS_2: Color32 = Color32::from_rgb(32, 55, 92);
-pub const CONTAINER_HIGHEST_PLUS_3: Color32 = Color32::from_rgb(33, 57, 97);
+pub const CONTAINER_LOWEST: Color32 = Color32::from_rgb(21, 17, 32);
+pub const CONTAINER_LOW: Color32 = Color32::from_rgb(26, 21, 41);
+pub const CONTAINER: Color32 = Color32::from_rgb(31, 25, 49);
+pub const CONTAINER_HIGH: Color32 = Color32::from_rgb(36, 29, 58);
+pub const CONTAINER_HIGHEST: Color32 = Color32::from_rgb(41, 32, 66);
+pub const CONTAINER_HIGHEST_PLUS_1: Color32 = Color32::from_rgb(45, 35, 72);
+pub const CONTAINER_HIGHEST_PLUS_2: Color32 = Color32::from_rgb(49, 38, 79);
+pub const CONTAINER_HIGHEST_PLUS_3: Color32 = Color32::from_rgb(53, 41, 85);
 
 pub const ZERG: Color32 = Color32::from_rgb(193, 163, 245);
 pub const PROTOSS: Color32 = Color32::from_rgb(234, 211, 109);

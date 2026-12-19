@@ -37,7 +37,7 @@ export default class SystemTray {
     readonly onQuitClick: () => void,
   ) {
     this.systemTray = new Tray(NORMAL_ICON)
-    this.systemTray.setToolTip(app.name)
+    this.systemTray.setToolTip('Unspire')
     this.systemTray.setContextMenu(this.buildContextMenu())
     this.systemTray.on('click', this.onTrayClick)
   }
