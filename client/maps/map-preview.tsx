@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { ReadonlyDeep } from 'type-fest'
+import { GameType } from '../../common/games/game-type'
 import { MapInfoJson, SbMapId } from '../../common/maps'
 import { CommonDialogProps } from '../dialogs/common-dialog-props'
 import { AutoSizeImage } from '../dom/auto-size-image'
@@ -14,7 +15,9 @@ import { Slider } from '../material/slider'
 import { useValueAsRef } from '../react/state-hooks'
 import { useAppDispatch, useAppSelector } from '../redux-hooks'
 import { ContainerLevel, containerStyles } from '../styles/colors'
+import { labelLarge } from '../styles/typography'
 import { batchGetMapInfo } from './action-creators'
+import { formatMapStats } from './map-stats'
 
 const ZOOM_MIN = 1
 const ZOOM_MAX = 4
@@ -39,9 +42,14 @@ const StyledDialog = styled(Dialog)`
 
 export interface MapPreviewDialogProps extends CommonDialogProps {
   mapId: SbMapId
+  gameType?: GameType
 }
 
-export function MapPreviewDialog({ mapId, onCancel }: MapPreviewDialogProps) {
+export function MapPreviewDialog({
+  mapId,
+  gameType = GameType.Melee,
+  onCancel,
+}: MapPreviewDialogProps) {
   const dispatch = useAppDispatch()
   const map = useAppSelector(s => s.maps.byId.get(mapId))
   useEffect(() => {
@@ -63,7 +71,7 @@ export function MapPreviewDialog({ mapId, onCancel }: MapPreviewDialogProps) {
       fullBleed={true}
       showCloseButton={true}
       title={map?.name ?? ''}>
-      {map ? <ZoomableMapImage map={map} /> : null}
+      {map ? <ZoomableMapImage map={map} gameType={gameType} /> : null}
     </StyledDialog>
   )
 }
@@ -125,7 +133,25 @@ const StyledSlider = styled(Slider)`
   width: 156px;
 `
 
-const ZoomableMapImage = ({ map }: { map: ReadonlyDeep<MapInfoJson> }) => {
+const PreviewStats = styled.div`
+  ${labelLarge};
+  ${containerStyles(ContainerLevel.High)};
+  ${elevationPlus2};
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  pointer-events: none;
+`
+
+const ZoomableMapImage = ({
+  map,
+  gameType,
+}: {
+  map: ReadonlyDeep<MapInfoJson>
+  gameType: GameType
+}) => {
   const { t } = useTranslation()
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -246,6 +272,7 @@ const ZoomableMapImage = ({ map }: { map: ReadonlyDeep<MapInfoJson> }) => {
         onMouseDown={onMouseDown}
       />
 
+      <PreviewStats>{formatMapStats(map.mapData, gameType, t)}</PreviewStats>
       <ControlsContainer>
         <StyledIconButton
           icon={<MaterialIcon icon='zoom_out' size={20} />}

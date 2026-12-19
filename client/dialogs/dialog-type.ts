@@ -1,4 +1,5 @@
 import { ChannelPermissions, SbChannelId } from '../../common/chat'
+import { GameType } from '../../common/games/game-type'
 import { GameRecordJson } from '../../common/games/games'
 import { TranslationLanguage } from '../../common/i18n'
 import { ClientLeagueUserChangeJson, LeagueId, LeagueJson } from '../../common/leagues/leagues'
@@ -358,6 +359,7 @@ type MapPreviewDialogPayload = BaseDialogPayload<
   typeof DialogType.MapPreview,
   {
     mapId: SbMapId
+    gameType?: GameType
   }
 >
 type GameVerificationFailedDialogPayload = BaseDialogPayload<

@@ -995,6 +995,13 @@ unsafe extern "C" fn console_dialog_event_handler(
         let bw = get_bw();
         let control = Control::new(ctrl);
         let name = control.string();
+        // Keep status changes and hotkeys flowing while the compact card owns the mouse.
+        if name == "StatData"
+            && bw.compact_status.load(Ordering::Relaxed)
+            && is_pointer_event(event)
+        {
+            return 0;
+        }
         if bw.console_dialog_hidden(name)
             && !allow_event_on_hidden_dialog(event)
             && !(name == MENU_BUTTON_DIALOG && !is_pointer_event(event))

@@ -29,6 +29,46 @@ impl BwScr {
         self.console_hidden_state.load(Ordering::Relaxed)
     }
 
+    pub fn console_art_hidden(&self) -> bool {
+        self.console_hidden() || self.compact_hud_scale.load(Ordering::Relaxed) != 0
+    }
+
+    /// Resize only the band's share of the viewport. The minimap, menu, portrait, orders
+    /// and any interactive status display remain at the game's own dialog coordinates.
+    pub unsafe fn set_compact_hud(
+        &self,
+        first_dialog: Option<Dialog>,
+        dock: Option<overlay_ui::compact_hud::Dock>,
+    ) {
+        let scale = dock.map_or(0, |d| u32::from(d.scale));
+        let status = dock.is_some_and(|d| d.native.is_none());
+        unsafe {
+            if self.compact_status.swap(status, Ordering::Relaxed) != status {
+                for dialog in bw::iter_dialogs(first_dialog) {
+                    if dialog.as_control().string() == "StatData" {
+                        set_dialog_visible(dialog, !status && !self.console_hidden());
+                    }
+                }
+            }
+            if self.compact_hud_scale.swap(scale, Ordering::Relaxed) != scale {
+                let original = f32::from_bits(
+                    self.original_game_screen_height_ratio
+                        .load(Ordering::Relaxed),
+                );
+                if original > 0.0 && original <= 1.0 && !self.console_hidden() {
+                    let height = if scale == 0 {
+                        original
+                    } else {
+                        1.0 - (1.0 - original) * scale as f32 / 100.0
+                    };
+                    super::rally::resize_at_zoom(self.zoom.resolve(), || {
+                        self.set_game_screen_height(height)
+                    });
+                }
+            }
+        }
+    }
+
     pub fn minimap_hidden(&self) -> bool {
         self.minimap_hidden_state.load(Ordering::Relaxed)
     }

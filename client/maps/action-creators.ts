@@ -1,6 +1,7 @@
 import prettyBytes from 'pretty-bytes'
 import { getErrorStack } from '../../common/errors'
 import { FilesErrorCode } from '../../common/files'
+import { GameType } from '../../common/games/game-type'
 import {
   GetBatchMapInfoResponse,
   GetFavoritedMapsQueryParams,
@@ -280,8 +281,8 @@ export function batchGetMapInfo(mapId: SbMapId, maxCacheAgeMillis = 60000): Thun
   }
 }
 
-export function openMapPreviewDialog(mapId: SbMapId) {
-  return openDialog({ type: DialogType.MapPreview, initData: { mapId } })
+export function openMapPreviewDialog(mapId: SbMapId, gameType?: GameType) {
+  return openDialog({ type: DialogType.MapPreview, initData: { mapId, gameType } })
 }
 
 export function openMapDownloadDialog(mapId: SbMapId) {

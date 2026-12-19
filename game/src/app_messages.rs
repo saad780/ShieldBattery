@@ -614,6 +614,7 @@ pub enum MatchmakingDivision {
 #[serde(rename_all = "camelCase")]
 pub struct ServerConfig {
     pub server_url: String,
+    pub private_route: Option<std::net::Ipv4Addr>,
 }
 
 /// What this client's requests to the server about its own game are made with: where the server

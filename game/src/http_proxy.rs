@@ -270,6 +270,7 @@ impl AsyncWrite for ProxyStream {
 #[derive(Clone)]
 pub struct ProxyConnector {
     inner: HttpConnector,
+    private_route: Option<std::net::SocketAddrV4>,
 }
 
 impl ProxyConnector {
@@ -277,7 +278,16 @@ impl ProxyConnector {
         let mut inner = HttpConnector::new();
         // The TLS layer above needs to see https URIs; without this the connector rejects them.
         inner.enforce_http(false);
-        ProxyConnector { inner }
+        ProxyConnector {
+            inner,
+            private_route: None,
+        }
+    }
+
+    /// Only the pinned client's TCP destination changes. TLS and the Host header
+    /// use the advertised server address, as they do in the desktop launcher.
+    pub fn set_private_route(&mut self, host: std::net::Ipv4Addr, port: u16) {
+        self.private_route = Some(std::net::SocketAddrV4::new(host, port));
     }
 }
 
@@ -292,6 +302,12 @@ impl Service<Uri> for ProxyConnector {
     }
 
     fn call(&mut self, uri: Uri) -> Self::Future {
+        if let Some(route) = self.private_route {
+            return Box::pin(async move {
+                let stream = TcpStream::connect(route).await?;
+                Ok(ProxyStream::wrap(stream, false))
+            });
+        }
         let proxy = CONFIG.proxy_for(&uri).map(|proxy| proxy.to_string());
         let Some(proxy) = proxy else {
             let mut inner = self.inner.clone();

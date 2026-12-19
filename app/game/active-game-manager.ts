@@ -48,6 +48,7 @@ import {
 import { SbUserId } from '../../common/users/sb-user-id'
 import { gameLogBaseName } from '../log-paths'
 import log from '../logger'
+import { privateGameRoute } from '../rally-server'
 import { applyLaunchOverridesToSettings, startsInSd } from '../scr-launch-overrides'
 import { LocalSettingsManager, ScrSettingsManager } from '../settings'
 import { isRunningUnderWine } from '../wine'
@@ -802,7 +803,14 @@ export class ActiveGameManager extends EventEmitter<ActiveGameManagerEvents> {
 
     this.emit('gameCommand', id, 'localUser', config.localUser)
     this.emit('gameCommand', id, 'blockedUsers', config.blockedUsers)
-    this.emit('gameCommand', id, 'serverConfig', config.serverConfig)
+    const serverUrl = config.serverConfig?.serverUrl
+    this.emit('gameCommand', id, 'serverConfig', {
+      serverUrl,
+      privateRoute: privateGameRoute(
+        serverUrl?.replace(/\/$/, '') === process.env.SB_SERVER ? process.env.SB_SERVER : undefined,
+        app.commandLine?.getSwitchValue('host-resolver-rules') ?? '',
+      ),
+    })
     this.emit('gameCommand', id, 'settings', {
       local,
       scr: applyLaunchOverridesToSettings(await this.scrSettings.get(), {

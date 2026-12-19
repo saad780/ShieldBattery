@@ -7,15 +7,17 @@ RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/Sh
 1. Download the same **RallyRoom-Windows** artifact from a successful **RallyRoom Windows** workflow run on the `rallyroom` branch. Extract the archive. The automated build is unsigned. Windows application control may prevent installation or game launch. Keep Windows security enabled.
 2. Open the app, enter the operator's IPv4 address and connect over HTTPS. Use **Copy server address** to share the address privately. The launcher saves up to eight successful addresses on this PC. Accounts are kept separate by server.
 3. Create an account with a one-use invitation. The operator should create the first account, which has permission to grant administrative rights. A lobby join code and a registration invitation serve different purposes.
-4. Host a custom lobby. Choose a map that everyone has permission to use. Add players or computers and choose the usual match options. Use **Gameplay enhancements** when hosting or editing the lobby. Use Map Settings games keep the original controls.
+4. Host a custom lobby. Choose a map that everyone has permission to use. The map picker and enlarged preview show playable slots for the selected game type and dimensions in tiles. The countdown shows the map image. Add players or computers and choose the usual match options. Use **Gameplay enhancements** when hosting or editing the lobby. Use Map Settings games keep the original controls.
 5. **Casual** enables the wider view, 48-unit selection, multiple buildings, extended control groups, shortcuts and recovery options. **Disable all** selects **Classic**. Check individual options or set a limit from 12 to 48 to customize the lobby. **Save preset** stores one custom preset locally. The host decides what is available to everyone.
 6. During play, open the **F10** menu to switch permitted controls off or back on locally. Recovery and the disconnect timer stay fixed at match start.
 
 | Control | Effect when enabled |
 | --- | --- |
 | Wider view | In HD, start at 1.5× width. Scroll down over the map to zoom out to 2× or up to return to 1×. The F10 readout shows the measured width. Small maps limit the maximum. |
+| F10 → Compact HUD | Optional full-width frame in your race's colors. The center starts at 67% height for the 1.5× view. Adjust it from 65% to 90%. Click a single unit's card to see full details until the selection changes. The minimap, portrait, orders, queues and cargo keep their usual click targets. |
 | Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
 | Double-click a unit | Select your matching units on screen, up to the lobby limit of 12–48. |
+| Double-click a building | With **Multiple buildings** enabled, select your matching buildings on screen up to the lobby limit. Double-click any Hatchery, Lair or Hive to select all three types together. The clicked building stays primary. |
 | Drag over buildings | Select several buildings. The primary building supplies the command card. |
 | Ctrl + number, Shift + number, number | Save, extend or recall a group |
 | F2 | Select available army units up to the current limit |

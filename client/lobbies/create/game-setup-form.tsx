@@ -201,12 +201,12 @@ const EmptyMapText = styled.div`
 
 const RecentMapsGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
   gap: 8px;
 `
 
 const RecentMapWrapper = styled.div<{ $selected: boolean }>`
-  aspect-ratio: 1;
+  min-width: 0;
   padding: 1px;
   border-radius: 6px;
   border: 2px solid ${props => (props.$selected ? 'var(--theme-amber)' : 'transparent')};
@@ -306,6 +306,8 @@ function RecentMapEntry({
         hasFavoriteAction={false}
         hasMapPreviewAction={false}
         hasRegenMapImageAction={false}
+        showInfoLayer={true}
+        mapStatsFor={gameType}
         onClick={disabled ? undefined : onClick}
       />
     </RecentMapWrapper>
@@ -571,6 +573,7 @@ export function GameSetupForm({
                   forceAspectRatio={1}
                   size={512}
                   showInfoLayer={true}
+                  previewGameType={gameType}
                   hasMapPoolChips={true}
                   onClick={disabled ? undefined : onChangeMap}
                 />

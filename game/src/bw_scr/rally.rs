@@ -8,9 +8,11 @@ use super::draw_overlay::{BwVars, player_portrait};
 use crate::bw::{self, commands::id};
 use bw_dat::{Unit, UnitArray, unit};
 use egui::{Color32, Modifiers, Pos2, Rect, pos2};
+use overlay_ui::compact_hud::Dock;
+use overlay_ui::observer::RaceView;
 use overlay_ui::observer::{SelectedUnitClick, render_player_selection};
 use parking_lot::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 #[derive(Default)]
 struct Selection {
@@ -35,6 +37,12 @@ pub(super) fn camera_scale(requested: f32, native: f32) -> f32 {
             (1.0 / MAX_VIEW_WIDTH..1.0).contains(&target) && (requested - target).abs() < 0.0001
         })
         .unwrap_or(native)
+}
+
+pub(super) fn resize_at_zoom(scale: f32, resize: impl FnOnce()) {
+    let previous = CAMERA_REQUEST.replace(Some(scale));
+    resize();
+    CAMERA_REQUEST.set(previous);
 }
 
 #[cfg(test)]
@@ -151,13 +159,115 @@ pub(super) fn expand(command: &[u8]) -> Option<Vec<Vec<u8>>> {
     Some(batches(&tags, selection.buildings, command))
 }
 
+/// An upgrade can change the available commands without changing which bases are
+/// selected together. Keep the real unit IDs for the command card and production.
+fn selection_kind(id: bw_dat::UnitId) -> bw_dat::UnitId {
+    match id {
+        unit::LAIR | unit::HIVE => unit::HATCHERY,
+        _ => id,
+    }
+}
+
+struct BuildingClick {
+    tag: u32,
+    pos: Pos2,
+    time: Instant,
+}
+
+impl BuildingClick {
+    fn follows(&self, first: &Self, interval: Duration) -> bool {
+        self.tag == first.tag
+            && self.pos.distance(first.pos) <= 5.0
+            && self.time.duration_since(first.time) <= interval
+    }
+}
+
+#[cfg(test)]
+mod double_click_tests {
+    use super::*;
+
+    #[test]
+    fn building_clicks_work_independently_of_the_expanded_unit_limit() {
+        let pos = pos2(200.0, 100.0);
+        for cap in [12, 24, 48] {
+            let enabled = controls(VERSION | BUILDINGS | ((cap - 12) << 9));
+            let mut controls = Controls {
+                enabled,
+                can_use_keys: true,
+                ..Controls::default()
+            };
+            for _ in 0..2 {
+                controls.pointer(pos, true, false);
+                controls.pointer(pos, false, false);
+            }
+            assert!(matches!(
+                controls.pending.as_slice(),
+                [Action::SameType(..), Action::SameType(..)]
+            ));
+            let candidates = (1..=60).map(|tag| (tag, tag == 60));
+            let selected = extend_type_selection(&[60], candidates, limit(enabled)).unwrap();
+            assert_eq!(selected.len(), cap as usize);
+            assert_eq!(selected[0], 60);
+            assert!(!selected[1..].contains(&60));
+        }
+    }
+
+    #[test]
+    fn only_a_quick_second_click_on_the_same_building_counts() {
+        let interval = Duration::from_millis(400);
+        let start = Instant::now();
+        let click = |tag, x, ms| BuildingClick {
+            tag,
+            pos: pos2(x, 100.0),
+            time: start + Duration::from_millis(ms),
+        };
+        let first = click(20, 100.0, 0);
+        assert!(click(20, 103.0, 200).follows(&first, interval));
+        assert!(!click(21, 100.0, 200).follows(&first, interval));
+        assert!(!click(20, 120.0, 200).follows(&first, interval));
+        assert!(!click(20, 100.0, 401).follows(&first, interval));
+    }
+
+    #[test]
+    fn each_zerg_base_selects_all_tiers_with_the_clicked_base_first() {
+        let buildings = [
+            (1, unit::HATCHERY),
+            (2, unit::LAIR),
+            (3, unit::HIVE),
+            (4, unit::HATCHERY),
+            (5, unit::SPAWNING_POOL),
+            (6, unit::NEXUS),
+            (7, unit::NEXUS),
+        ];
+        for (clicked, id) in buildings {
+            let matches = buildings
+                .into_iter()
+                .filter(|&(_, other)| selection_kind(other) == selection_kind(id))
+                .map(|(tag, _)| (tag, tag == clicked));
+            let tags = extend_type_selection(&[clicked], matches, limit(BUILDINGS));
+            match clicked {
+                1..=4 => {
+                    let mut tags = tags.unwrap();
+                    assert_eq!(tags[0], clicked);
+                    tags.sort_unstable();
+                    assert_eq!(tags, [1, 2, 3, 4]);
+                }
+                5 => assert!(tags.is_none()),
+                6 => assert_eq!(tags.unwrap(), [6, 7]),
+                7 => assert_eq!(tags.unwrap(), [7, 6]),
+                _ => unreachable!(),
+            }
+        }
+    }
+}
+
 enum Action {
     Portrait(u32, SelectedUnitClick),
     Army,
     Idle,
     Cycle,
     Group(usize, bool, bool),
-    SameType(Pos2),
+    SameType(Pos2, Instant),
     Box(Rect, bool, Vec<u32>),
 }
 
@@ -169,6 +279,11 @@ pub(super) struct Controls {
     camera: CameraZoom,
     zoom_notice: Option<Instant>,
     start: Option<(Pos2, Vec<u32>)>,
+    building_click: Option<BuildingClick>,
+    show_controls: bool,
+    compact: bool,
+    hud_percent: u8,
+    detailed_unit: Option<u32>,
     pending: Vec<Action>,
     groups: [Vec<u32>; 10],
     workers: workers::Workers,
@@ -210,9 +325,10 @@ impl Controls {
             if start.distance(pos) > 5.0 {
                 self.pending
                     .push(Action::Box(Rect::from_two_pos(start, pos), shift, saved));
-            } else if !shift && self.enabled & LIMIT != 0 {
-                // Let SC:R recognize double-clicks and Ctrl-clicks, including its own hit test.
-                self.pending.push(Action::SameType(pos));
+            } else if !shift {
+                self.pending.push(Action::SameType(pos, Instant::now()));
+            } else {
+                self.building_click = None;
             }
         }
     }
@@ -240,9 +356,7 @@ impl Controls {
             };
             // Let the engine update the projection, scroll bounds and coordinate conversion
             // together. Pre-setting zoom can leave the scale changed and the view untouched.
-            CAMERA_REQUEST.set(bw.is_hd.then_some(target));
-            (game.update_game_screen_size)(target);
-            CAMERA_REQUEST.set(None);
+            resize_at_zoom(target, || (game.update_game_screen_size)(target));
             let width = game.game_screen_width_bwpx.resolve();
             let scale = game.zoom.resolve();
             debug!(
@@ -313,21 +427,30 @@ impl Controls {
         } else {
             0
         };
-        if allowed != self.allowed {
+        // Classic lobbies can change the local HUD without enabling gameplay shortcuts.
+        let show_controls = allowed != 0
+            || (mask & !(128 | 256) == VERSION
+                && bw.game_started
+                && !bw.is_replay_or_obs
+                && bw.local_player_id < 8);
+        if allowed != self.allowed || show_controls != self.show_controls {
             *ACTIVE.lock() = None;
             *self = Self {
                 allowed,
+                show_controls,
                 enabled: allowed,
+                hud_percent: 67,
                 ..Default::default()
             };
         }
         mining::step(bw, self.enabled & AUTO_MINE != 0);
-        if allowed == 0 {
+        if !show_controls {
             return;
         }
         self.can_use_keys = accepts_input;
         if !accepts_input {
             self.start = None;
+            self.building_click = None;
         }
         self.zoom(bw);
         let Some(array) = bw.units else {
@@ -370,6 +493,7 @@ impl Controls {
             self.cycle.clear();
         }
         for action in std::mem::take(&mut self.pending) {
+            let previous_click = self.building_click.take();
             let owned = bw.active_units.filter(|&u| available(u, player));
             let mut tags: Vec<u32> = match action {
                 Action::Portrait(tag, click) => {
@@ -472,32 +596,17 @@ impl Controls {
                         .filter(|&tag| resolve(array, tag, player).is_some_and(|u| u.id() == kind))
                         .collect()
                 }
-                Action::SameType(pos) => {
-                    // A single click returns one unit. Only a full native type selection needs
-                    // extending. Keep its first twelve in order for the command card and batches.
-                    if !accepts_input || current.len() != 12 || self.enabled & LIMIT == 0 {
-                        continue;
-                    }
-                    let Some(first) = resolve(array, current[0], player) else {
-                        continue;
-                    };
-                    let kind = first.id();
-                    if kind.is_building()
-                        || !bw
-                            .client_selection
-                            .iter()
-                            .flatten()
-                            .all(|u| u.id() == kind && bw.map_view.contains(&u.position()))
-                    {
-                        continue;
-                    }
+                Action::SameType(pos, time) => {
                     let view = bw.map_view;
                     let scale = width / view.width.max(1) as f32;
-                    if pos.y >= view.height as f32 * scale {
+                    if !accepts_input || pos.y >= view.height as f32 * scale {
                         continue;
                     }
-                    let visible = owned.filter(|u| u.id() == kind && view.contains(&u.position()));
-                    let candidates = visible.map(|unit| {
+                    let Some(first) = bw.client_selection[0].filter(|&u| available(u, player))
+                    else {
+                        continue;
+                    };
+                    let near_pointer = |unit: Unit| {
                         let bounds = unit.collision_rect();
                         let center = screen_point(bw, unit, width);
                         let size = egui::vec2(
@@ -506,13 +615,53 @@ impl Controls {
                         );
                         // Unit art can extend beyond the collision box. An empty click elsewhere
                         // on the map must not expand an unchanged twelve-unit control group.
-                        let near = Rect::from_center_size(center, size * scale)
+                        Rect::from_center_size(center, size * scale)
                             .expand(16.0 * scale)
-                            .contains(pos);
-                        (array.to_unique_id(unit), near)
-                    });
+                            .contains(pos)
+                    };
+                    let kind = selection_kind(first.id());
+                    let clicked = array.to_unique_id(first);
+                    let primary = if first.id().is_building() {
+                        // SC:R selects one building on either click. Raw mouse input delivers
+                        // two ordinary presses, so pair releases using the system interval.
+                        if self.enabled & BUILDINGS == 0
+                            || !view.contains(&first.position())
+                            || !near_pointer(first)
+                        {
+                            continue;
+                        }
+                        let click = BuildingClick {
+                            tag: clicked,
+                            pos,
+                            time,
+                        };
+                        let interval = unsafe { winapi::um::winuser::GetDoubleClickTime() };
+                        if !previous_click.is_some_and(|c| {
+                            click.follows(&c, Duration::from_millis(interval.into()))
+                        }) {
+                            self.building_click = Some(click);
+                            continue;
+                        }
+                        std::slice::from_ref(&clicked)
+                    } else {
+                        // Keep SC:R's first twelve in order for unit double-clicks and Ctrl-clicks.
+                        if self.enabled & LIMIT == 0
+                            || current.len() != 12
+                            || !bw
+                                .client_selection
+                                .iter()
+                                .flatten()
+                                .all(|u| u.id() == kind && view.contains(&u.position()))
+                        {
+                            continue;
+                        }
+                        current.as_slice()
+                    };
+                    let candidates = owned
+                        .filter(|u| selection_kind(u.id()) == kind && view.contains(&u.position()))
+                        .map(|u| (array.to_unique_id(u), near_pointer(u)));
                     let Some(tags) =
-                        extend_type_selection(&current, candidates, limit(self.enabled))
+                        extend_type_selection(primary, candidates, limit(self.enabled))
                     else {
                         continue;
                     };
@@ -565,8 +714,38 @@ impl Controls {
         Some(button.rect)
     }
 
-    pub(super) fn draw(&mut self, ui: &egui::Ui, bw: &BwVars, menu: bool) -> Option<Rect> {
-        if self.allowed == 0 {
+    pub(super) fn dock(&mut self, bw: &BwVars, screen: Rect, race: RaceView) -> Option<Dock> {
+        if !self.compact || !self.show_controls || !bw.game_started || bw.is_replay_or_obs {
+            return None;
+        }
+        let array = bw.units?;
+        let first = bw.client_selection[0];
+        if first.map(|u| array.to_unique_id(u)) != self.detailed_unit {
+            self.detailed_unit = None;
+        }
+        // Native cargo, production and upgrade controls must keep receiving their own clicks.
+        let native = first
+            .filter(|&u| {
+                bw.client_selection[1].is_none()
+                    && (self.detailed_unit.is_some()
+                        || !available(u, bw.local_player_id)
+                        || u.id().is_building()
+                        || !u.is_completed()
+                        || u.has_loaded_units()
+                        || unsafe { (**u).build_queue.iter().any(|&id| id != unit::NONE.0) })
+            })
+            .map(|_| selection_panel(bw, screen, false, 1));
+        Some(Dock::new(screen, race, self.hud_percent, native))
+    }
+
+    pub(super) fn draw(
+        &mut self,
+        ui: &egui::Ui,
+        bw: &BwVars,
+        menu: bool,
+        dock: Option<Dock>,
+    ) -> Option<Rect> {
+        if !self.show_controls {
             return None;
         }
         let ctx = ui.ctx();
@@ -588,12 +767,33 @@ impl Controls {
                     Color32::WHITE,
                 );
             }
-            let active = ACTIVE.lock();
-            let selection = active.as_ref()?;
-            let buildings = selection.buildings;
-            let tags = selection.tags.clone();
-            drop(active);
             let array = bw.units?;
+            let extended = ACTIVE
+                .lock()
+                .as_ref()
+                .map(|s| (s.buildings, s.tags.clone()));
+            let (buildings, tags) = if let Some(selection) = extended {
+                selection
+            } else {
+                let dock = dock.filter(|d| d.native.is_none())?;
+                let units = bw
+                    .client_selection
+                    .iter()
+                    .flatten()
+                    .copied()
+                    .filter(|&u| available(u, bw.local_player_id));
+                let tags: Vec<_> = units.map(|u| array.to_unique_id(u)).collect();
+                if tags.len() <= 1 {
+                    if let Some(&tag) = tags.first()
+                        && let Some(unit) = resolve(array, tag, bw.local_player_id)
+                        && dock.unit(ui, &player_portrait(bw, unit))
+                    {
+                        self.detailed_unit = Some(tag);
+                    }
+                    return Some(dock.center);
+                }
+                (false, tags)
+            };
             let painter = ctx.layer_painter(egui::LayerId::background());
             let mut portraits = Vec::with_capacity(tags.len());
             for tag in tags {
@@ -609,7 +809,14 @@ impl Controls {
                 egui::FontId::proportional(16.0),
                 Color32::WHITE,
             );
-            let panel = selection_panel(bw, screen, buildings, portraits.len());
+            let panel = match dock {
+                Some(dock) if !buildings => dock.roster(),
+                Some(dock) => {
+                    let area = selection_panel(bw, screen, true, portraits.len());
+                    area.with_min_y(area.bottom() - area.height() * f32::from(dock.scale) / 100.)
+                }
+                None => selection_panel(bw, screen, buildings, portraits.len()),
+            };
             if let Some(click) = render_player_selection(ui, panel, &portraits) {
                 let index = match click {
                     SelectedUnitClick::Pick(i)
@@ -640,6 +847,15 @@ impl Controls {
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
                 ui.strong("Personal controls");
+                ui.checkbox(&mut self.compact, "Compact HUD · race theme");
+                if self.compact {
+                    ui.add(
+                        egui::Slider::new(&mut self.hud_percent, 65..=90)
+                            .suffix("%")
+                            .text("Panel height"),
+                    );
+                    ui.label("Click a unit card for full details.");
+                }
                 for (flag, label) in [
                     (ZOOM, "Extended zoom (up to 2×)"),
                     (LIMIT, "Expanded selection"),
@@ -682,10 +898,13 @@ impl Controls {
                 ui.horizontal(|ui| {
                     if ui.button("All off").clicked() {
                         self.enabled = 0;
+                        self.compact = false;
                     }
                     if ui.button("Lobby defaults").clicked() {
                         self.enabled = self.allowed;
                         self.camera.width = DEFAULT_VIEW_WIDTH;
+                        self.compact = false;
+                        self.hud_percent = 67;
                     }
                 });
             });

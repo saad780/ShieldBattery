@@ -990,6 +990,8 @@ impl BwScr {
             original_game_screen_height_ratio: AtomicU32::new(0),
             obs_ui_init_as_player: AtomicBool::new(false),
             console_hidden_state: AtomicBool::new(false),
+            compact_hud_scale: AtomicU32::new(0),
+            compact_status: AtomicBool::new(false),
             followed_unit: Mutex::new(None),
             minimap_hidden_state: AtomicBool::new(false),
             command_panel_hidden_state: AtomicBool::new(false),

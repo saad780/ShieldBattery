@@ -466,6 +466,7 @@ export function ReduxMapThumbnail({
   hasRegenMapImageAction = true,
   hasMapPoolChips = false,
   mapStatsFor,
+  previewGameType = mapStatsFor,
   ...props
 }: Simplify<
   Omit<
@@ -481,6 +482,7 @@ export function ReduxMapThumbnail({
     mapId: SbMapId
     /** Show player capacity for this game type and the map dimensions in the info layer. */
     mapStatsFor?: GameType
+    previewGameType?: GameType
     hasMapDetailsAction?: boolean
     hasDownloadAction?: boolean
     hasFavoriteAction?: boolean
@@ -598,7 +600,9 @@ export function ReduxMapThumbnail({
             }
           : undefined
       }
-      onPreview={canPreviewMap ? () => dispatch(openMapPreviewDialog(map.id)) : undefined}
+      onPreview={
+        canPreviewMap ? () => dispatch(openMapPreviewDialog(map.id, previewGameType)) : undefined
+      }
       onRemove={
         canRemoveMap
           ? mapId => {

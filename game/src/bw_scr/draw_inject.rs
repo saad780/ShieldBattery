@@ -346,7 +346,14 @@ pub unsafe fn add_overlays(
     unsafe {
         update_textures(bw.renderer, state, &mut overlay_out.textures_delta);
         if let Some((square, primitives)) = overlay_out.behind_minimap.take() {
-            draw_behind_minimap(state, bw, ui, square, primitives);
+            draw_behind_minimap(
+                state,
+                bw,
+                ui,
+                square,
+                primitives,
+                overlay_out.dock.is_some(),
+            );
         }
         for (layer, primitives) in overlay_out.primitives.into_iter() {
             let (layer, render_target) = match screen {
@@ -396,6 +403,7 @@ unsafe fn draw_behind_minimap(
     ui: &RenderTarget,
     square: egui::Rect,
     primitives: Vec<egui::ClippedPrimitive>,
+    compact: bool,
 ) {
     /// How far outside the square, in shares of the screen, a draw can start and still be the
     /// minimap's: what rounding the square to the game's pixels and back leaves.
@@ -422,7 +430,10 @@ unsafe fn draw_behind_minimap(
                 }
                 let at = vertices.add(command.vertex_buffer_offset_bytes) as *const [f32; 2];
                 let [x, y] = at.read_unaligned();
-                across.contains(&x) && up.contains(&y)
+                // The compact frame also runs under the portrait and command card. Include
+                // their earlier draws, excluding corners of the full-screen world quad.
+                (across.contains(&x) && up.contains(&y))
+                    || (compact && x > 0.0 && x < 1.0 && (0.0..=0.36).contains(&y))
             })
             .map(|sort| (sort.layer, sort.index))
             .min();

@@ -87,9 +87,9 @@ static CLIENT: LazyLock<HyperClient> = LazyLock::new(|| {
 
 // Explicit private installations trust only the operator's local certificate for this IP.
 // rustls still validates the IP, validity and server authentication on every new connection.
-static PRIVATE_SERVER: OnceLock<(String, HyperClient)> = OnceLock::new();
+static PRIVATE_SERVER: OnceLock<(Uri, HyperClient)> = OnceLock::new();
 
-pub fn configure_private_server(origin: &str) {
+pub fn configure_private_server(origin: &str, route: Option<std::net::Ipv4Addr>) {
     use rally_point_client::transport::rustls::{
         ClientConfig, RootCertStore, pki_types::CertificateDer,
     };
@@ -119,21 +119,29 @@ pub fn configure_private_server(origin: &str) {
     let config = ClientConfig::builder()
         .with_root_certificates(store)
         .with_no_client_auth();
+    let mut transport = ProxyConnector::new();
+    if let Some(lan) = route.filter(|ip| ip.is_private()) {
+        transport.set_private_route(lan, uri.port_u16().unwrap_or(443));
+    }
     let connector = HttpsConnectorBuilder::new()
         .with_tls_config(config)
         .https_only()
         .enable_http1()
-        .wrap_connector(ProxyConnector::new());
+        .wrap_connector(transport);
     let client = Client::builder(TokioExecutor::new()).build(connector);
-    let _ = PRIVATE_SERVER.set((host.to_owned(), client));
+    let _ = PRIVATE_SERVER.set((uri, client));
 }
 
 // Each game runs in its own process. Give the renderer only bytes and a local cache key so an
 // image loader error can never display a signed URL or the private server address.
-static MAP_PREVIEW: OnceLock<std::sync::Arc<[u8]>> = OnceLock::new();
+static MAP_PREVIEW: OnceLock<Option<std::sync::Arc<[u8]>>> = OnceLock::new();
+
+pub fn map_preview_pending() -> bool {
+    MAP_PREVIEW.get().is_none()
+}
 
 pub fn map_preview() -> Option<std::sync::Arc<[u8]>> {
-    MAP_PREVIEW.get().cloned()
+    MAP_PREVIEW.get().cloned().flatten()
 }
 
 fn preview_uri(origin: &str, url: &str) -> Option<Uri> {
@@ -148,26 +156,36 @@ fn preview_uri(origin: &str, url: &str) -> Option<Uri> {
 
 /// Start fetching without holding up game initialization. Use the same pinned client as game
 /// results, since the general-purpose egui HTTP loader doesn't know the server certificate.
-pub fn preload_map_preview(origin: &str, url: &str) {
-    let Some(uri) = preview_uri(origin, url) else {
-        return;
-    };
+pub fn preload_map_preview(origin: &str, urls: [Option<&str>; 3]) {
+    let previews: Vec<_> = urls
+        .into_iter()
+        .flatten()
+        .filter_map(|url| preview_uri(origin, url))
+        .collect();
     tokio::spawn(async move {
-        let timeout = Duration::from_secs(6);
-        let request = Request::get(uri)
-            .header(ORIGIN, HeaderValue::from_static(GAME_ORIGIN))
-            .body(Full::new(Bytes::new()))
-            .expect("valid map preview request");
-        match tokio::time::timeout(timeout, send(request, timeout)).await {
-            Ok(Ok(bytes)) if bytes.starts_with(&[0xff, 0xd8, 0xff]) => {
-                let _ = MAP_PREVIEW.set(bytes.as_ref().into());
-                debug!(
-                    "Loading screen received map preview ({} bytes)",
-                    bytes.len()
-                );
+        // A missing file at one resolution should not cost the whole countdown.
+        let timeout = Duration::from_secs(2);
+        for uri in previews {
+            let request = Request::get(uri)
+                .header(ORIGIN, HeaderValue::from_static(GAME_ORIGIN))
+                .body(Full::new(Bytes::new()))
+                .expect("valid map preview request");
+            match tokio::time::timeout(timeout, send(request, timeout)).await {
+                Ok(Ok(bytes)) if bytes.starts_with(&[0xff, 0xd8, 0xff]) => {
+                    let _ = MAP_PREVIEW.set(Some(bytes.as_ref().into()));
+                    debug!(
+                        "Loading screen received map preview ({} bytes)",
+                        bytes.len()
+                    );
+                    return;
+                }
+                Ok(Err(_)) => debug!("Map preview request failed"),
+                Ok(Ok(_)) => debug!("Map preview was not a JPEG"),
+                Err(_) => debug!("Map preview timed out"),
             }
-            _ => warn!("Map preview unavailable, using map details"),
         }
+        let _ = MAP_PREVIEW.set(None);
+        warn!("Map preview unavailable");
     });
 }
 
@@ -239,7 +257,10 @@ fn base_request(url: &str) -> Result<hyper::http::request::Builder, Error> {
 async fn send(request: Request<Full<Bytes>>, timeout: Duration) -> Result<Bytes, Error> {
     let client = PRIVATE_SERVER
         .get()
-        .filter(|(host, _)| request.uri().host() == Some(host.as_str()))
+        .filter(|(origin, _)| {
+            request.uri().scheme() == origin.scheme()
+                && request.uri().authority() == origin.authority()
+        })
         .map_or(&*CLIENT, |(_, client)| client);
     let response = tokio::time::timeout(timeout, client.request(request))
         .await

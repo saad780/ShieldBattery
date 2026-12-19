@@ -1512,7 +1512,7 @@ impl BwScr {
                 // so there's small bug with clicks right after console is shown/hidden.
                 exe.hook_closure_address(
                     Console_HitTest,
-                    move |console, x, y, orig| match self.console_hidden() {
+                    move |console, x, y, orig| match self.console_art_hidden() {
                         true => 0,
                         false => orig(console, x, y),
                     },
@@ -1524,7 +1524,7 @@ impl BwScr {
                 let relative = (*vtable).draw.cast_usize() - base;
                 exe.hook_closure_address(
                     Console_Draw,
-                    move |console, orig| match self.console_hidden() {
+                    move |console, orig| match self.console_art_hidden() {
                         true => 0,
                         false => orig(console),
                     },
@@ -1543,7 +1543,7 @@ impl BwScr {
                 exe.hook_closure_address(
                     UpdateAndDrawParticles,
                     move |orig| {
-                        if !self.console_hidden() {
+                        if !self.console_art_hidden() {
                             orig();
                         }
                     },

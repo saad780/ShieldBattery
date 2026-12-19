@@ -754,17 +754,16 @@ fn tile_target(ui: &Ui, tile: Rect, index: usize, id: Id) -> Option<SelectedUnit
     }
 }
 
-/// The player's extended group shares the console's footprint. Keep the entire group visible
-/// at once, growing to twelve columns and four rows for a full 48-unit selection.
+/// Fit the group in the available console. Wider panels can use fewer rows for larger icons.
 fn player_tile(panel: Rect, count: usize, index: usize) -> Rect {
-    let columns = match count {
-        0..=12 => count.clamp(1, 6),
-        13..=16 => 8,
-        17..=30 => 10,
-        _ => 12,
-    };
-    let rows = count.div_ceil(columns).max(1);
-    let cell = (panel.width() / columns as f32).min(panel.height() / rows as f32);
+    let (cell, columns, rows) = (1..=4)
+        .map(|rows| {
+            let columns = count.div_ceil(rows).max(1);
+            let cell = (panel.width() / columns as f32).min(panel.height() / rows as f32);
+            (cell, columns, rows)
+        })
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .unwrap();
     let origin = panel.center() - vec2(columns as f32, rows as f32) * (cell * 0.5);
     let offset = vec2((index % columns) as f32, (index / columns) as f32) * cell;
     Rect::from_min_size(origin + offset, Vec2::splat(cell))
@@ -1909,6 +1908,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn wide_compact_panel_uses_three_rows_for_a_full_group() {
+        let panel = Rect::from_min_size(Pos2::ZERO, vec2(560., 76.));
+        let tile = |index| player_tile(panel, 48, index);
+        assert!(tile(0).height() >= 25.);
+        assert_eq!(tile(0).top(), tile(15).top());
+        assert!(tile(16).top() > tile(0).top());
+        assert!(panel.expand(0.001).contains_rect(tile(47)));
     }
 
     #[test]

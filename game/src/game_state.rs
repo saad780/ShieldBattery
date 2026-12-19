@@ -91,10 +91,15 @@ impl IncompleteInit {
         }
 
         let server = self.server_config.take().unwrap();
-        if let MapInfo::Game(map) = &info.map
-            && let Some(url) = map.image1024_url.as_deref()
-        {
-            crate::http::preload_map_preview(&server.server_url, url);
+        if let MapInfo::Game(map) = &info.map {
+            crate::http::preload_map_preview(
+                &server.server_url,
+                [
+                    map.image1024_url.as_deref(),
+                    map.image512_url.as_deref(),
+                    map.image256_url.as_deref(),
+                ],
+            );
         }
 
         Ok(InitInProgress::new(
@@ -244,7 +249,7 @@ impl GameState {
 
     fn set_server_config(&mut self, config: ServerConfig) {
         if let InitState::WaitingForInput(ref mut state) = self.init_state {
-            crate::http::configure_private_server(&config.server_url);
+            crate::http::configure_private_server(&config.server_url, config.private_route);
             state.server_config = Some(config);
         } else {
             error!("Received server config after game was started");

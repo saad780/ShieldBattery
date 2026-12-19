@@ -500,6 +500,9 @@ impl BwScr {
                             {
                                 self.set_console_visible(first_dialog, overlay_out.console_visible);
                             }
+                            if game_started && !is_replay_or_obs {
+                                self.set_compact_hud(first_dialog, overlay_out.dock);
+                            }
                             let minimap_shown = !self.minimap_hidden();
                             if overlay_out.minimap_visible != minimap_shown {
                                 self.set_minimap_visible(first_dialog, overlay_out.minimap_visible);

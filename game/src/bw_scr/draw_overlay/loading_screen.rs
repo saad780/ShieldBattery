@@ -148,6 +148,10 @@ impl OverlayState {
                     - 2.0 * (PLAYER_COLUMN_WIDTH + ui.spacing().item_spacing.x)
                     - MAP_FRAME_SPACE;
                 let map_size = map_size.min(Vec2::splat(map_limit.max(1.0)));
+                let aspect =
+                    f32::from(map.map_data.width.max(1)) / f32::from(map.map_data.height.max(1));
+                let preview_size =
+                    Vec2::new(map_size.x * aspect.min(1.0), map_size.y / aspect.max(1.0));
                 ui.with_layout(
                     Layout::centered_and_justified(egui::Direction::TopDown),
                     |ui| {
@@ -203,7 +207,7 @@ impl OverlayState {
                                                     flex.add_ui(
                                                         egui_flex::item().frame(
                                                             egui::Frame::default()
-                                                                .fill(Color32::BLACK)
+                                                                .fill(Color32::from_black_alpha(80))
                                                                 .corner_radius(CornerRadius::same(
                                                                     8,
                                                                 ))
@@ -216,11 +220,7 @@ impl OverlayState {
                                                                 }),
                                                         ),
                                                         |ui| {
-                                                            draw_map_preview(
-                                                                ui,
-                                                                map_size,
-                                                                &map.map_data,
-                                                            );
+                                                            draw_map_preview(ui, preview_size);
                                                         },
                                                     );
 
@@ -430,25 +430,35 @@ fn map_preview() -> Option<egui::Image<'static>> {
         .map(|bytes| egui::Image::from_bytes("bytes://map-preview.jpg", bytes))
 }
 
-fn draw_map_preview(ui: &mut egui::Ui, size: Vec2, map: &crate::app_messages::MapData) {
-    if let Some(image) = map_preview()
-        && matches!(
-            image.load_for_size(ui.ctx(), size),
-            Ok(egui::load::TexturePoll::Ready { .. })
-        )
-    {
-        ui.add(
-            image
-                .fit_to_exact_size(size)
-                .corner_radius(CornerRadius::same(8)),
+fn draw_map_preview(ui: &mut egui::Ui, size: Vec2) {
+    let pending = if let Some(image) = map_preview() {
+        match image.load_for_size(ui.ctx(), size) {
+            Ok(egui::load::TexturePoll::Ready { .. }) => {
+                ui.add(
+                    image
+                        .fit_to_exact_size(size)
+                        .corner_radius(CornerRadius::same(8)),
+                );
+                return;
+            }
+            Ok(egui::load::TexturePoll::Pending { .. }) => true,
+            Err(_) => false,
+        }
+    } else {
+        crate::http::map_preview_pending()
+    };
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    if pending {
+        egui::Spinner::new().paint_at(
+            ui,
+            egui::Rect::from_center_size(rect.center(), Vec2::splat(32.)),
         );
     } else {
-        let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
         ui.painter().text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            format!("{} × {}", map.width, map.height),
-            egui::FontId::proportional(24.0),
+            "Map preview unavailable",
+            egui::FontId::proportional(16.0),
             colors::BLUE95,
         );
     }

@@ -588,6 +588,9 @@ pub struct BwScr {
     obs_ui_init_as_player: AtomicBool,
     /// If console was hidden in replay / obs ui
     console_hidden_state: AtomicBool,
+    /// Personal HUD scale in percent, or zero with the original console.
+    compact_hud_scale: AtomicU32,
+    compact_status: AtomicBool,
     /// The unit the game's view follows for a watcher who asked it to.
     followed_unit: Mutex<Option<FollowedUnit>>,
     /// If the minimap was hidden in replay / obs ui. Separate from the console's state: the minimap

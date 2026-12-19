@@ -232,6 +232,7 @@ pub struct StepOutput {
     /// The black to draw behind the minimap, with the minimap's square, in the overlay's points:
     /// drawn just before the first thing the game draws there.
     pub behind_minimap: Option<(Rect, Vec<egui::ClippedPrimitive>)>,
+    pub dock: Option<overlay_ui::compact_hud::Dock>,
     pub replay_visions: u8,
     pub show_entire_map: bool,
     pub select_unit: Option<Unit>,
@@ -982,6 +983,19 @@ impl OverlayState {
         };
         // Left at its default on a frame the shell doesn't draw, which is a frame that takes none
         // of the player's input and asks nothing of the game.
+        let dock = if self.minimap_place.is_some()
+            && bw.game_started
+            && !bw.is_replay_or_obs
+            && bw.local_player_id < 8
+        {
+            self.rally.dock(
+                bw,
+                screen_rect,
+                stats::player_race(bw, bw.local_player_id).1,
+            )
+        } else {
+            None
+        };
         let mut frame_output = FrameOutput::default();
         // Floating windows and areas attach to the context (`&ctx`); only the loading screen's
         // `CentralPanel` needs the root `Ui` that `run_ui` hands over.
@@ -999,6 +1013,13 @@ impl OverlayState {
                 // sitting on the stack (the hidden `TimeOut` among them) must never be able to
                 // steal a click from a modal of ours.
                 self.shell.update_held_keys(letter_key_is_down);
+                if let Some(dock) = dock {
+                    dock.readout(
+                        ui,
+                        host_frame.game_seconds,
+                        apm.map(|stats| stats.player_recent_apm(bw.local_player_id)),
+                    );
+                }
                 frame_output = self.shell.frame(&ctx, &host_frame, &mut views);
                 if self.shell.top_modal().is_none()
                     && let Some(area) = self.rally.draw_workers(ui, bw)
@@ -1008,10 +1029,12 @@ impl OverlayState {
                         capture_mouse_scroll: true,
                     });
                 }
-                if let Some(area) =
-                    self.rally
-                        .draw(ui, bw, self.shell.top_modal() == Some(ModalId::GameMenu))
-                {
+                if let Some(area) = self.rally.draw(
+                    ui,
+                    bw,
+                    self.shell.top_modal() == Some(ModalId::GameMenu),
+                    dock,
+                ) {
                     self.ui_rects.push(UiRect {
                         area,
                         capture_mouse_scroll: true,
@@ -1080,18 +1103,30 @@ impl OverlayState {
         // is behind it shows: the map for a watcher, who has no console, and the console's art
         // for a player, which is only black under the minimap for some races (the Protoss SD
         // console has a smoky panel there).
-        let behind_minimap = self.minimap_place.map(|place| {
-            let square = place.rect;
-            let black = egui::epaint::ClippedShape {
-                clip_rect: square,
-                shape: egui::Shape::rect_filled(square, 0.0, Color32::BLACK),
-            };
-            (square, self.ctx.tessellate(vec![black], pixels_per_point))
-        });
+        let behind_minimap =
+            self.minimap_place.map(|place| {
+                let square = place.rect;
+                let black = egui::epaint::ClippedShape {
+                    clip_rect: square,
+                    shape: egui::Shape::rect_filled(square, 0.0, Color32::BLACK),
+                };
+                let mut shapes = Vec::new();
+                if let Some(dock) = dock {
+                    shapes.extend(dock.frame().into_iter().map(|shape| {
+                        egui::epaint::ClippedShape {
+                            clip_rect: screen_rect,
+                            shape,
+                        }
+                    }));
+                }
+                shapes.push(black);
+                (square, self.ctx.tessellate(shapes, pixels_per_point))
+            });
         StepOutput {
             textures_delta: output.textures_delta,
             primitives,
             behind_minimap,
+            dock,
             replay_visions: self.out_state.replay_visions,
             show_entire_map: self.out_state.show_entire_map,
             select_unit: self.out_state.select_unit,
