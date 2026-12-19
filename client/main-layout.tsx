@@ -722,7 +722,8 @@ function AppBar({
 
   const hasNewUrgentMessage = useHasNewUrgentMessage()
   const hasNewNewsPost = useHasNewNewsPost()
-  const homeHasPip = hasNewUrgentMessage || hasNewNewsPost
+  // The desktop home shows lobby actions and controls. Only the website has a news feed.
+  const homeHasPip = !IS_ELECTRON && (hasNewUrgentMessage || hasNewNewsPost)
 
   useHistoryNavigationShortcuts()
   useKeyListener({
@@ -960,12 +961,13 @@ function AppBar({
           icon={<MaterialIcon icon='map' />}
           text={t('maps.activity.title', 'Maps')}
         />
-        {communityLinks.map(({ href, routePattern, icon, text }) => (
+        {communityLinks.map(({ href, routePattern, icon, text, showPip }) => (
           <NavigationMenuItem
             key={routePattern}
             href={href}
             routePattern={routePattern}
             icon={<MaterialIcon icon={icon} />}
+            showPip={showPip}
             text={text}
           />
         ))}

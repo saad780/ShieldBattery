@@ -16,6 +16,7 @@ import { lastGameAtom } from '../games/game-atoms'
 import i18n from '../i18n/i18next'
 import { jotaiStore } from '../jotai-store'
 import logger from '../logging/logger'
+import { getServerFeatures } from '../server-config-storage'
 import { externalShowSnackbar } from '../snackbars/snackbar-controller-registry'
 import { DURATION_LONG } from '../snackbars/snackbar-durations'
 import { closeAcceptMatchDialog, getCurrentMapPool, openAcceptMatchDialog } from './action-creators'
@@ -382,6 +383,8 @@ export default function registerModule({ siteSocket }: { siteSocket: NydusClient
   siteSocket.registerRoute(
     '/matchmaking-preferences/:userId/:matchmakingType',
     (route: RouteInfo, event: GetPreferencesResponse) => {
+      // The server broadcasts preferences on every login, including on servers with no map pools.
+      if (!getServerFeatures().rankedPlay) return
       const type = route.params.matchmakingType as MatchmakingType
 
       dispatch((_, getState) => {

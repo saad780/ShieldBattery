@@ -2,6 +2,7 @@ import { NydusClient, RouteInfo } from 'nydus-client'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { ReportedGameStatus } from '../../common/games/game-status'
 import { MatchmakingType } from '../../common/matchmaking'
+import { PRIVATE_SERVER_FEATURES } from '../../common/server-config'
 import { DEFAULT_ACCOUNT_SETTINGS } from '../../common/settings/account-settings'
 import { asMockedFunction } from '../../common/testing/mocks'
 import { ReduxAction } from '../action-types'
@@ -11,6 +12,7 @@ import { DispatchFunction, registerDispatch } from '../dispatch-registry'
 import { lastGameAtom } from '../games/game-atoms'
 import { jotaiStore } from '../jotai-store'
 import { RootState } from '../root-reducer'
+import { setServerConfig } from '../server-config-storage'
 import { externalShowSnackbar } from '../snackbars/snackbar-controller-registry'
 import { draftMatchmakingTypeAtom, draftStateAtom } from './draft-atoms'
 import {
@@ -619,4 +621,26 @@ describe('client/matchmaking/socket-handlers/matchmaking results', () => {
       payload: event,
     })
   })
+})
+
+test('private lobby clients ignore ranked preferences without fetching map pools', () => {
+  const config = { graphqlOrigin: 'https://example.test', publicAssetsUrl: 'https://example.test/' }
+  const registerRoute = vi.fn()
+  registerModule({ siteSocket: { registerRoute } as unknown as NydusClient })
+  const [, receive] = registerRoute.mock.calls.find(
+    ([path]) => path === '/matchmaking-preferences/:userId/:matchmakingType',
+  )!
+  const dispatched = vi.fn()
+  registerDispatch(dispatched)
+  const route = { params: { matchmakingType: MatchmakingType.Match1v1 } }
+  setServerConfig({ ...config, features: PRIVATE_SERVER_FEATURES })
+  try {
+    receive(route, {})
+    expect(dispatched).not.toHaveBeenCalled()
+    setServerConfig({ ...config, features: { ...PRIVATE_SERVER_FEATURES, rankedPlay: true } })
+    receive(route, {})
+    expect(dispatched).toHaveBeenCalledOnce()
+  } finally {
+    setServerConfig(config)
+  }
 })
