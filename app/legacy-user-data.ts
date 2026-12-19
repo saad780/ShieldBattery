@@ -20,22 +20,65 @@ export function legacyUserDataPath(userDataPath: string): string | undefined {
 }
 
 /**
+ * Whether a user data folder holds anything the app itself keeps there: saved servers, settings,
+ * maps, replays. Chromium creates the folder for its GPU caches as the app starts, before any of
+ * the app's code runs, so a folder that exists can still be one the app has never used.
+ */
+function holdsAppData(folder: string): boolean {
+  return fs
+    .readdirSync(folder)
+    .some(
+      name =>
+        name === 'servers.json' ||
+        name === 'maps' ||
+        name === 'replays' ||
+        /^(settings|scr-settings|CSettings|replay-library)-/.test(name),
+    )
+}
+
+/**
  * Moves the user data a RallyRoom-named build left behind (settings, saved servers, local storage,
- * logs, replay database) to `userDataPath`, if `userDataPath` doesn't exist yet. This has to run
- * before anything (including Chromium) writes to `userDataPath`, since an existing folder is taken
- * to mean the move already happened.
+ * cookies, logs, replay database) to `userDataPath`, unless the app has already used
+ * `userDataPath`. This has to run before the app writes anything there.
  *
- * A rename is tried first. If that fails (e.g. a file in the old folder is still open), the old
- * folder is copied to a temporary sibling that is renamed into place only once the copy is
- * complete, so a failed copy never leaves a partial folder that would block a later attempt. The
- * old folder is left in place in that case.
+ * Without a folder at `userDataPath`, the old one is renamed into place, or if that fails (e.g. a
+ * file in it is still open), copied to a temporary sibling that is renamed into place once the copy
+ * is complete, so a failed copy never leaves a partial folder that would block a later attempt.
+ * Where Chromium has already made the folder, each of the old folder's entries that isn't there yet
+ * is moved (or copied) into it, and what Chromium made is kept.
  *
  * Returns the folder the data was moved from, or `undefined` if nothing was moved.
  */
 export function migrateLegacyUserData(userDataPath: string): string | undefined {
   const legacyPath = legacyUserDataPath(userDataPath)
-  if (!legacyPath || fs.existsSync(userDataPath) || !fs.existsSync(legacyPath)) {
+  if (!legacyPath || !fs.existsSync(legacyPath)) {
     return undefined
+  }
+
+  if (fs.existsSync(userDataPath)) {
+    if (holdsAppData(userDataPath)) {
+      return undefined
+    }
+    for (const name of fs.readdirSync(legacyPath)) {
+      const target = path.join(userDataPath, name)
+      if (fs.existsSync(target)) {
+        continue
+      }
+      const source = path.join(legacyPath, name)
+      try {
+        fs.renameSync(source, target)
+      } catch {
+        fs.cpSync(source, target, { recursive: true })
+      }
+    }
+    // What is left is the old copy of Chromium's caches, and anything that had to be copied. The
+    // data has moved either way, so a folder that can't be removed yet is left for the user.
+    try {
+      fs.rmSync(legacyPath, { recursive: true, force: true, maxRetries: 2 })
+    } catch {
+      // Left in place
+    }
+    return legacyPath
   }
 
   try {

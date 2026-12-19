@@ -43,6 +43,23 @@ describe('migrateLegacyUserData', () => {
     expect(existsSync(legacy)).toBe(false)
   })
 
+  test('moves the RallyRoom data into a folder Chromium has already made', () => {
+    mkdirSync(path.join(legacy, 'Local Storage'), { recursive: true })
+    mkdirSync(path.join(legacy, 'GPUCache'))
+    writeFileSync(path.join(legacy, 'GPUCache', 'data_0'), 'old cache')
+    writeFileSync(path.join(legacy, 'servers.json'), '["192.0.2.5"]')
+    writeFileSync(path.join(legacy, 'settings-1.json'), '{}')
+    mkdirSync(path.join(target, 'GPUCache'), { recursive: true })
+    writeFileSync(path.join(target, 'GPUCache', 'data_0'), 'new cache')
+
+    expect(migrateLegacyUserData(target)).toBe(legacy)
+    expect(readFileSync(path.join(target, 'servers.json'), 'utf8')).toBe('["192.0.2.5"]')
+    expect(existsSync(path.join(target, 'settings-1.json'))).toBe(true)
+    expect(existsSync(path.join(target, 'Local Storage'))).toBe(true)
+    expect(readFileSync(path.join(target, 'GPUCache', 'data_0'), 'utf8')).toBe('new cache')
+    expect(existsSync(legacy)).toBe(false)
+  })
+
   test('leaves an existing Unspire folder alone', () => {
     mkdirSync(legacy)
     writeFileSync(path.join(legacy, 'servers.json'), 'old')
