@@ -1384,7 +1384,8 @@ unsafe fn duplicate(
 /// What the cursor mapping knows of the screen, as of the last frame drawn.
 struct CursorMap {
     layout: Layout,
-    /// The game window's client area, in screen pixels.
+    /// The part of the game window's client area the game is shown in, in screen pixels: what the
+    /// layout's shares of the screen are shares of.
     window: [i32; 4],
 }
 
@@ -1403,11 +1404,26 @@ static LAST_ELEMENT: AtomicU8 = AtomicU8::new(u8::MAX);
 /// is shown to where the game has it: what a cursor the game draws itself is moved back by.
 static CURSOR_SHIFT: Mutex<[f32; 2]> = Mutex::new([0.0, 0.0]);
 
-/// Publishes the layout the cursor is mapped through, or that there is none.
-pub fn set_cursor_layout(layout: Option<Layout>) {
+/// The part of a window's client area `[left, top, right, bottom]` that the game is shown in, given
+/// the size of its UI target: the whole area, or with SD graphics or SC:R's pillarbox setting, the
+/// 4:3 middle of a wider one.
+fn shown_part([left, top, right, bottom]: [i32; 4], ui_size: [u32; 2]) -> [i32; 4] {
+    if ui_size.contains(&0) {
+        return [left, top, right, bottom];
+    }
+    let width = (right - left).max(0) as u32;
+    let height = (bottom - top).max(0) as u32;
+    let shown = draw_inject::shown_width(width, height, ui_size[0], ui_size[1]).min(width);
+    let side = ((width - shown) / 2) as i32;
+    [left + side, top, left + side + shown as i32, bottom]
+}
+
+/// Publishes the layout the cursor is mapped through, or that there is none. `ui_size` is the size
+/// of the game's UI target, which has the shape of the part of the window the game is shown in.
+pub fn set_cursor_layout(layout: Option<Layout>, ui_size: [u32; 2]) {
     let window = crate::forge::game_window_handle()
         .and_then(crate::forge::window_client_screen_rect)
-        .map(|r| [r.left, r.top, r.right, r.bottom]);
+        .map(|r| shown_part([r.left, r.top, r.right, r.bottom], ui_size));
     let map = layout
         .zip(window)
         .map(|(layout, window)| CursorMap { layout, window });
@@ -1688,5 +1704,34 @@ mod tests {
         ];
         assert_eq!(layout.hit_at(between), Some(Hit::Art));
         assert_eq!(layout.to_console_hit(Hit::Art, between), art.dead);
+    }
+
+    #[test]
+    fn the_cursor_is_mapped_across_only_the_part_the_game_is_shown_in() {
+        // A 16:9 UI fills a 16:9 window, wherever the window is.
+        assert_eq!(
+            shown_part([0, 0, 1920, 1080], [1706, 960]),
+            [0, 0, 1920, 1080]
+        );
+        assert_eq!(
+            shown_part([100, 50, 1700, 950], [1706, 960]),
+            [100, 50, 1700, 950]
+        );
+        // SD graphics or the pillarbox setting: a 4:3 UI in the middle of a 16:9 window.
+        assert_eq!(
+            shown_part([0, 0, 1920, 1080], [1280, 960]),
+            [240, 0, 1680, 1080]
+        );
+        assert_eq!(
+            shown_part([100, 50, 1700, 950], [1280, 960]),
+            [300, 50, 1500, 950]
+        );
+        // A window no wider than the UI is shown whole.
+        assert_eq!(
+            shown_part([0, 0, 1280, 1024], [1280, 960]),
+            [0, 0, 1280, 1024]
+        );
+        // No UI target yet: the whole window, never an inside-out rect.
+        assert_eq!(shown_part([0, 0, 1920, 1080], [0, 0]), [0, 0, 1920, 1080]);
     }
 }

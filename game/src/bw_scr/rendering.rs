@@ -1039,7 +1039,12 @@ impl BwScr {
                     textures,
                 );
             }
-            split_hud::set_cursor_layout(layout);
+            let ui_size = if ui_target.is_null() {
+                [0, 0]
+            } else {
+                [(*ui_target).width, (*ui_target).height]
+            };
+            split_hud::set_cursor_layout(layout, ui_size);
         }
     }
 

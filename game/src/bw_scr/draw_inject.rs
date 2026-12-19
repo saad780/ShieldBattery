@@ -299,7 +299,12 @@ impl RenderTarget {
 /// the shown part a pixel narrower than a 16:9 window and center it half a pixel in, which leaves
 /// every edge the overlay draws straddling two pixel columns. A backbuffer no wider than the UI
 /// target could have meant is shown whole.
-fn shown_width(backbuffer_width: u32, height: u32, ui_width: u32, ui_height: u32) -> u32 {
+pub(super) fn shown_width(
+    backbuffer_width: u32,
+    height: u32,
+    ui_width: u32,
+    ui_height: u32,
+) -> u32 {
     let ui_height = ui_height.max(1) as f32;
     let narrowest = height as f32 * ui_width as f32 / ui_height;
     let widest = height as f32 * (ui_width + 1) as f32 / ui_height;
