@@ -1,8 +1,8 @@
 # policies
 
-These policies are only valid for the official version of ShieldBattery. Forks
-or other hosts should provide their own replacements to match their own policies
-and usage.
+These are the policies of a private Unspire server: short, and written for a
+server one person runs for the players they invite. An operator whose server
+works differently should change them to match.
 
 ## Update guide
 
