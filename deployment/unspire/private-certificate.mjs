@@ -27,7 +27,7 @@ execFileSync('openssl', [
   '-days',
   '180',
   '-subj',
-  '/CN=RallyRoom',
+  '/CN=Unspire',
   '-addext',
   'subjectAltName=IP:' + address,
   '-addext',

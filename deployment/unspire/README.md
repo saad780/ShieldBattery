@@ -1,10 +1,10 @@
-# RallyRoom operator guide
+# Unspire operator guide
 
-RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The server runs on Linux. Each player runs the same Windows build alongside a separately installed StarCraft: Remastered. Each PC simulates the match. The server handles accounts, maps, lobbies, recordings and a [rally-point2](https://github.com/ShieldBattery/rally-point2) relay for game commands. Only the server needs incoming ports.
+Unspire is a private multiplayer server and Windows launcher for StarCraft: Remastered, built on [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The server runs on Linux. Each player runs the same Windows build alongside a separately installed StarCraft: Remastered. Each PC simulates the match. The server handles accounts, maps, lobbies, recordings and a [rally-point2](https://github.com/ShieldBattery/rally-point2) relay for game commands. Only the server needs incoming ports.
 
 ## Play
 
-1. Download the same **RallyRoom-Windows** artifact from a successful **RallyRoom Windows** workflow run on the `rallyroom` branch. Extract the archive. The automated build is unsigned. Windows application control may prevent installation or game launch. Keep Windows security enabled.
+1. Download the same **Unspire-Windows** artifact from a successful **Unspire Windows** workflow run on the `rallyroom` branch. Extract the archive. The installer replaces an existing RallyRoom installation and keeps its settings, saved servers and certificate files. The automated build is unsigned. Windows application control may prevent installation or game launch. Keep Windows security enabled.
 2. Open the app, enter the operator's IPv4 address and connect over HTTPS. Use **Copy server address** to share the address privately. The launcher saves up to eight successful addresses on this PC. Accounts are kept separate by server.
 3. Create an account with a one-use invitation. The operator should create the first account, which has permission to grant administrative rights. A lobby join code and a registration invitation serve different purposes.
 4. Host a custom lobby. Choose a map that everyone has permission to use. The map picker and enlarged preview show playable slots for the selected game type and dimensions in tiles. The countdown shows the map image. Add players or computers and choose the usual match options. Use **Gameplay enhancements** when hosting or editing the lobby. Use Map Settings games keep the original controls.
@@ -26,7 +26,7 @@ RallyRoom is a private multiplayer fork of [ShieldBattery](https://github.com/Sh
 | Train | Send one training order to a matching building with a short queue |
 | Auto-mine at resource rally points | Newly trained SCVs, Probes and Drones gather from the selected mineral patch or gas building. |
 
-Use RallyRoom 12.5.6 or later on every PC for auto-mining. In a Casual game the host can uncheck **Auto-mine at resource rally points**. In a Classic game the host can enable just that option. Players can switch it off in the F10 menu. Rally a Command Center, Nexus, Hatchery, Lair or Hive directly onto the resource. Workers rallied to a bare geyser wait for an Extractor, Refinery or Assimilator you own to finish there. Giving a worker a different order cancels its assignment. Ground rallies and workers already in the field keep their usual behavior.
+Use version 12.5.6 or later on every PC for auto-mining. In a Casual game the host can uncheck **Auto-mine at resource rally points**. In a Classic game the host can enable just that option. Players can switch it off in the F10 menu. Rally a Command Center, Nexus, Hatchery, Lair or Hive directly onto the resource. Workers rallied to a bare geyser wait for an Extractor, Refinery or Assimilator you own to finish there. Giving a worker a different order cancels its assignment. Ground rallies and workers already in the field keep their usual behavior.
 
 Groups of 13–48 units fill the bottom panel with one portrait per unit. Multiple buildings appear above the primary building’s queue. Click a portrait to select just that unit, Shift-click to remove it, Ctrl-click to keep its type, or right-click to center the camera on it.
 
@@ -34,15 +34,15 @@ The client splits movement, targeted orders, stop and hold into ordinary command
 
 ## Private server interface
 
-RallyRoom 12.5.7 opens **Play** in the lobby browser. **Chat** opens your first joined channel or the channel list if you have none. **Whispers** opens private conversations. Use **Alt + H** for the chat sidebar and **Alt + E** for friends. From a lobby, right-click another player and select **Invite to Lobby**. Players can choose who may invite them in **Settings → Notifications**.
+Since version 12.5.7, **Play** opens in the lobby browser. **Chat** opens your first joined channel or the channel list if you have none. **Whispers** opens private conversations. Use **Alt + H** for the chat sidebar and **Alt + E** for friends. From a lobby, right-click another player and select **Invite to Lobby**. Players can choose who may invite them in **Settings → Notifications**.
 
 The private server advertises available features in `/config`. Restart the client after changing server settings. By default, the interface hides ranked queues, ladder and leagues, external account connections, email verification and image uploads. Email addresses remain part of signup. Disabling delivery leaves verification status unchanged. Members can change their password while signed in. Store credentials safely because the private gateway blocks guest account recovery.
 
-The server enables email verification controls when all three Mailgun settings are present, and image uploads when Google Cloud credentials are provided. Set `RALLYROOM_RANKED=true` on the web service only if you intend to administer competitive play, including map pools and queue schedules. These interface settings do not grant permissions or change access controls.
+The server enables email verification controls when all three Mailgun settings are present, and image uploads when Google Cloud credentials are provided. Set `UNSPIRE_RANKED=true` (the older `RALLYROOM_RANKED` name also works) on the web service only if you intend to administer competitive play, including map pools and queue schedules. These interface settings do not grant permissions or change access controls.
 
 ## Continue a recording
 
-This experimental feature extends [WillemKauf's replay work](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). It requires a RallyRoom recording with recovery enabled, its original game record, and access to the map. A continuation starts a new game and replays the recorded commands to a chosen frame. Use a frame before anyone left.
+This experimental feature extends [WillemKauf's replay work](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). It requires an Unspire recording with recovery enabled, its original game record, and access to the map. A continuation starts a new game and replays the recorded commands to a chosen frame. Use a frame before anyone left.
 
 * Against computers, open the replay inspector, choose **Take control**, select the time, and start in your original seat.
 * For multiplayer, use **Take control** to get a command of the form `/resume <gameId> <frame>`. Recreate the lobby with the same host, players, seats, teams, races, computers, map, alliance settings and simulation options. Enable recovery. Use a game without observers. Everyone marks ready and the host enters the command in lobby chat. The server checks the seats, chooses its stored recording and distributes the same file hash, seed and frame to everyone.
@@ -56,17 +56,17 @@ Run shell commands from the repository root. Use a Linux host with Docker Engine
 
 ```sh
 export RR_INSTANCE="$HOME/.local/state/rallyroom/instance"
-deployment/rallyroom/build.sh
-node deployment/rallyroom/bootstrap.mjs "$RR_INSTANCE" "$LAN_IPV4"
-rallyroom_compose() {
-  docker compose --env-file "$RR_INSTANCE/private.env" -f deployment/rallyroom/compose.yml "$@"
+deployment/unspire/build.sh
+node deployment/unspire/bootstrap.mjs "$RR_INSTANCE" "$LAN_IPV4"
+unspire_compose() {
+  docker compose --env-file "$RR_INSTANCE/private.env" -f deployment/unspire/compose.yml "$@"
 }
-rallyroom_compose up -d
-rallyroom_compose ps -a
-deployment/rallyroom/check.sh "$RR_INSTANCE"
+unspire_compose up -d
+unspire_compose ps -a
+deployment/unspire/check.sh "$RR_INSTANCE"
 ```
 
-Set `LAN_IPV4` to a local IPv4 address assigned to the server. Bootstrap runs once. Back up the entire private directory and the database and uploaded-files volumes. Put the directory outside the checkout. The migration container should exit successfully. Seven services stay up. The local check returns exit code 2 when a private certificate is required. For a private match, use the certificate file described below. A publicly trusted certificate allows IP-only setup.
+Set `LAN_IPV4` to a local IPv4 address assigned to the server. Bootstrap runs once. The Compose project, database, image tags and instance directory keep their `rallyroom` names, so a server set up under that name keeps its volumes and data. Back up the entire private directory and the database and uploaded-files volumes. Put the directory outside the checkout. The migration container should exit successfully. Seven services stay up. The local check returns exit code 2 when a private certificate is required. For a private match, use the certificate file described below. A publicly trusted certificate allows IP-only setup.
 
 ### Direct Internet access
 
@@ -77,11 +77,11 @@ Use a reachable public IPv4 address. If the server is behind a router, forward *
 Bootstrap creates a self-signed certificate for the LAN IP. For a different advertised IP, set `PUBLIC_IPV4` locally and run these commands between matches.
 
 ```sh
-node deployment/rallyroom/private-certificate.mjs "$RR_INSTANCE" "$PUBLIC_IPV4"
-rallyroom_compose up -d --force-recreate coordinator relay graphql web gateway
+node deployment/unspire/private-certificate.mjs "$RR_INSTANCE" "$PUBLIC_IPV4"
+unspire_compose up -d --force-recreate coordinator relay graphql web gateway
 ```
 
-Give each player **only** the public file named after the address, e.g. `192.0.2.1.der`. The player should compare its SHA-256 fingerprint with the operator through an independent trusted channel. On Windows use `Get-FileHash -Algorithm SHA256`. Put the verified file in `%USERPROFILE%\.rallyroom\` with its original name. Keep it out of the Windows certificate store. Restart RallyRoom and enter the server IP. Replace the file if the address or certificate changes and before the 180-day expiration. The app checks the exact leaf certificate, address and validity period. Delete the per-IP file to return to ordinary public trust.
+Give each player **only** the public file named after the address, e.g. `192.0.2.1.der`. The player should compare its SHA-256 fingerprint with the operator through an independent trusted channel. On Windows use `Get-FileHash -Algorithm SHA256`. Put the verified file in `%USERPROFILE%\.unspire\` with its original name (files already in `%USERPROFILE%\.rallyroom\` keep working). Keep it out of the Windows certificate store. Restart Unspire and enter the server IP. Replace the file if the address or certificate changes and before the 180-day expiration. The app checks the exact leaf certificate, address and validity period. Delete the per-IP file to return to ordinary public trust.
 
 #### Option B — Public certificate
 
@@ -90,22 +90,22 @@ Obtain a trusted TLS certificate that includes that IPv4 address in its subject 
 Set `PUBLIC_IPV4`, `FULLCHAIN` and `PRIVATE_KEY` locally. With no active games, apply the address and certificate and restart the affected services.
 
 ```sh
-node deployment/rallyroom/configure.mjs "$RR_INSTANCE" "$PUBLIC_IPV4" "$FULLCHAIN" "$PRIVATE_KEY"
-rallyroom_compose up -d --force-recreate coordinator relay graphql web gateway
-deployment/rallyroom/check.sh "$RR_INSTANCE"
+node deployment/unspire/configure.mjs "$RR_INSTANCE" "$PUBLIC_IPV4" "$FULLCHAIN" "$PRIVATE_KEY"
+unspire_compose up -d --force-recreate coordinator relay graphql web gateway
+deployment/unspire/check.sh "$RR_INSTANCE"
 ```
 
-Renew before expiry. Repeat the configuration command on renewal. When the IP is unchanged, reload only the gateway with `rallyroom_compose exec -T gateway nginx -s reload`. Validate access from a second network by connecting with the app and completing a two-player match. An HTTPS request alone cannot test UDP.
+Renew before expiry. Repeat the configuration command on renewal. When the IP is unchanged, reload only the gateway with `unspire_compose exec -T gateway nginx -s reload`. Validate access from a second network by connecting with the app and completing a two-player match. An HTTPS request alone cannot test UDP.
 
 ### Invitations
 
 ```sh
-deployment/rallyroom/invite.sh "$RR_INSTANCE"
+deployment/unspire/invite.sh "$RR_INSTANCE"
 ```
 
 Each command issues a single-use code valid for 24 hours. Give it to one person privately. The first account gets permission-management access. The supplied deployment has no outgoing email delivery and disables optional cloud-backed profile image processing. Configure mail separately before relying on password resets.
 
-Keep this an invite-only service. Do not commit deployment details, certificates, logs, invite codes or player recordings. To stop the server while preserving data use `rallyroom_compose stop`.
+Keep this an invite-only service. Do not commit deployment details, certificates, logs, invite codes or player recordings. To stop the server while preserving data use `unspire_compose stop`.
 
 ### Account storage and private access
 

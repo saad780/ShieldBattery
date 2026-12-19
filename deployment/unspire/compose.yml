@@ -1,3 +1,5 @@
+# Pins the Docker project name, which prefixes the volume names: existing servers keep their data
+# in the rallyroom_* volumes. The database and image names stay rallyroom for the same reason.
 name: rallyroom
 x-shared: &shared
   SB_CANONICAL_HOST: https://${RR_ADDRESS:?}

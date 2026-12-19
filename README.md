@@ -1,36 +1,16 @@
-# RallyRoom
+# Unspire
 
-An experimental private-server fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The Windows client requires a separate installation of StarCraft: Remastered. This project does not include the game or connect to Battle.net.
+Unspire is a private multiplayer server and Windows launcher for StarCraft: Remastered. Each player
+needs their own installation of StarCraft: Remastered; Unspire does not include the game or connect
+to Battle.net.
 
-[Server setup and controls](deployment/rallyroom/README.md) · [Windows builds](https://github.com/saad780/ShieldBattery/actions/workflows/rallyroom.yml)
+Hosts can switch between Classic and Casual, set a 12–48 unit limit, and choose individual
+controls. Players can toggle available controls in the F10 menu. Replay continuation is
+experimental. Temporary disconnects can reconnect, but a crashed game cannot yet rejoin in place.
 
-Hosts can switch between Classic and Casual, set a 12–48 unit limit, and choose individual controls. Players can toggle available controls in the F10 menu. Replay continuation is experimental. Temporary disconnects can reconnect, but a crashed game cannot yet rejoin in place.
+[Server setup and controls](deployment/unspire/README.md) · [Windows builds](https://github.com/saad780/ShieldBattery/actions/workflows/unspire.yml)
 
-Windows builds are experimental. The replay continuation code builds on [WillemKauf’s prototype](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c). See the original [MIT license](LICENSE) and upstream documentation below.
-
-# ShieldBattery
-
-The modern way to play StarCraft 1.
-
-ShieldBattery is a custom server and launcher client for StarCraft: Remastered, adding many features
-and improvements while utilizing the real game client for gameplay. It is a community-run project
-under active development, with new features added all the time!
-
-https://shieldbattery.net
-
-## Discord
-
-The ShieldBattery developers frequent the Discord server at the link below, feel free to stop in with
-questions, comments, or just to hang out!
-
-https://discord.gg/S8dfMx94a4
-
-## Localization/Translation
-
-If you'd like to assist with translating our application into other languages, please reach out to us
-in our Discord! We use an external application for managing this process which can be found
-[here](https://translation.shieldbattery.net). Registering to contribute translations requires
-approval.
+Windows builds are experimental and unsigned.
 
 ## Developer setup
 
@@ -81,7 +61,7 @@ anything other than the default name in a new console window. Eg., on Windows:
 set SB_SESSION=session1
 ```
 
-Note that ShieldBattery supports multiple instance of StarCraft running at the same time, so you can even
+Note that the app supports multiple instances of StarCraft running at the same time, so you can even
 start a game with two different accounts if you need to test something in the game.
 
 ### Running the game
@@ -92,7 +72,7 @@ guide.
 
 ## Project structure
 
-The ShieldBattery project is broken down into several big pieces, located in these folders:
+The project is broken down into several big pieces, located in these folders:
 
 - **app**: the standalone Electron application (main process)
 - **client**: all of the client-side code which is used by the standalone application and the website client
@@ -108,6 +88,15 @@ There are also some other important folders:
 
 ## License
 
-ShieldBattery code is generally licensed under [MIT](LICENSE). Some assets and
-third-party components have their own license notices, which are available next to those assets in
-this repository.
+Code in this repository is generally licensed under [MIT](LICENSE). Some assets and third-party
+components have their own license notices, which are available next to those assets in this
+repository.
+
+## Credits
+
+Unspire is built on [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery), which is
+licensed under the [MIT license](LICENSE) (Copyright (c) 2016 Travis Collins). Installed copies of
+the app include this license as `LICENSE-ShieldBattery.txt`.
+
+Replay continuation builds on
+[WillemKauf’s prototype](https://github.com/WillemKauf/ShieldBattery/tree/2a711c8d6b01014f1d9fcd25914da6fbc423381c).
