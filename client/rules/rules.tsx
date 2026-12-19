@@ -15,7 +15,7 @@ function getRulesMarkdown(t: TFunction): string {
   return [
     t(
       'rules.intro',
-      'Welcome to ShieldBattery! We want everyone to enjoy their time on our platform, and to ' +
+      'Welcome to Unspire! We want everyone to enjoy their time on our platform, and to ' +
         'that end, we require adherence to the following community guidelines:',
     ),
     // Changing the rules list requires incrementing `RULES_VERSION` (common/policies/versions.ts),

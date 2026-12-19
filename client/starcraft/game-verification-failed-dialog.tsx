@@ -49,15 +49,14 @@ export function GameVerificationFailedDialog({
         <Lead>
           {t(
             'starcraft.gameVerificationFailed.lead',
-            "ShieldBattery couldn't verify your StarCraft or ShieldBattery files, so the game " +
-              "wasn't started.",
+            "Unspire couldn't verify your StarCraft or Unspire files, so the game wasn't started.",
           )}
         </Lead>
         <Detail>
           {t(
             'starcraft.gameVerificationFailed.repair',
             'Run Scan and Repair for StarCraft in the Battle.net app, then try again. If this ' +
-              'keeps happening, reinstall ShieldBattery from shieldbattery.net.',
+              'keeps happening, reinstall Unspire.',
           )}
         </Detail>
         {matchmaking ? (

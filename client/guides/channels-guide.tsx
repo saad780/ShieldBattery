@@ -34,7 +34,7 @@ export function ChannelsGuidePage() {
         'can have an expiration and a limit on how many people can use them, and the owner ' +
         'can revoke them in **Channel settings → Users → Invite links**. A valid invite ' +
         'doesn’t bypass a channel ban.\n\nPrivate means access is limited, but it doesn’t ' +
-        'exempt a channel from platform rules. ShieldBattery staff with channel moderation ' +
+        'exempt a channel from platform rules. Server staff with channel moderation ' +
         'authority can access and moderate private channels too.',
     ),
     t(
@@ -46,8 +46,8 @@ export function ChannelsGuidePage() {
         'their exact tools depend on their permissions.\n* **The owner** controls the ' +
         'channel’s settings, assigns moderation permissions, and can moderate members and ' +
         'channel moderators.\n\nThese roles apply to that channel. Being a channel owner ' +
-        'or moderator doesn’t make someone a ShieldBattery staff member. **Official ' +
-        'channels** have no member owner and are managed by ShieldBattery staff.',
+        'or moderator doesn’t make someone a server staff member. **Official ' +
+        'channels** have no member owner and are managed by server staff.',
     ),
     t(
       'chat.explainer.permissions',
@@ -60,7 +60,7 @@ export function ChannelsGuidePage() {
         'to appoint other moderators.\n\nAny of these permissions also lets a moderator ' +
         'delete ordinary members’ messages. Channel moderators can’t kick or ban the ' +
         'owner or other moderators, delete their messages, or change another moderator’s ' +
-        'permissions. The owner can manage channel moderators; only ShieldBattery staff ' +
+        'permissions. The owner can manage channel moderators; only server staff ' +
         'with channel moderation authority can moderate the owner. Moderation ' +
         'permissions don’t grant access to the channel’s general settings.',
     ),
@@ -78,7 +78,7 @@ export function ChannelsGuidePage() {
         'channel for everyone. Use the message’s menu to delete your own text messages ' +
         'or, if you have authority, moderate someone else’s.\n\nA channel kick or ban ' +
         'applies to that channel. It doesn’t by itself restrict someone from playing ' +
-        'games or using other channels on ShieldBattery.',
+        'games or using other channels on Unspire.',
     ),
     t(
       'chat.explainer.ownership',
@@ -96,8 +96,8 @@ export function ChannelsGuidePage() {
       defaultValue:
         '## Channel moderation and platform rules\n\nChannel owners and moderators ' +
         'look after their own communities. Follow the channel’s expectations as well as ' +
-        'the [ShieldBattery platform rules]({{rulesUrl}}), which apply in every channel, ' +
-        'including private ones.\n\nShieldBattery staff with channel moderation ' +
+        'the [Unspire platform rules]({{rulesUrl}}), which apply in every channel, ' +
+        'including private ones.\n\nServer staff with channel moderation ' +
         'authority can intervene across channels, including moderating owners, renaming ' +
         'channels, and closing or deleting them. Platform enforcement can also include ' +
         'chat, matchmaking, or platform restrictions. A channel owner’s permission ' +

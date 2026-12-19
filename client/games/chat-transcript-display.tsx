@@ -644,7 +644,7 @@ export function ReportChatTranscript({
       <ReportStatusText>
         {t(
           'gameDetails.chatTranscript.appOnly',
-          'The chat transcript is only available in the ShieldBattery app.',
+          'The chat transcript is only available in the Unspire app.',
         )}
       </ReportStatusText>
     )

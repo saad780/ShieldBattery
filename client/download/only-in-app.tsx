@@ -204,7 +204,7 @@ export function OnlyInApp() {
         <Subtitle>
           {t('clientDownload.onlyInAppBlurb', {
             defaultValue:
-              "This feature runs inside the ShieldBattery client, along with a few things the browser can't do.",
+              "This feature runs inside the Unspire client, along with a few things the browser can't do.",
           })}
         </Subtitle>
 

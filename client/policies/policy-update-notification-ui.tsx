@@ -41,7 +41,7 @@ export function PolicyUpdateNotificationUi({
       text={
         <span>
           <Trans t={t} i18nKey='policy.policyUpdateNotification'>
-            ShieldBattery's{' '}
+            Unspire's{' '}
             <a
               href='#'
               onClick={e => {

@@ -439,7 +439,7 @@ export function ReplayInspector({
   const chips = (
     <GameSidePanelChipsRow>
       {entry.sbGameId ? (
-        <Tooltip text={t('replays.library.sourceTooltipSb', 'Played on ShieldBattery')}>
+        <Tooltip text={t('replays.library.sourceTooltipSb', 'Played on Unspire')}>
           <SourceBadgeSb>
             <SbSourceLogo />
             {t('replays.library.sourceTagSb', 'SB')}

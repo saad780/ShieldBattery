@@ -1,8 +1,7 @@
 import * as React from 'react'
 import { useEffect } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
-import { DISCORD_URL } from '../common/url-constants'
 import { requestBugReportOnNextLoad } from './bugs/pending-bug-report'
 import logger from './logging/logger'
 import { FilledButton, OutlinedButton } from './material/button'
@@ -272,13 +271,10 @@ function TranslatedErrorContents({
       <TitleLarge>{t('rootErrorBoundary.title', 'Something went wrong :(')}</TitleLarge>
       <ErrorInfo>{describeError(rootError, MAX_DISPLAYED_FRAMES)}</ErrorInfo>
       <Instructions>
-        <Trans t={t} i18nKey='rootErrorBoundary.contents'>
-          Please report this issue to us in our{' '}
-          <a href={DISCORD_URL} title='Discord' target='_blank' rel='noopener'>
-            Discord
-          </a>
-          .
-        </Trans>
+        {t(
+          'rootErrorBoundary.reportToOperator',
+          'Please report this issue to the server operator.',
+        )}
       </Instructions>
       <Actions>
         <FilledButton
@@ -305,13 +301,7 @@ function StaticErrorContents({
     <>
       <TitleLarge>Something went wrong :(</TitleLarge>
       <ErrorInfo>{describeError(rootError, MAX_DISPLAYED_FRAMES)}</ErrorInfo>
-      <Instructions>
-        Please report this issue to us in our{' '}
-        <a href={DISCORD_URL} title='Discord' target='_blank' rel='noopener'>
-          Discord
-        </a>
-        .
-      </Instructions>
+      <Instructions>Please report this issue to the server operator.</Instructions>
       <Actions>
         <FilledButton label='Reload app' onClick={onReloadAppClick} />
         {onReportBugClick ? (

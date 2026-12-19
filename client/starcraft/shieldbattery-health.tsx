@@ -70,7 +70,7 @@ export function ShieldBatteryHealthDialog({ onCancel, close }: CommonDialogProps
       {DEV_ERROR && !filesHealthy ? (
         <DevContent>
           <Text>
-            Couldn't find necessary ShieldBattery files, you probably need to run game/build.bat
+            Couldn't find necessary Unspire files, you probably need to run game/build.bat
           </Text>
         </DevContent>
       ) : null}
@@ -79,8 +79,7 @@ export function ShieldBatteryHealthDialog({ onCancel, close }: CommonDialogProps
         <div>
           <Text>
             <Trans t={t} i18nKey='starcraft.shieldbatteryHealth.topContents'>
-              We've detected that the following ShieldBattery files are missing or have been
-              modified:
+              We've detected that the following Unspire files are missing or have been modified:
             </Trans>
           </Text>
           <FileList>
@@ -94,7 +93,7 @@ export function ShieldBatteryHealthDialog({ onCancel, close }: CommonDialogProps
             <Trans t={t} i18nKey='starcraft.shieldbatteryHealth.middleContents'>
               This is often the result of installed anti-virus software taking action on false
               positives. You may need to add exceptions for these files, or tell the software to
-              remove them from quarantine. You can also try re-installing ShieldBattery.
+              remove them from quarantine. You can also try re-installing Unspire.
             </Trans>
           </Text>
 
@@ -112,7 +111,7 @@ export function ShieldBatteryHealthDialog({ onCancel, close }: CommonDialogProps
           <Text>
             {t(
               'starcraft.shieldbatteryHealth.connectionUnavailable',
-              "ShieldBattery couldn't open the local connection it uses to talk to the game, so " +
+              "Unspire couldn't open the local connection it uses to talk to the game, so " +
                 "games can't be started until this is fixed.",
             )}
           </Text>

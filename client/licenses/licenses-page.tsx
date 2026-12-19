@@ -274,11 +274,11 @@ function PackagesSection() {
         {IS_ELECTRON
           ? t(
               'licenses.packagesDescriptionApp',
-              'Open source packages included in this version of the ShieldBattery app.',
+              'Open source packages included in this version of the Unspire app.',
             )
           : t(
               'licenses.packagesDescriptionWeb',
-              'Open source packages included in this version of the ShieldBattery website.',
+              'Open source packages included in this version of the Unspire website.',
             )}
       </SectionDescription>
       {content}
@@ -344,7 +344,7 @@ function GameSection() {
       <SectionDescription>
         {t(
           'licenses.gameDescription',
-          'Open source software and fonts included in the part of ShieldBattery that runs inside ' +
+          'Open source software and fonts included in the part of Unspire that runs inside ' +
             'StarCraft.',
         )}
       </SectionDescription>
@@ -378,7 +378,7 @@ function GameSection() {
           'licenses.electronDescription',
           'The app is built on Electron, which includes Chromium and other open source software. ' +
             'Their licenses are in LICENSE.electron.txt and LICENSES.chromium.html, in the ' +
-            'folder ShieldBattery is installed to.',
+            'folder Unspire is installed to.',
         )}
       </SectionDescription>
     </>
@@ -391,13 +391,13 @@ export function LicensesPage() {
   return (
     <PolicyPage title={t('licenses.title', 'Open source licenses')}>
       <Intro>
-        <Trans t={t} i18nKey='licenses.intro'>
-          ShieldBattery is open source under the MIT license, and you can find its source code on{' '}
+        <Trans t={t} i18nKey='licenses.credit'>
+          Unspire is built on{' '}
           <a href='https://github.com/ShieldBattery/ShieldBattery' target='_blank' rel='noopener'>
-            GitHub
+            ShieldBattery
           </a>
-          . It is built with the help of many other open source projects, which are listed here
-          along with their licenses.
+          , which is open source under the MIT license. It is built with the help of many other open
+          source projects, which are listed here along with their licenses.
         </Trans>
       </Intro>
 

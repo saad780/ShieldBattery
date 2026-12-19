@@ -255,7 +255,7 @@ export function GameDefaultsFirstRunDialog({ close }: CommonDialogProps) {
       <Intro>
         {t(
           'settings.game.defaults.firstRun.intro',
-          'ShieldBattery tunes a few gameplay details differently from Battle.net, and we ' +
+          'Unspire tunes a few gameplay details differently from Battle.net, and we ' +
             'recommend giving them a try. If you would rather keep things exactly how you ' +
             'remember them, Legacy leaves everything alone. Whichever you pick also becomes the ' +
             'default for features we add later.',

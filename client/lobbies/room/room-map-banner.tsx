@@ -846,7 +846,7 @@ export function RoomMapBanner({
   }
   if (lobby.enhancements && lobby.enhancements !== CLASSIC) {
     mapStats.push([
-      'RallyRoom',
+      'Unspire',
       presetName(lobby.enhancements) + ' · ' + selectionLimit(lobby.enhancements) + ' units',
     ])
   }

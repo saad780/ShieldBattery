@@ -117,7 +117,7 @@ export function RallyHome() {
     <Page>
       <Hero>
         <header>{t('rallyroom.home.private', 'Private multiplayer')}</header>
-        <h1>RallyRoom</h1>
+        <h1>Unspire</h1>
         <p>
           {self
             ? t(
@@ -179,7 +179,7 @@ export function RallyHome() {
       <footer>
         {t(
           'rallyroom.home.footer',
-          'The host chooses which controls are available. RallyRoom is built on ShieldBattery.',
+          'The host chooses which controls are available. Unspire is built on ShieldBattery.',
         )}
       </footer>
     </Page>

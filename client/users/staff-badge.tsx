@@ -50,7 +50,7 @@ export function StaffBadge({ className }: { className?: string }) {
   return (
     <BadgeRoot
       className={className}
-      text={t('users.staffBadge.tooltip', 'ShieldBattery staff')}
+      text={t('users.staffBadge.tooltip', 'Server staff')}
       position='top'
       tabIndex={-1}>
       <BadgeDisc>

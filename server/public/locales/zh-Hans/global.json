@@ -179,7 +179,7 @@
         "notice": "此账号将于 {{date}} 删除。登录将取消删除并保留此账号。"
       },
       "rememberMe": "自动登录",
-      "title": "登录到ShieldBattery",
+      "title": "登录到Unspire",
       "username": "用户名"
     },
     "noPermissionsPage": {
@@ -234,8 +234,8 @@
       "accountPendingDeletion": "此账号正在等待删除。",
       "banWithoutReason": "未说明原因",
       "clientSetupRequired": "请先在设置中完成星际争霸的配置，然后再重新尝试创建账号。",
-      "clientUpdateRequired": "ShieldBattery 有新版本了。请更新后重试。",
-      "clientVerificationFailed": "无法验证此 ShieldBattery 副本。请从<2>我们的网站</2>下载最新版本并重新安装。",
+      "clientUpdateRequired": "Unspire 有新版本了。请更新后重试。",
+      "clientVerificationFailed": "无法验证此 Unspire 副本。请从<2>我们的网站</2>下载最新版本并重新安装。",
       "defaultError": "发生错误：{{status}} {{statusText}}",
       "emailBanned": "无法使用此邮箱地址，请换一个试试。",
       "genericError": "出现错误：{{errorMessage}}",
@@ -246,7 +246,7 @@
       "openStarcraftSettings": "打开星际争霸设置",
       "sessionExpired": "会话已过期",
       "tooManyAccounts": "该设备已达到创建账户的上限。如有注册码，可输入以绕过限制。",
-      "unsupportedMachine": "无法在这台电脑上设置 ShieldBattery。请尝试在其他电脑上注册。",
+      "unsupportedMachine": "无法在这台电脑上设置 Unspire。请尝试在其他电脑上注册。",
       "usernameTaken": "用户名不可用。"
     },
     "usernameValidator": {
@@ -262,7 +262,7 @@
     "detailsDescription": "请描述一下遇到的问题，尽量多说点当时你在干嘛。",
     "detailsRequired": "错误报告必须包含详细信息。",
     "error": "错误: {{errorMessage}}",
-    "logUploadDescription": "你的问题报告会包含你电脑上的 ShieldBattery 日志，方便我们查问题。日志最多会保存 30 天，只能被 ShieldBattery 工作人员看到。",
+    "logUploadDescription": "你的问题报告会包含你电脑上的 Unspire 日志，方便我们查问题。日志最多会保存 30 天，只能被 Unspire 工作人员看到。",
     "reportSubmitted": "已提交错误报告。",
     "title": "反馈 bug"
   },
@@ -642,14 +642,14 @@
       "messageNotFound": "找不到该消息，它可能已被删除。"
     },
     "explainer": {
-      "actions": "## 踢出、封禁和删除消息\n\n在成员的右键菜单中选择**踢出**或**封禁**，也可以在频道中输入 `/kick <user> [reason]` 或 `/ban <user> [reason]`。菜单和命令需要相同的权限。\n\n* **踢出**会将成员移出频道，但不会阻止其再次加入。重新加入私人频道仍需要邀请链接。\n* **封禁**会将成员移出频道，并阻止其在解封前再次加入。拥有封禁管理权限的人可以在**频道设置 → 用户 → 封禁名单**中查看和解除封禁。解封后，该用户可以重新加入，但不会自动返回频道。\n* **删除消息**会让频道中的所有人都无法再看到该消息。您可以通过消息菜单删除自己发送的文字消息；如果拥有相应权限，也可以删除其他人的消息。\n\n频道踢出或封禁仅对该频道生效，不会仅因此限制用户在 ShieldBattery 上进行游戏或使用其他频道。",
+      "actions": "## 踢出、封禁和删除消息\n\n在成员的右键菜单中选择**踢出**或**封禁**，也可以在频道中输入 `/kick <user> [reason]` 或 `/ban <user> [reason]`。菜单和命令需要相同的权限。\n\n* **踢出**会将成员移出频道，但不会阻止其再次加入。重新加入私人频道仍需要邀请链接。\n* **封禁**会将成员移出频道，并阻止其在解封前再次加入。拥有封禁管理权限的人可以在**频道设置 → 用户 → 封禁名单**中查看和解除封禁。解封后，该用户可以重新加入，但不会自动返回频道。\n* **删除消息**会让频道中的所有人都无法再看到该消息。您可以通过消息菜单删除自己发送的文字消息；如果拥有相应权限，也可以删除其他人的消息。\n\n频道踢出或封禁仅对该频道生效，不会仅因此限制用户在 Unspire 上进行游戏或使用其他频道。",
       "intro": "频道是结识其他玩家、寻找练习伙伴、凝聚社区的交流空间。大多数频道由成员自行运营，所有者和频道版主负责维护聊天秩序。本指南将介绍如何加入频道、运营自己的频道，以及各个角色拥有哪些管理权限。",
       "joining": "## 查找和创建频道\n\n在[聊天频道]({{channelsUrl}})中浏览或搜索，选择**加入**即可成为公开频道的成员。即使您关闭客户端或离线，已加入的频道仍会保留在频道列表中。\n\n选择**创建频道**即可建立自己的社区。您将成为频道所有者，可以设置描述、主题、横幅、徽章和隐私选项。频道描述很适合用来说明频道的用途，以及成员应遵守的社区规范。",
       "ownership": "## 离开频道和转让所有权\n\n离开频道后，您的管理权限会被移除。重新加入也不会恢复权限。\n\n所有者可以在**频道设置 → 用户 → 权限**中使用**转让所有权**，将频道交给另一位成员。如果所有者直接离开，所有权会自动转交给剩余成员中的一人，优先考虑管理权限，其次考虑加入频道的时间。如果您希望亲自决定继任者，请在离开前转让所有权。\n\n当非官方频道的最后一位成员离开时，该频道及其全部消息记录会被永久删除。离线或关闭客户端不算离开频道。",
-      "permissions": "## 授予管理权限\n\n打开频道的**更多操作**菜单，进入**频道设置 → 用户 → 权限**，然后选择一位成员。所有者可以授予或撤销以下权限：\n\n* **踢出**：将成员移出频道。\n* **封禁**：封禁成员并管理频道封禁名单。\n* **编辑权限**：授予或撤销成员的管理权限。此权限也包含踢出、封禁和管理封禁名单的能力，因此请只授予您信任且愿意让其任命其他版主的人。\n\n拥有其中任意一项权限的版主，也可以删除普通成员的消息。频道版主不能踢出或封禁所有者及其他版主，不能删除他们的消息，也不能修改其他版主的权限。所有者可以管理频道版主；只有拥有频道管理权限的 ShieldBattery 工作人员才能对所有者执行管理操作。管理权限不包含访问频道常规设置的权限。",
-      "platformRules": "## 频道管理与平台规则\n\n频道所有者和版主负责管理各自的社区。请遵守频道的社区规范，同时遵守 [ShieldBattery 平台规则]({{rulesUrl}})。平台规则适用于所有频道，包括私人频道。\n\n拥有频道管理权限的 ShieldBattery 工作人员可以介入任何频道，包括对所有者执行管理操作、重命名频道，以及关闭或删除频道。平台层面的处理措施还可能包括聊天限制、匹配限制或平台访问限制。即使频道所有者允许某种行为，也不能凌驾于平台规则之上。",
-      "privacy": "## 公开频道和私人频道\n\n**公开频道**会显示在频道浏览器中。只要未被该频道封禁，任何人都可以加入。您可以分享频道链接，方便其他人找到频道。\n\n**私人频道**不会显示在公开的频道列表中。新成员需要通过邀请链接加入，普通频道链接不会授予访问权限。所有者可以决定是否允许其他成员创建邀请链接。邀请链接可以设置有效期和使用次数上限，所有者也可以在**频道设置 → 用户 → 邀请链接**中将其撤销。有效的邀请链接也无法绕过频道封禁。\n\n私人频道只意味着访问受到限制，并不代表平台规则不再适用。拥有频道管理权限的 ShieldBattery 工作人员同样可以访问和管理私人频道。",
-      "roles": "## 所有者、版主和成员\n\n* **成员**可以聊天，也可以删除自己发送的文字消息。加入频道并不会赋予您管理其他成员的权限。\n* **频道版主**是获得了该频道至少一项管理权限的成员。徽章会标明其角色，但具体可用的工具取决于所获权限。\n* **所有者**负责频道设置、分配管理权限，并可对普通成员和频道版主执行管理操作。\n\n这些角色仅在所属频道中生效。成为频道所有者或版主，并不代表成为 ShieldBattery 工作人员。**官方频道**没有成员担任所有者，由 ShieldBattery 工作人员管理。",
+      "permissions": "## 授予管理权限\n\n打开频道的**更多操作**菜单，进入**频道设置 → 用户 → 权限**，然后选择一位成员。所有者可以授予或撤销以下权限：\n\n* **踢出**：将成员移出频道。\n* **封禁**：封禁成员并管理频道封禁名单。\n* **编辑权限**：授予或撤销成员的管理权限。此权限也包含踢出、封禁和管理封禁名单的能力，因此请只授予您信任且愿意让其任命其他版主的人。\n\n拥有其中任意一项权限的版主，也可以删除普通成员的消息。频道版主不能踢出或封禁所有者及其他版主，不能删除他们的消息，也不能修改其他版主的权限。所有者可以管理频道版主；只有拥有频道管理权限的 Unspire 工作人员才能对所有者执行管理操作。管理权限不包含访问频道常规设置的权限。",
+      "platformRules": "## 频道管理与平台规则\n\n频道所有者和版主负责管理各自的社区。请遵守频道的社区规范，同时遵守 [Unspire 平台规则]({{rulesUrl}})。平台规则适用于所有频道，包括私人频道。\n\n拥有频道管理权限的 Unspire 工作人员可以介入任何频道，包括对所有者执行管理操作、重命名频道，以及关闭或删除频道。平台层面的处理措施还可能包括聊天限制、匹配限制或平台访问限制。即使频道所有者允许某种行为，也不能凌驾于平台规则之上。",
+      "privacy": "## 公开频道和私人频道\n\n**公开频道**会显示在频道浏览器中。只要未被该频道封禁，任何人都可以加入。您可以分享频道链接，方便其他人找到频道。\n\n**私人频道**不会显示在公开的频道列表中。新成员需要通过邀请链接加入，普通频道链接不会授予访问权限。所有者可以决定是否允许其他成员创建邀请链接。邀请链接可以设置有效期和使用次数上限，所有者也可以在**频道设置 → 用户 → 邀请链接**中将其撤销。有效的邀请链接也无法绕过频道封禁。\n\n私人频道只意味着访问受到限制，并不代表平台规则不再适用。拥有频道管理权限的 Unspire 工作人员同样可以访问和管理私人频道。",
+      "roles": "## 所有者、版主和成员\n\n* **成员**可以聊天，也可以删除自己发送的文字消息。加入频道并不会赋予您管理其他成员的权限。\n* **频道版主**是获得了该频道至少一项管理权限的成员。徽章会标明其角色，但具体可用的工具取决于所获权限。\n* **所有者**负责频道设置、分配管理权限，并可对普通成员和频道版主执行管理操作。\n\n这些角色仅在所属频道中生效。成为频道所有者或版主，并不代表成为 Unspire 工作人员。**官方频道**没有成员担任所有者，由 Unspire 工作人员管理。",
       "title": "频道与管理机制"
     },
     "inviteCard": {
@@ -1048,11 +1048,11 @@
   },
   "clientDownload": {
     "andMore": "还有更多！",
-    "blurb": "将ShieldBattery客户端下载到：",
+    "blurb": "将Unspire客户端下载到：",
     "download": "下载",
     "downloadClient": "下载客户端",
     "keepBrowsing": "继续使用网页版",
-    "onlyInAppBlurb": "此功能在 ShieldBattery 客户端中运行，客户端还提供一些浏览器无法实现的功能。",
+    "onlyInAppBlurb": "此功能在 Unspire 客户端中运行，客户端还提供一些浏览器无法实现的功能。",
     "onlyInAppNetcodeDescription": "延迟更低、卡顿更少，即使网络不稳定也一样。",
     "onlyInAppNetcodeTitle": "改进的网络代码",
     "onlyInAppRankedDescription": "1v1 和组队队列，带赛季 MMR 和定级赛。",
@@ -1061,7 +1061,6 @@
     "onlyInAppReplaysTitle": "快速启动录像",
     "onlyInAppTitle": "在应用中继续",
     "playGames": "畅玩游戏",
-    "supportProjectText": "愿意支持我们的项目吗？",
     "watchReplays": "观看录像",
     "windowsOnly": "应用可在 Windows 电脑上运行。"
   },
@@ -1081,8 +1080,7 @@
     }
   },
   "comingSoon": {
-    "headline": "此功能将在不久后推出！",
-    "subtitle": "赞助ShieldBattery开发组"
+    "headline": "此功能将在不久后推出！"
   },
   "common": {
     "actions": {
@@ -1157,7 +1155,7 @@
       "decline": "不用了",
       "enable": "显示我的活动",
       "footnote": "不在房间、游戏或录像中时不会显示任何内容。之后可在“设置 › 关联账号”中更改。",
-      "intro": "ShieldBattery 可以在本机 Discord 应用所登录的 Discord 账号上显示您正在做什么：",
+      "intro": "Unspire 可以在本机 Discord 应用所登录的 Discord 账号上显示您正在做什么：",
       "sharedGame": "游戏模式、对阵或您的种族、地图，以及游戏已进行的时间",
       "sharedLobby": "您所在房间的地图、房间名称（若公开列出），以及一个“加入”按钮（若不公开则为“请求加入”），该按钮在房间的游戏进行期间也会保留",
       "sharedReplay": "您正在观看录像，以及录像的地图",
@@ -1319,7 +1317,7 @@
     "buttonCopyLink": "复制游戏链接",
     "buttonDismissReviewRequest": "驳回请求",
     "buttonDownloadReplay": "下载录像",
-    "buttonOpenInApp": "在 ShieldBattery 中打开",
+    "buttonOpenInApp": "在 Unspire 中打开",
     "buttonRefundPoints": "返还积分",
     "buttonReplaySaved": "已在录像库",
     "buttonReport": "举报",
@@ -1331,7 +1329,7 @@
     "buttonWatchReplayFrom": "从 {{time}} 开始观看",
     "buttonWatchReplayLoading": "加载中…",
     "chatTranscript": {
-      "appOnly": "聊天记录只能在 ShieldBattery 客户端中查看。",
+      "appOnly": "聊天记录只能在 Unspire 客户端中查看。",
       "copy": "复制记录",
       "draftTitle": "种族选择",
       "dropped": "<0>{{name}}</0> 已掉线",
@@ -1512,7 +1510,7 @@
     "alreadyReported": "您已经就这场游戏举报过该玩家了。",
     "badRequest": "无法提交举报。请检查详情后重试。",
     "closed": "这场游戏的举报已关闭。玩家只能在游戏结束后 24 小时内被举报。",
-    "description": "举报在这场游戏中违反<2>规则</2>的玩家。举报将由 ShieldBattery 工作人员审核。",
+    "description": "举报在这场游戏中违反<2>规则</2>的玩家。举报将由 Unspire 工作人员审核。",
     "details": "详情",
     "detailsOptional": "详情（可选）",
     "detailsRequiredForOther": "请描述发生了什么。",
@@ -1593,8 +1591,7 @@
     "copyLink": "复制指南链接"
   },
   "home": {
-    "latestNewsTitle": "最新消息",
-    "supportTitle": "支持这个项目"
+    "latestNewsTitle": "最新消息"
   },
   "ladder": {
     "activity": {
@@ -1614,11 +1611,11 @@
     "errorRetrievingRankings": "查询排行榜时出错。",
     "explainer": {
       "divisions": "## 分级\n\n分级从青铜1一直到钻石3，再往上是冠军。每个分级对应一段积分范围，加分池会从两个方面影响它们：\n\n* **在较低的分级**（青铜到白银2），门槛保持不变或只上升一部分，所以加分真的能帮您往上爬。\n* **从白银3开始**，门槛上升的幅度与加分池相同。在这些分级，加分只是让您跟上不断提高的门槛，所以它们反映的是您的真实水平。想进入冠军，您必须在面对强敌时赢多输少，而不只是一直玩下去。\n\n天梯按积分对每个模式中的所有玩家进行排名。",
-      "intro": "玩家经常问：\n\n*“排名为什么用积分？为什么不直接用 MMR？”*\n\nShieldBattery 为每位玩家在每个模式中记录两个数字：**评分**（MMR）和**积分**。它们的作用不同。本说明会分别介绍两者、您的排名和分级是如何确定的，以及我们为什么把两者分开。",
+      "intro": "玩家经常问：\n\n*“排名为什么用积分？为什么不直接用 MMR？”*\n\nUnspire 为每位玩家在每个模式中记录两个数字：**评分**（MMR）和**积分**。它们的作用不同。本说明会分别介绍两者、您的排名和分级是如何确定的，以及我们为什么把两者分开。",
       "linkLabel": "天梯机制说明",
       "points": "## 积分\n\n您在天梯上的**排名**和**分级**由**积分**决定。积分每个赛季从 0 开始，是您用来往上爬的数字。\n\n积分的设计是**跟随您的 MMR**。在一个赛季中，玩家的积分最终会稳定在**其 MMR 的四倍左右**。一个 MMR 为 1750 的玩家，通常会在 7000 积分左右结束赛季。\n\n每局结束后，积分的变化取决于您当前的积分与对手实力的对比：\n\n* 如果您的积分**低于**您的实力应有的水平，赢了会得更多分，输了会扣更少分。\n* 如果您的积分**高于**您的实力应有的水平，情况则相反。\n* **每赢一局至少得 1 分**，积分不会低于 0。\n\n还有两项额外机制，帮您不靠“刷分”也能到达应有的位置：\n\n* **追分奖励**：只要您的积分低于 MMR 对应的水平，每次获胜都会额外获得积分：落后很多时最多 400 分，越接近越少。在您的 MMR 还不确定时（比如刚开始玩），追分目标会定得稍低一些，直到 MMR 稳定下来。大多数玩家大约 40 局就能接近自己的真实水平。\n* **加分池**：从每个赛季开始，无论是否游戏，所有人都会以**每周 200 分**的速度累积加分。只要还有未使用的加分，每次**获胜得分翻倍**（包括追分奖励），每次**失败不扣分**。加分池会在赛季结束前一周停止增长，让您有时间用完。错过忙碌的一两周也不会让您落后，加分会一直为您留着。",
       "rating": "## 评分（MMR）\n\n每位玩家在每个模式都有单独的**匹配评分**（MMR）。我们使用知名的评分系统 **Glicko-2**，它会为每位玩家记录三项数据：\n\n* **评分**：我们对您实力的最佳估计。新玩家从 1500 开始。\n* **不确定度**：我们对这个估计有多大把握。刚开始时较高，随着游戏会逐渐降低。\n* **波动性**：您的成绩有多稳定。\n\n每局结束后，评分会根据结果有多出人意料而变化。击败比您强得多的对手会让评分大幅变化，击败比您弱得多的对手则几乎不变。不确定度高时，评分变化更快，所以新玩家能很快达到合适的水平。\n\n如果您两周或更长时间没有玩，不确定度会稍微上升。这样，如果您在离开期间实力有变化，评分就能更灵活地调整。评分本身不会因为您休息而下降。\n\n在团队游戏中，您的结果会与对方队伍的平均评分进行比较。\n\n匹配系统就是用 MMR 为您找到公平的对局。在某个模式完成 **5 场定级赛**后，MMR 才会显示。",
-      "title": "ShieldBattery 天梯机制说明",
+      "title": "Unspire 天梯机制说明",
       "whyPoints": "## 为什么不用 MMR 来排名？\n\nMMR 用在它最擅长的地方，也就是为您找到公平的对局。积分和分级永远不会影响您和谁匹配。但 MMR 并不适合用来排名，原因有以下几点：\n\n**MMR 是一种测量值**。它的设计目标是尽可能准确、尽可能快地估计您的实力。这意味着新玩家时期波动很大，之后才会趋于稳定。如果排名就是 MMR，一个前五局全胜的人可能凭一波运气连胜冲到天梯顶端附近。积分则把同样的估计转化为您能跟得上的稳步进展。\n\n**赛季需要重新开始，但匹配不需要**。新赛季开始时，所有人的积分都会归零，每个人都重新开始爬分。您的 MMR 通常会保留，所以赛季最初几局依然公平。如果排名就是 MMR，我们只有两个糟糕的选择：要么新赛季什么都不变，要么清空所有人的 MMR，让匹配系统在重新认识每位玩家的几周里一团糟。（我们在极少数情况下确实会重置 MMR，那是为了修复更大的问题，而不是因为新赛季开始。）\n\n**排名应该奖励在赛季中游戏**。如果只看 MMR，一个强力玩家可以打几局、达到很高的评分，然后停下来保住它。有了积分，您的排名取决于这个赛季实际的游戏表现。加分池也确保休息一段时间后您仍然追得上来。\n\n**积分更容易理解**。赢了一定会上升。加分能缓冲失败。您可以清楚地看到离下一个分级还差多少。MMR 的变化取决于大多数人从未见过的不确定度和波动性数值，所以一局一局地跟踪会让人困惑。\n\n**长期来看，两者是一致的**。由于积分总是向 MMR 的四倍左右靠拢，活跃玩家的分级最终会反映其真实实力。积分主要是一种更公平、更直观地展示您所处位置的方式，而且每个赛季都会重置，所以前方永远有可以攀登的目标。",
       "wrapUp": "## 总结\n\n* **MMR** 衡量您的实力，决定您和谁对战。它会跨赛季保留。\n* **积分**跟随您的 MMR，每个赛季重置，并决定您的排名和分级。\n* **加分池**让您可以按自己的节奏游戏而不会落后。\n\n天梯上见！"
     },
@@ -1658,27 +1655,21 @@
       "termsOfService": "服务条款"
     },
     "faq": {
-      "hotkeyCustomizationAnswer": "是的，我们支持自定义热键，但您目前无法在ShieldBattery内编辑热键设置。如果您想使用自定义热键，请先通过暴雪启动器启动《星际争霸：重制版》并进行热键设置，之后通过ShieldBattery启动游戏时便会使用您调整后的热键设置。",
+      "hotkeyCustomizationAnswer": "是的，我们支持自定义热键，但您目前无法在Unspire内编辑热键设置。如果您想使用自定义热键，请先通过暴雪启动器启动《星际争霸：重制版》并进行热键设置，之后通过Unspire启动游戏时便会使用您调整后的热键设置。",
       "hotkeyCustomizationQuestion": "可否使用自定义热键？",
-      "isShieldBatteryFreeAnswer": "<0>ShieldBattery完全免费！</0><1>但软件开发、服务器维护都需要费用，如果您愿意帮助我们支付这些费用，我们将不胜感激。您可以通过下列方式为我们赞助：</1>",
-      "isShieldBatteryFreeQuestion": "ShieldBattery收费吗？我能赞助该项目吗？",
-      "linuxSupportAnswer": "<0>目前我们尚未对此提供官方支持，</0><1>但有社区用户提供了ShieldBattery与Wine的整合包。请访问我们的<2>Discord</2>，了解如何在Wine上运行ShieldBattery。</1>",
-      "linuxSupportQuestion": "ShieldBattery 支持 Linux 或 MacOS 吗？",
-      "officialSupportAnswer": "不，ShieldBattery由社区爱好者进行开发，没有得到暴雪的官方支持或认可。",
-      "officialSupportQuestion": "ShieldBattery是在暴雪的支持下开发的吗？",
-      "openSourceAnswer": "<0>是的。您可以在我们的 <2>GitHub 页面</2>上访问我们的主存储库以及我们编写并分离到各自存储库中的各种其他项目。</0><1>我们欢迎更多贡献者加入，因此如果您认为您可以提供帮助，不妨看一看！</1>",
-      "openSourceQuestion": "该项目是否开源？",
-      "reportIssuesAnswer": "报告错误最简单的渠道是通过我们的<2>Discord</2>。但如果您愿意，您也可以在我们的 <5>GitHub</5>上提交问题报告。",
-      "reportIssuesQuestion": "我遇到了bug或错误，如何告知你们？",
-      "supportedStarcraftVersionAnswer": "ShieldBattery 支持最新版本的《星际争霸：重制版》。您可以从 <2>战网客户端</2> 免费下载《星际争霸：重制版》。所有已购买的附加内容（例如高清画质）在 ShieldBattery 上均可使用。",
-      "supportedStarcraftVersionQuestion": "ShieldBattery支持哪些版本的星际争霸？",
+      "linuxSupportAnswer": "<0>目前我们尚未对此提供官方支持，</0>",
+      "linuxSupportQuestion": "Unspire 支持 Linux 或 MacOS 吗？",
+      "officialSupportAnswer": "不，Unspire由社区爱好者进行开发，没有得到暴雪的官方支持或认可。",
+      "officialSupportQuestion": "Unspire是在暴雪的支持下开发的吗？",
+      "supportedStarcraftVersionAnswer": "Unspire 支持最新版本的《星际争霸：重制版》。您可以从 <2>战网客户端</2> 免费下载《星际争霸：重制版》。所有已购买的附加内容（例如高清画质）在 Unspire 上均可使用。",
+      "supportedStarcraftVersionQuestion": "Unspire支持哪些版本的星际争霸？",
       "systemRequirementsAnswer": "<0>我们的系统要求主要由<2>星际争霸：重制版</2>驱动，但简而言之：</0><1><0>运行 Windows 10 或更高版本的计算机</0><1>2GB RAM</1><2>NVIDIA GeForce 6800 (256MB) 或 ATI Radeon X1600 Pro (256MB) 或更高</2><3>必须有安装好的最新版本《星际争霸：重制版》</3></1>",
-      "systemRequirementsQuestion": "ShieldBattery有哪些硬件要求？",
+      "systemRequirementsQuestion": "Unspire有哪些硬件要求？",
       "title": "常见问题"
     },
     "splash": {
-      "blurb": "ShieldBattery 是一个支持官方《星际争霸：重制版》客户端的社区服务器。下载我们的启动器，即可体验 1v1 与组队匹配、更优化的网络代码、快速回放启动等诸多功能！",
-      "disclaimerText": "星际争霸是暴雪娱乐公司的注册商标。ShieldBattery 由社区成员独立开发，与暴雪娱乐公司无任何关联，亦未获得其官方认可或支持。",
+      "blurb": "Unspire 是一个支持官方《星际争霸：重制版》客户端的社区服务器。下载我们的启动器，即可体验 1v1 与组队匹配、更优化的网络代码、快速回放启动等诸多功能！",
+      "disclaimerText": "星际争霸是暴雪娱乐公司的注册商标。Unspire 由社区成员独立开发，与暴雪娱乐公司无任何关联，亦未获得其官方认可或支持。",
       "gameCount": "<0></0><1>场比赛已完成</1>",
       "subtitle": "顶尖的星际争霸1社区平台"
     }
@@ -1785,15 +1776,14 @@
     "discordSdkDescription": "客户端通过 Discord Social SDK 在 Discord 上显示您的活动，该 SDK 包含其他开源软件。",
     "discordSdkHeader": "Discord Social SDK",
     "discordSdkUnavailable": "此构建不包含 Discord Social SDK。",
-    "electronDescription": "客户端基于 Electron 构建，其中包含 Chromium 及其他开源软件。它们的许可证位于 ShieldBattery 安装文件夹中的 LICENSE.electron.txt 和 LICENSES.chromium.html。",
+    "electronDescription": "客户端基于 Electron 构建，其中包含 Chromium 及其他开源软件。它们的许可证位于 Unspire 安装文件夹中的 LICENSE.electron.txt 和 LICENSES.chromium.html。",
     "electronHeader": "Electron 和 Chromium",
-    "gameDescription": "ShieldBattery 在星际争霸中运行的部分所包含的开源软件和字体。",
+    "gameDescription": "Unspire 在星际争霸中运行的部分所包含的开源软件和字体。",
     "gameHeader": "游戏内",
     "gameUnavailable": "缺少游戏内的许可证声明。这些声明仅在正式版构建时生成。",
-    "intro": "ShieldBattery 是基于 MIT 许可证的开源项目，您可以在 <2>GitHub</2> 上找到它的源代码。它的开发离不开许多其他开源项目，下面列出了这些项目及其许可证。",
     "noLicenseFile": "此软件包未附带许可证文件，其许可证为 {{license}}。",
-    "packagesDescriptionApp": "此版本 ShieldBattery 客户端中包含的开源软件包。",
-    "packagesDescriptionWeb": "此版本 ShieldBattery 网站中包含的开源软件包。",
+    "packagesDescriptionApp": "此版本 Unspire 客户端中包含的开源软件包。",
+    "packagesDescriptionWeb": "此版本 Unspire 网站中包含的开源软件包。",
     "packagesHeader": "软件包",
     "packagesUnavailable": "无法加载软件包列表。该列表仅在正式版构建时生成。",
     "title": "开源许可证"
@@ -1956,24 +1946,24 @@
     },
     "landing": {
       "appLaunch": {
-        "button": "在 ShieldBattery 客户端中打开",
+        "button": "在 Unspire 客户端中打开",
         "failedSubtitle": "这台电脑上可能尚未安装。",
         "failedTitle": "客户端未能打开。",
         "fallbackHint": "没有反应？<1>重试</1>或<4>下载客户端</4>",
-        "opening": "正在 ShieldBattery 客户端中打开…",
+        "opening": "正在 Unspire 客户端中打开…",
         "retryAfterFailure": "再次尝试打开客户端"
       },
-      "download": "下载 ShieldBattery",
-      "downloadHint": "还没有 ShieldBattery？<1>免费下载</1>",
+      "download": "下载 Unspire",
+      "downloadHint": "还没有 Unspire？<1>免费下载</1>",
       "joinCode": {
         "copied": "已复制到剪贴板",
         "copy": "复制房间码",
         "label": "或在客户端中输入此房间码",
         "labelAfterFailure": "已经有客户端了？输入此房间码",
-        "labelMobile": "在电脑上？打开 ShieldBattery 并输入此房间码"
+        "labelMobile": "在电脑上？打开 Unspire 并输入此房间码"
       },
       "loadError": "加载该房间时遇到问题。",
-      "openInApp": "已经安装了 ShieldBattery？在应用内打开此链接即可加入房间。"
+      "openInApp": "已经安装了 Unspire？在应用内打开此链接即可加入房间。"
     },
     "leaveAndCreate": {
       "confirmAction": "离开并创建",
@@ -2176,7 +2166,7 @@
       "startingGame": "正在开始游戏"
     },
     "warpField": {
-      "description": "应用 ShieldBattery 经过精心测试的一小组游戏问题修复。这些游戏的录像在 ShieldBattery 之外可能无法正确播放。",
+      "description": "应用 Unspire 经过精心测试的一小组游戏问题修复。这些游戏的录像在 Unspire 之外可能无法正确播放。",
       "fixesHeading": "Warp Field 目前包括：",
       "fixStalledWalk": "单位在攻击后不会再卡在原地、无视移动指令，直到被命令停止。"
     }
@@ -2343,11 +2333,11 @@
     },
     "banReason": {
       "banFailedToLoad": "由于您的游戏未能加载进入比赛，您已被暂时禁止匹配。",
-      "banLeft": "由于您在比赛开始前离开，您已被暂时禁止匹配。与 ShieldBattery 断开连接也会被视为离开。",
+      "banLeft": "由于您在比赛开始前离开，您已被暂时禁止匹配。与 Unspire 断开连接也会被视为离开。",
       "banLeftEarly": "您在游戏开始后不久就离开了，因此被暂时禁止参与匹配。与游戏断开连接也算离开。",
       "banNotReady": "由于您未及时准备，您已被暂时禁止匹配。",
       "warningFailedToLoad": "由于您的游戏未能加载进入比赛，您收到了一次匹配警告。如果短期内再次因您导致比赛无法开始，您将被暂时禁止匹配。",
-      "warningLeft": "由于您在比赛开始前离开，您收到了一次匹配警告。与 ShieldBattery 断开连接也会被视为离开。如果短期内再次因您导致比赛无法开始，您将被暂时禁止匹配。",
+      "warningLeft": "由于您在比赛开始前离开，您收到了一次匹配警告。与 Unspire 断开连接也会被视为离开。如果短期内再次因您导致比赛无法开始，您将被暂时禁止匹配。",
       "warningLeftEarly": "您在游戏开始后不久就离开了，因此收到了匹配警告。与游戏断开连接也算离开。如果您近期再次提前离开游戏，将被暂时禁止参与匹配。",
       "warningNotReady": "由于您未及时准备，您收到了一次匹配警告。如果短期内再次因您导致比赛无法开始，您将被暂时禁止匹配。"
     },
@@ -2388,10 +2378,10 @@
       "pickSubtext": "第 {{num}} 选"
     },
     "explainer": {
-      "dynamicSearch": "## 动态搜索\n\n很多人以为 ShieldBattery 的队列是先到先得，等得最久的人会进入下一局。其实不完全是这样。那种方式平均来说会产生更多一边倒的对局。一个刚入门的新玩家，可能只因为和冠军玩家同时点了“开始匹配”就被分到一起。\n\n实际上，匹配系统每隔几秒搜索一次。每次搜索时，它会对每个模式（1v1、2v2、3v3 BGH 等）：\n\n1. **从该模式的队列中随机抽取一批玩家**。如果只有几个人在搜索，就全部抽取；队列繁忙时，会随机抽取约二十人。抽取完全随机，所以无论等了多久，每个人在每次搜索中被考虑的机会都相同。\n2. **尝试这批玩家能组成的所有组合**。在团队模式中，还会尝试把每个组合分成两队的所有方式，并保留最均衡的分法。\n3. **给每个可能的对局打一个质量分。**\n4. **开始分数足够高的最佳对局**。每个玩家只能进入一个对局，所以一旦某人进入了一个高分对局，其他需要此人的低分对局就会被放弃。\n\n没有匹配上的玩家只是继续留在队列中，等待几秒后的下一次搜索。",
+      "dynamicSearch": "## 动态搜索\n\n很多人以为 Unspire 的队列是先到先得，等得最久的人会进入下一局。其实不完全是这样。那种方式平均来说会产生更多一边倒的对局。一个刚入门的新玩家，可能只因为和冠军玩家同时点了“开始匹配”就被分到一起。\n\n实际上，匹配系统每隔几秒搜索一次。每次搜索时，它会对每个模式（1v1、2v2、3v3 BGH 等）：\n\n1. **从该模式的队列中随机抽取一批玩家**。如果只有几个人在搜索，就全部抽取；队列繁忙时，会随机抽取约二十人。抽取完全随机，所以无论等了多久，每个人在每次搜索中被考虑的机会都相同。\n2. **尝试这批玩家能组成的所有组合**。在团队模式中，还会尝试把每个组合分成两队的所有方式，并保留最均衡的分法。\n3. **给每个可能的对局打一个质量分。**\n4. **开始分数足够高的最佳对局**。每个玩家只能进入一个对局，所以一旦某人进入了一个高分对局，其他需要此人的低分对局就会被放弃。\n\n没有匹配上的玩家只是继续留在队列中，等待几秒后的下一次搜索。",
       "exampleImageAlt": "六名排队玩家之间可能的 2v2 对局表格，按分数排序",
       "exampleImageCaption": "虚构的示例，分数按匹配系统的真实公式计算。",
-      "intro": "社区里最常被问到的问题之一是：\n\n*“我明明在队列里，却开了一局没有我的游戏。为什么？”*\n\n答案在于 ShieldBattery 匹配系统的工作方式。本说明将介绍一场对局是如何组成的，从您点击“开始匹配”到游戏加载完成。",
+      "intro": "社区里最常被问到的问题之一是：\n\n*“我明明在队列里，却开了一局没有我的游戏。为什么？”*\n\n答案在于 Unspire 匹配系统的工作方式。本说明将介绍一场对局是如何组成的，从您点击“开始匹配”到游戏加载完成。",
       "linkLabel": "匹配机制说明",
       "mapChoices": "## 地图选择\n\n* 在有**地图否决**的模式（如 1v1 和 2v2）中，否决永远不会妨碍您被匹配，只会影响对局组成后选用哪张地图。\n* 在需要**选择想玩的地图**的模式（Fastest 模式）中，您只能和至少选了一张相同地图的玩家匹配。如果只选一张地图，能匹配到的人就会更少。",
       "matchFallsThrough": "## 对局未能开始时\n\n找到对局后，所有人有 60 秒时间接受。如果有人拒绝、没有响应或无法载入游戏，对局就会取消。**其他人都会以原来的等待时间回到队列**，所以不会因为别人没准备好而让您从头开始。\n\n导致失败的玩家会受到匹配惩罚。第一次只是警告。屡次再犯会被短时间禁止匹配，时长每次递增，保持一段时间的良好表现后会清除。",
@@ -2399,7 +2389,7 @@
       "qualityExample": "Arbiter 等得最久，所以每个包含 Arbiter 的对局都会得到加成。其中有几局已经可以开始，包括一局有您在内的对局。但 Arbiter、Reaver、Valkyrie 和 Goliath 的评分都很接近，所以只由这四人组成的对局实力代价最低，最先开始。这样就只剩下您和 Defiler，不够组成 2v2，所以其他对局都被放弃。您和 Defiler 都会留在队列中等待下一次搜索，您的等待时间也会继续累计。\n\n为了让您有个大致概念，在我们的标准设置下、假设网络良好，一局 1v1 开始前需要等待的时间大约如下：\n\n* **评分相差约 100**：几乎立即\n* **相差约 200**：约一分半钟\n* **相差约 300**：约三分半钟\n* **相差约 400**：约六分半钟\n\n我们会随着了解的深入不断调整这些设置，所以这些数字仅供粗略参考。每个因素的权重也会针对每个游戏模式单独配置。",
       "qualityIndex": "## 质量指数\n\n对局的质量分会权衡**玩家已经等了多久**和**这局游戏可能有多好**。分数以等待秒数来衡量。简单来说，对局的每个缺点都会花掉一定的秒数。当玩家的排队时间足以抵消拟定对局的缺点时，对局就可以开始。\n\n这些缺点包括：\n\n* **实力差距**。所有玩家的评分（MMR）相差多少。这是最重要的因素，差距越大，等待时间惩罚增长得越快。\n* **均衡度**。一方获胜的可能性有多大。五五开的对局不花任何时间，而一方明显占优的对局要花更多等待时间。\n* **延迟**。只有当网络差到影响游戏手感时才会有影响。《星际争霸》在 30 毫秒和 100 毫秒左右的手感是一样的，超过之后手感就会受影响。所以在对局越过我们设定的阈值之前，延迟不产生任何代价，之后每多一级都会增加等待时间。这个估算基于每位玩家选择的服务器地区，以及其到该地区的实测延迟。\n\n计算时使用的是**对局中等得最久的那个人**的等待时间。所以，一个已经搜索了好几分钟的玩家，会让自己可能参与的每一局都更容易开始，包括有您在内的对局，即使您才刚加入队列。\n\n下面是一次 2v2 搜索可能的样子。Skill（实力）、Balance（均衡）和 Ping（延迟）是每个缺点的代价，单位为秒。对局的分数等于最长等待时间，加上 30 秒的起始优势，再减去这些代价。分数达到 0 时对局即可开始。对局从上往下依次开始，每个玩家只能进入一局。",
       "quietHours": "## 冷门时段\n\n玩的人少时，坚持等一场实力接近的对局，可能意味着谁都打不上游戏。匹配系统会持续估算最近每个模式排队的人数。当这个数字低于正常水平时，它会降低门槛，让对局更快开始。人多起来以后，门槛又会回升。",
-      "title": "ShieldBattery 匹配机制说明",
+      "title": "Unspire 匹配机制说明",
       "whyNotMe": "## 那为什么开局没有我？\n\n综合来看，常见原因如下：\n\n* **那局的玩家彼此之间比和您更合适**。他们的评分更接近，或者彼此之间的网络更好。匹配系统总是先选择当前最好的对局。\n* **那局中有人等得更久**。此人的等待时间让一场对局得以成立，而加上您的话还不够条件。\n* **那是另一个模式**。玩家可以同时排多个模式，2v2 开始的对局与 1v1 队列无关。\n* **那次搜索没有抽到您**。队列繁忙时，每次搜索只看随机抽取的一批人。每次搜索您的机会都和其他人一样，而且每隔几秒就会搜索一次。\n* **您选的地图没有重合**（仅限 Fastest 模式）。\n\n这些都不代表您在队列中的位置被跳过或重置。您的等待时间会继续累计，等得越久，匹配系统为您接受的对局范围就越宽。",
       "wrapUp": "## 总结\n\n* 匹配系统寻找的是**最好的对局**，而不是排在下一个的人。\n* 每场对局都会按实力差距、均衡度和延迟评分，并与玩家的等待时长相权衡。\n* 等得越久，匹配系统就越不挑剔，其他玩家的等待时间也一样起作用。\n* 如果对局因为别人而未能开始，您会保留自己的位置。\n\n队列里见！"
     },
@@ -2489,7 +2479,7 @@
       "reportBug": "反馈 bug"
     },
     "matchCanceled": {
-      "anomalyFromYouDescription": "您的游戏发送了 ShieldBattery 不允许的比赛设置指令。这通常意味着游戏被修改过，或有其他程序干扰了游戏。",
+      "anomalyFromYouDescription": "您的游戏发送了 Unspire 不允许的比赛设置指令。这通常意味着游戏被修改过，或有其他程序干扰了游戏。",
       "anomalyFromYouTitle": "检测到您的游戏存在异常",
       "anomalyNoPenaltyDescription": "未记录胜负。您的评分和积分不变。",
       "backInQueueDescription": "正在寻找新的比赛。",
@@ -2617,7 +2607,7 @@
     },
     "externalLink": {
       "alwaysTrust": "始终信任该域名",
-      "dialogText": "<0>此链接指向ShieldBattery之外的网站：</0><1>{{link}}</1><2>您确定要访问该网站吗？</2>",
+      "dialogText": "<0>此链接指向Unspire之外的网站：</0><1>{{link}}</1><2>您确定要访问该网站吗？</2>",
       "openLink": "打开链接",
       "title": "外部链接"
     },
@@ -2636,15 +2626,15 @@
   },
   "network": {
     "clientUpdate": {
-      "requiredContents": "此版本的 ShieldBattery 已过期，无法连接。请从<1>我们的网站</1>下载最新版本。",
+      "requiredContents": "此版本的 Unspire 已过期，无法连接。请从<1>我们的网站</1>下载最新版本。",
       "requiredTitle": "需要更新"
     },
     "clientVerification": {
-      "failedContents": "无法验证此 ShieldBattery 副本，因此无法连接。请从<1>我们的网站</1>下载最新版本并重新安装。",
-      "failedTitle": "无法验证 ShieldBattery"
+      "failedContents": "无法验证此 Unspire 副本，因此无法连接。请从<1>我们的网站</1>下载最新版本并重新安装。",
+      "failedTitle": "无法验证 Unspire"
     },
     "connectionStatus": {
-      "connecting": "正在连接 ShieldBattery…"
+      "connecting": "正在连接 Unspire…"
     },
     "notConnectedText": "未连接"
   },
@@ -2686,7 +2676,7 @@
   "policy": {
     "acceptableUse": "可接受的使用",
     "acceptableUseAllCaps": "可接受的使用政策",
-    "policyUpdateNotification": "ShieldBattery的<2>{{label}}</2>已更新。",
+    "policyUpdateNotification": "Unspire的<2>{{label}}</2>已更新。",
     "privacyPolicy": "隐私政策",
     "privacyPolicyAllCaps": "隐私政策",
     "termsOfService": "服务条款",
@@ -2697,7 +2687,7 @@
       "title": "录像"
     },
     "fileDropError": "打开录像文件时出现问题",
-    "fileDropText": "将录像拖到这里即可使用ShieldBattery观看录像。",
+    "fileDropText": "将录像拖到这里即可使用Unspire观看录像。",
     "library": {
       "addToPlaylist": "添加到播放列表…",
       "bookmark": "添加书签",
@@ -2772,9 +2762,9 @@
       "sourceTagBnet": "B.NET",
       "sourceTagSb": "SB",
       "sourceTooltipBnet": "在 Battle.net 上进行的对局",
-      "sourceTooltipSb": "在 ShieldBattery 上进行的对局",
+      "sourceTooltipSb": "在 Unspire 上进行的对局",
       "unavailable": "录像库不可用",
-      "unavailableBody": "暂时无法加载您的录像。重启 ShieldBattery 通常可以解决此问题。",
+      "unavailableBody": "暂时无法加载您的录像。重启 Unspire 通常可以解决此问题。",
       "unreadableReplays": "无法读取的录像",
       "viewGamePage": "查看游戏页面",
       "watchReplay": "观看录像"
@@ -2803,7 +2793,6 @@
     }
   },
   "rootErrorBoundary": {
-    "contents": "请在我们的 <2>Discord</2> 服务器上向我们报告此问题。",
     "loadFailedContents": "请检查您的网络连接，然后重试。",
     "loadFailedTitle": "无法加载此页面",
     "reloadApp": "重新加载程序",
@@ -2814,10 +2803,10 @@
   "rules": {
     "consequences": "违反以上准则可能会受到管理处罚，包括聊天、匹配及平台使用限制。",
     "copyLink": "复制规则链接",
-    "intro": "欢迎来到 ShieldBattery！我们希望每个人都能在这里玩得开心，为此，请您遵守以下社区准则：",
+    "intro": "欢迎来到 Unspire！我们希望每个人都能在这里玩得开心，为此，请您遵守以下社区准则：",
     "list": "1. **公平游戏**。禁止作弊。\n2. **尊重他人**。请勿使用辱骂性语言或做出恶意行为，以礼相待其他玩家。\n3. **尊重游戏**。不要中途退出游戏。\n4. **尊重自己的名字**。禁止使用条形码等无法辨认或无法手动输入的名字。\n5. **账号仅限本人使用**。请勿与任何人共享账号。",
     "title": "平台规则",
-    "updateNotification": "ShieldBattery的<2>平台规则</2>已更新。"
+    "updateNotification": "Unspire的<2>平台规则</2>已更新。"
   },
   "settings": {
     "activity": {
@@ -2859,7 +2848,7 @@
           }
         },
         "openingTitle": "打开录像",
-        "quickOpen": "使用ShieldBattery打开录像时直接开始播放录像，跳过录像预览",
+        "quickOpen": "使用Unspire打开录像时直接开始播放录像，跳过录像预览",
         "removeFolder": "移除文件夹",
         "title": "录像"
       },
@@ -2873,9 +2862,9 @@
           "description": "即使网络足够快，指令也总会延迟至少 2 帧才执行。这只会影响您自己的游戏。",
           "label": "增加输入延迟以匹配 TR24 Low"
         },
-        "minimizeWhilePlaying": "游戏运行时最小化 ShieldBattery",
+        "minimizeWhilePlaying": "游戏运行时最小化 Unspire",
         "playingOverline": "游戏中",
-        "quitOnClose": "关闭窗口时退出 ShieldBattery",
+        "quitOnClose": "关闭窗口时退出 Unspire",
         "rollbackTarget": {
           "description": "数值越高，指令响应越快，但单位可能会更频繁地出现明显的跳动。",
           "label": "回滚平衡",
@@ -2884,7 +2873,7 @@
           "responsive": "响应优先",
           "smoother": "流畅优先"
         },
-        "runOnStartup": "开机时自动启动ShieldBattery",
+        "runOnStartup": "开机时自动启动Unspire",
         "serverRegion": {
           "autoPlain": "自动（推荐）",
           "autoResolved": "自动 — {{region}} ({{rtt}}ms)",
@@ -2909,25 +2898,25 @@
         "apmAlertValue": "APM 警报阈值",
         "copyButton": "从 Battle.net 复制",
         "copyConfirm": "复制设置",
-        "copyDialogFeatures_other": "同时将 {{count}} 项 ShieldBattery 功能切换为 Battle.net 的行为",
-        "copyDialogFeaturesOnly_other": "这会将 {{count}} 项 ShieldBattery 功能切换为 Battle.net 的行为。",
+        "copyDialogFeatures_other": "同时将 {{count}} 项 Unspire 功能切换为 Battle.net 的行为",
+        "copyDialogFeaturesOnly_other": "这会将 {{count}} 项 Unspire 功能切换为 Battle.net 的行为。",
         "copyDialogNotKept": "您当前的值不会保留。",
-        "copyDialogSettings_other": "这会将 ShieldBattery 中的 {{count}} 项星际争霸设置替换为您在 Battle.net 中的值。",
+        "copyDialogSettings_other": "这会将 Unspire 中的 {{count}} 项星际争霸设置替换为您在 Battle.net 中的值。",
         "copyDialogTitle": "复制 Battle.net 设置？",
         "copyError": "无法复制 Battle.net 设置，未做任何更改。",
         "customCursorSize": "自定义光标大小",
         "differenceSummary_other": "有 {{count}} 项设置与 Battle.net 不同。已一致的设置不会列出。",
-        "featuresTitle": "ShieldBattery 功能",
-        "featureSummary_other": "有 {{count}} 项 ShieldBattery 功能会让游戏手感与 Battle.net 不同。",
-        "intro": "ShieldBattery 会单独保存一份您的星际争霸设置，因此通过 Battle.net 所做的更改不会同步过来。",
+        "featuresTitle": "Unspire 功能",
+        "featureSummary_other": "有 {{count}} 项 Unspire 功能会让游戏手感与 Battle.net 不同。",
+        "intro": "Unspire 会单独保存一份您的星际争霸设置，因此通过 Battle.net 所做的更改不会同步过来。",
         "matches": "您的设置与 Battle.net 一致。",
-        "notFound": "ShieldBattery 无法读取 Battle.net 设置文件。从 Battle.net 启动一次星际争霸即可生成该文件。",
+        "notFound": "Unspire 无法读取 Battle.net 设置文件。从 Battle.net 启动一次星际争霸即可生成该文件。",
         "notSet": "未设置",
         "settingsTitle": "星际争霸设置",
         "table": {
           "battleNet": "Battle.net",
           "setting": "设置项",
-          "shieldBattery": "ShieldBattery"
+          "shieldBattery": "Unspire"
         },
         "title": "Battle.net"
       },
@@ -2939,7 +2928,7 @@
           "resetChoice": "将它们重置为{{preset}}",
           "resetTitle": "重置为{{preset}}？",
           "resetToLegacyDescription": "初始迷雾、光标大小、队伍颜色和中键平移将切换为 Battle.net 的行为。",
-          "resetToRecommendedDescription": "初始迷雾、光标大小、队伍颜色和中键平移将切换为 ShieldBattery 默认值。",
+          "resetToRecommendedDescription": "初始迷雾、光标大小、队伍颜色和中键平移将切换为 Unspire 默认值。",
           "switchedTitle": "已切换为{{preset}}"
         },
         "battleNetNote": "要从 Battle.net 复制其他星际争霸设置，请前往 Battle.net 页面。",
@@ -2950,7 +2939,7 @@
           "dragPan": "中键平移",
           "dragPanDescription": "<0>推荐</0>平移速度更慢，并可在“设置 › 输入”中调整。<2>经典</2>保持原来的固定速度。",
           "footnote": "无论选哪个，您的其他 Battle.net 设置都会保留。之后可在“设置 › 游戏 › 默认值”中更改。",
-          "intro": "ShieldBattery 对一些游戏细节做了与 Battle.net 不同的调整，我们推荐您试一试。如果您更想保持记忆中的原样，选择“经典”即可，一切保持不变。无论选哪个，它也会成为我们日后新增功能的默认值。",
+          "intro": "Unspire 对一些游戏细节做了与 Battle.net 不同的调整，我们推荐您试一试。如果您更想保持记忆中的原样，选择“经典”即可，一切保持不变。无论选哪个，它也会成为我们日后新增功能的默认值。",
           "overline": "首次启动",
           "playerColors": "玩家颜色",
           "playerColorsDescription": "Shift+Tab 颜色。<1>推荐</1>：盟友用冷色，敌人用暖色，人人可辨。<3>经典</3>：您是青色，盟友黄色，敌人红色。",
@@ -2959,7 +2948,7 @@
           "startingFogDescription": "<0>推荐</0>会以暗色显示未探索的地形。<3>经典</3>在侦查前保持全黑。",
           "title": "同样的游戏，细节由您决定。"
         },
-        "intro": "预设决定 ShieldBattery 自有游戏设置的初始值，也决定日后新增内容的默认值。",
+        "intro": "预设决定 Unspire 自有游戏设置的初始值，也决定日后新增内容的默认值。",
         "legacyDescription": "下列设置与 Battle.net 的行为一致。",
         "openBattleNet": "打开 Battle.net 页面",
         "preset": {
@@ -2971,7 +2960,7 @@
           "grabPanAdjustable": "可调节",
           "grabPanFixed": "固定速度"
         },
-        "recommendedDescription": "ShieldBattery 调校过的默认值。",
+        "recommendedDescription": "Unspire 调校过的默认值。",
         "resetToPreset": "重置为预设",
         "table": {
           "caption": "琥珀色圆点：您的值与所选预设不同。",
@@ -3252,9 +3241,9 @@
           "detectAgain": "重新检测",
           "detectionFailed": "未检测到安装。请确认你已安装《星际争霸：重制版》，或自行选择其安装目录。",
           "notFound": "未找到《星际争霸：重制版》",
-          "notFoundHelp": "ShieldBattery 需要最新版本的《星际争霸：重制版》。请自动检测，或选择游戏的安装目录。",
+          "notFoundHelp": "Unspire 需要最新版本的《星际争霸：重制版》。请自动检测，或选择游戏的安装目录。",
           "outdated": "此安装不是最新版本",
-          "outdatedHelp": "请在 Battle.net 客户端中更新《星际争霸：重制版》，然后重启 ShieldBattery。",
+          "outdatedHelp": "请在 Battle.net 客户端中更新《星际争霸：重制版》，然后重启 Unspire。",
           "ready": "已安装，且为最新版本"
         },
         "keepReplaysAlongsideGames": {
@@ -3467,10 +3456,10 @@
         "title": "聊天"
       },
       "connections": {
-        "description": "将外部账号关联到您的 ShieldBattery 个人资料。",
+        "description": "将外部账号关联到您的 Unspire 个人资料。",
         "discord": {
           "name": "Discord",
-          "note": "显示您当前的房间、游戏或录像。需要 Discord 应用在与 ShieldBattery 同一台电脑上运行。",
+          "note": "显示您当前的房间、游戏或录像。需要 Discord 应用在与 Unspire 同一台电脑上运行。",
           "showActivity": "在 Discord 上显示我的活动"
         },
         "linkedAccounts": "已关联账号",
@@ -3482,7 +3471,7 @@
           "disconnect": "取消关联",
           "disconnectedSnackbar": "Twitch 账号已取消关联。",
           "errors": {
-            "alreadyLinked": "该 Twitch 账号已关联到另一个 ShieldBattery 账号。",
+            "alreadyLinked": "该 Twitch 账号已关联到另一个 Unspire 账号。",
             "generic": "关联 Twitch 账号时出错。请重试。",
             "invalidState": "您的 Twitch 关联请求已过期。请重试。",
             "notConfigured": "Twitch 关联目前不可用。"
@@ -3580,27 +3569,27 @@
   },
   "starcraft": {
     "gameVerificationFailed": {
-      "lead": "ShieldBattery 无法验证您的《星际争霸》或 ShieldBattery 文件，因此游戏未能启动。",
+      "lead": "Unspire 无法验证您的《星际争霸》或 Unspire 文件，因此游戏未能启动。",
       "matchmakingCost": "每场因此未能开始的对局都会被记录，多次出现将导致被禁止匹配。",
-      "repair": "请在战网客户端中对《星际争霸》执行“扫描和修复”，然后重试。如果问题仍然出现，请从 shieldbattery.net 重新安装 ShieldBattery。",
+      "repair": "请在战网客户端中对《星际争霸》执行“扫描和修复”，然后重试。如果问题仍然出现，请重新安装 Unspire。",
       "title": "无法验证游戏文件"
     },
     "shieldbatteryHealth": {
       "bottomContents": "如果可以的话，向您的杀毒软件供应商报告这些误报可以避免其他用户遭遇同样的问题！",
       "checkAgain": "重新检查",
       "connectionRestart": "请尝试重启电脑。如果仍未解决，请检查是否有安全软件或网络软件在过滤本地连接。",
-      "connectionUnavailable": "ShieldBattery 无法打开用于与游戏通信的本地连接，因此在问题解决之前无法开始游戏。",
-      "middleContents": "这通常是由于杀毒软件误报导致的。您可能需要将这些文件添加到信任区，或者让软件将它们移出隔离区。您也可以尝试重新安装ShieldBattery。",
+      "connectionUnavailable": "Unspire 无法打开用于与游戏通信的本地连接，因此在问题解决之前无法开始游戏。",
+      "middleContents": "这通常是由于杀毒软件误报导致的。您可能需要将这些文件添加到信任区，或者让软件将它们移出隔离区。您也可以尝试重新安装Unspire。",
       "noProblems": "您的本地安装现在没有问题了。",
       "rescanFiles": "重新扫描文件",
       "title": "检测到安装问题",
-      "topContents": "我们检测到以下ShieldBattery文件缺失或被篡改："
+      "topContents": "我们检测到以下Unspire文件缺失或被篡改："
     },
     "starcraftHealth": {
-      "header": "在使用ShieldBattery进行游戏之前，您需要解决以下问题：",
-      "installPathContents": "你的《星际争霸》路径设置无效。请在<2>设置</2>中更正路径。如果你尚未安装游戏，可以从<5><0>Battle.net</0></5>轻松下载。安装完成后，可能需要重新启动 ShieldBattery。",
+      "header": "在使用Unspire进行游戏之前，您需要解决以下问题：",
+      "installPathContents": "你的《星际争霸》路径设置无效。请在<2>设置</2>中更正路径。如果你尚未安装游戏，可以从<5><0>Battle.net</0></5>轻松下载。安装完成后，可能需要重新启动 Unspire。",
       "noProblems": "您的本地安装现在没有问题了。",
-      "starcraftVersionContents": "你的《星际争霸》安装版本已过时。ShieldBattery 仅支持来自 Battle.net 的最新重制版。请安装<2><0>最新版本</0></2>并重新启动 ShieldBattery。",
+      "starcraftVersionContents": "你的《星际争霸》安装版本已过时。Unspire 仅支持来自 Battle.net 的最新重制版。请安装<2><0>最新版本</0></2>并重新启动 Unspire。",
       "title": "检测到安装问题"
     }
   },
@@ -3610,8 +3599,7 @@
       "backLabel": "后退",
       "forward": "前进（Alt + →）",
       "forwardLabel": "前进"
-    },
-    "support": "赞助"
+    }
   },
   "twitch": {
     "live": {
@@ -3873,7 +3861,7 @@
       }
     },
     "staffBadge": {
-      "tooltip": "ShieldBattery 工作人员"
+      "tooltip": "Unspire 工作人员"
     },
     "titles": {
       "novice": "新手"

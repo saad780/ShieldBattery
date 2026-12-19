@@ -133,7 +133,7 @@ export function BattleNetSettings() {
           <SettingsSectionDescription>
             {t(
               'settings.game.battleNet.notFound',
-              "ShieldBattery couldn't read the Battle.net settings file. Launching StarCraft from " +
+              "Unspire couldn't read the Battle.net settings file. Launching StarCraft from " +
                 'Battle.net once creates it.',
             )}
           </SettingsSectionDescription>
@@ -185,7 +185,7 @@ export function BattleNetSettings() {
         <SettingsSectionDescription>
           {t(
             'settings.game.battleNet.intro',
-            'ShieldBattery keeps its own copy of your StarCraft settings, so changes made through ' +
+            'Unspire keeps its own copy of your StarCraft settings, so changes made through ' +
               "Battle.net don't carry over.",
           )}
         </SettingsSectionDescription>
@@ -213,14 +213,14 @@ export function BattleNetSettings() {
         {featureRows.length > 0 ? (
           <ComparisonSection>
             <SectionTitle>
-              {t('settings.game.battleNet.featuresTitle', 'ShieldBattery features')}
+              {t('settings.game.battleNet.featuresTitle', 'Unspire features')}
             </SectionTitle>
             <DifferenceSummary>
               {t('settings.game.battleNet.featureSummary', {
                 defaultValue:
-                  '{{count}} ShieldBattery features make the game feel different from Battle.net.',
+                  '{{count}} Unspire features make the game feel different from Battle.net.',
                 defaultValue_one:
-                  '{{count}} ShieldBattery feature makes the game feel different from Battle.net.',
+                  '{{count}} Unspire feature makes the game feel different from Battle.net.',
                 count: featureRows.length,
               })}
             </DifferenceSummary>
@@ -272,7 +272,7 @@ function ComparisonTable({ rows }: { rows: ReadonlyArray<ComparisonRow> }) {
       <TableHeader $columns={TABLE_COLUMNS}>
         <TableHeaderCell>{t('settings.game.battleNet.table.setting', 'Setting')}</TableHeaderCell>
         <TableHeaderCell>
-          {t('settings.game.battleNet.table.shieldBattery', 'ShieldBattery')}
+          {t('settings.game.battleNet.table.shieldBattery', 'Unspire')}
         </TableHeaderCell>
         <TableHeaderCell>
           {t('settings.game.battleNet.table.battleNet', 'Battle.net')}

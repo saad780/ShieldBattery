@@ -222,7 +222,7 @@ export function ReportGameDialog({
                 }}>
                 rules
               </a>{' '}
-              in this game. Reports are reviewed by ShieldBattery staff.
+              in this game. Reports are reviewed by server staff.
             </Trans>
           </BodyLarge>
 

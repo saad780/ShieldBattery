@@ -247,17 +247,17 @@ export function SplashContent() {
         <LogoLayout>
           <Logo src={logoImage} alt='' />
           <LogoTextAndSubtitle>
-            <LogoText src={logoText} alt='ShieldBattery' />
+            <LogoText src={logoText} alt='Unspire' />
             <Subtitle>
-              {t('landing.splash.subtitle', 'The premier StarCraft 1 community platform')}
+              {t('landing.splash.subtitle', 'Private multiplayer for StarCraft: Remastered')}
             </Subtitle>
           </LogoTextAndSubtitle>
         </LogoLayout>
         <Blurb>
           <Trans t={t} i18nKey='landing.splash.blurb'>
-            ShieldBattery is a community server that supports official StarCraft: Remastered
-            clients. Download our launcher to get access to 1v1 and team matchmaking, improved
-            netcode, fast replay launching, and more!
+            Unspire is a private multiplayer server that supports official StarCraft: Remastered
+            clients. Download the launcher to host and join games with your friends, watch replays,
+            and more!
           </Trans>
         </Blurb>
 
@@ -272,9 +272,9 @@ export function SplashContent() {
       </ContentArea>
       <DisclaimerText>
         <Trans t={t} i18nKey='landing.splash.disclaimerText'>
-          StarCraft is a registered trademark of Blizzard Entertainment, Inc. ShieldBattery is
-          developed solely by members of the community, unaffiliated with Blizzard, and is not
-          officially endorsed or supported by Blizzard.
+          StarCraft is a registered trademark of Blizzard Entertainment, Inc. Unspire is developed
+          solely by members of the community, unaffiliated with Blizzard, and is not officially
+          endorsed or supported by Blizzard.
         </Trans>
       </DisclaimerText>
     </Root>

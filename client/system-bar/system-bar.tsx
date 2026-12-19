@@ -6,10 +6,8 @@ import { AdminReportCounts } from '../admin/admin-report-counts'
 import { MaterialIcon } from '../icons/material/material-icon'
 import { Tooltip } from '../material/tooltip'
 import { push } from '../navigation/routing'
-import { getServerFeatures } from '../server-config-storage'
 import { labelLarge, labelMedium } from '../styles/typography'
 import { HistoryButtons } from './history-buttons'
-import { SupportButton } from './support-button'
 import { SystemBarIconButton } from './system-bar-icon-button'
 import { SystemBarRoot, useSystemBarHeight } from './system-bar-placeholder'
 import { SizeLeft, SizeRight, SizeTop, windowControlsWidth } from './window-controls'
@@ -110,7 +108,7 @@ export function SystemBar() {
         ) : null}
         {isAdmin ? <AdminReportCounts /> : null}
       </LeftSide>
-      <RightSide>{getServerFeatures().externalConnections ? <SupportButton /> : null}</RightSide>
+      <RightSide />
     </SystemBarRoot>
   )
 }

@@ -10,7 +10,7 @@ import {
   withLimit,
 } from './enhancements'
 
-describe('RallyRoom lobby permissions', () => {
+describe('Unspire lobby permissions', () => {
   test('validates the version, dependencies and unit limit', () => {
     for (const value of [
       0,

@@ -33,7 +33,7 @@ function ClientVerificationFailed() {
   return (
     <span>
       <Trans t={t} i18nKey='auth.userErrorDisplay.clientVerificationFailed'>
-        This copy of ShieldBattery couldn't be verified. Please download the latest version from{' '}
+        This copy of Unspire couldn't be verified. Please download the latest version from{' '}
         <DownloadLink>our website</DownloadLink> and reinstall it.
       </Trans>
     </span>
@@ -159,7 +159,7 @@ function UserError({ error }: { error: FetchError }) {
         <span>
           {t(
             'auth.userErrorDisplay.clientUpdateRequired',
-            'A newer version of ShieldBattery is available. Please update it and try again.',
+            'A newer version of Unspire is available. Please update it and try again.',
           )}
         </span>
       )
@@ -168,7 +168,7 @@ function UserError({ error }: { error: FetchError }) {
         <span>
           {t(
             'auth.userErrorDisplay.unsupportedMachine',
-            "ShieldBattery can't be set up on this computer. Try signing up from a different " +
+            "Unspire can't be set up on this computer. Try signing up from a different " +
               'computer.',
           )}
         </span>

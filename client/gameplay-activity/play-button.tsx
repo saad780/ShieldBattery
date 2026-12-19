@@ -461,7 +461,7 @@ function FileDrop() {
       <FileDropContents>
         <MaterialIcon icon='file_open' size={24} />
         <BodyMedium>
-          {t('replays.fileDropText', 'Drop replays here to watch them with ShieldBattery.')}
+          {t('replays.fileDropText', 'Drop replays here to watch them with Unspire.')}
         </BodyMedium>
       </FileDropContents>
     </StyledFileDropZone>

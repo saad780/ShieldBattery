@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { STARCRAFT_DOWNLOAD_URL } from '../../common/constants'
-import { DISCORD_URL } from '../../common/url-constants'
 import { MaterialIcon } from '../icons/material/material-icon'
 import { CenteredContentContainer } from '../styles/centered-container'
 import { styledWithAttrs } from '../styles/styled-with-attrs'
@@ -168,17 +167,17 @@ export function Faq() {
     {
       question: t(
         'landing.faq.supportedStarcraftVersionQuestion',
-        'What version of StarCraft does ShieldBattery support?',
+        'What version of StarCraft does Unspire support?',
       ),
       answer: (
         <p key='p1'>
           <Trans t={t} i18nKey='landing.faq.supportedStarcraftVersionAnswer'>
-            ShieldBattery supports the latest version of StarCraft: Remastered. You can download the
-            free version of StarCraft: Remastered from the{' '}
+            Unspire supports the latest version of StarCraft: Remastered. You can download the free
+            version of StarCraft: Remastered from the{' '}
             <a href={STARCRAFT_DOWNLOAD_URL} target='_blank' rel='nofollow noreferrer noopener'>
               Battle.net launcher
             </a>
-            . Any purchased addons (such as HD graphics) will be usable on ShieldBattery.
+            . Any purchased addons (such as HD graphics) will be usable on Unspire.
           </Trans>
         </p>
       ),
@@ -186,95 +185,21 @@ export function Faq() {
     {
       question: t(
         'landing.faq.officialSupportQuestion',
-        'Is ShieldBattery developed with the support of Blizzard?',
+        'Is Unspire developed with the support of Blizzard?',
       ),
       answer: (
         <p key='p1'>
           <Trans t={t} i18nKey='landing.faq.officialSupportAnswer'>
-            No, ShieldBattery is a project developed by passionate community members, and has no
-            official support or acknowledgement from Blizzard.
+            No, Unspire is a project developed by passionate community members, and has no official
+            support or acknowledgement from Blizzard.
           </Trans>
         </p>
-      ),
-    },
-    {
-      question: t(
-        'landing.faq.isShieldBatteryFreeQuestion',
-        'Does ShieldBattery cost anything? How can I support the project?',
-      ),
-      answer: (
-        <>
-          <Trans t={t} i18nKey='landing.faq.isShieldBatteryFreeAnswer'>
-            <p key='p1'>ShieldBattery is totally free to use!</p>
-            <p key='p2'>
-              It does, however, cost us time and money to host and develop ShieldBattery. If you
-              would like to help us cover those costs, we'd greatly appreciate it. We have set up a
-              number of ways to contribute:
-            </p>
-          </Trans>
-          <ul key='u1'>
-            <li>
-              <a href='https://github.com/sponsors/ShieldBattery' target='_blank' rel='noopener'>
-                Github Sponsors
-              </a>
-            </li>
-            <li>
-              <a href='https://ko-fi.com/tec27' target='_blank' rel='noopener'>
-                Ko-fi
-              </a>
-            </li>
-            <li>
-              <a href='https://patreon.com/tec27' target='_blank' rel='noopener'>
-                Patreon
-              </a>
-            </li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      question: t('landing.faq.reportIssuesQuestion', 'How can I report bugs or issues?'),
-      answer: (
-        <p key='p1'>
-          <Trans t={t} i18nKey='landing.faq.reportIssuesAnswer'>
-            The easiest way to report bugs or issues is through our{' '}
-            <a href={DISCORD_URL} target='_blank' rel='noopener'>
-              Discord
-            </a>
-            . If you are comfortable with doing so, you can also file issues on our{' '}
-            <a
-              href='https://github.com/ShieldBattery/ShieldBattery/issues'
-              target='_blank'
-              rel='noopener'>
-              GitHub
-            </a>
-            .
-          </Trans>
-        </p>
-      ),
-    },
-    {
-      question: t('landing.faq.openSourceQuestion', 'Is the project open source?'),
-      answer: (
-        <Trans t={t} i18nKey='landing.faq.openSourceAnswer'>
-          <p key='p1'>
-            Yes. You can access our main repository as well as the various additional projects we've
-            written and separated into their own repositories at our{' '}
-            <a href='https://github.com/ShieldBattery' target='_blank' rel='noopener'>
-              GitHub page
-            </a>
-            .
-          </p>
-          <p key='p2'>
-            We could always use more contributors, so if you think you can help, check it out!
-          </p>
-        </Trans>
       ),
     },
     {
       question: t(
         'landing.faq.systemRequirementsQuestion',
-        'What are the system requirements to play on ShieldBattery?',
+        'What are the system requirements to play on Unspire?',
       ),
       answer: (
         <Trans t={t} i18nKey='landing.faq.systemRequirementsAnswer'>
@@ -307,25 +232,17 @@ export function Faq() {
           <Trans t={t} i18nKey='landing.faq.hotkeyCustomizationAnswer'>
             Yes, we support customized hotkeys, but we do not currently have a hotkey editor. If you
             want to use customized hotkeys, launch StarCraft: Remastered through the Blizzard
-            launcher and customize them there first. After doing so, future launches through
-            ShieldBattery will use those hotkeys.
+            launcher and customize them there first. After doing so, future launches through Unspire
+            will use those hotkeys.
           </Trans>
         </span>
       ),
     },
     {
-      question: t('landing.faq.linuxSupportQuestion', 'Does ShieldBattery work on Linux or MacOS?'),
+      question: t('landing.faq.linuxSupportQuestion', 'Does Unspire work on Linux or MacOS?'),
       answer: (
         <Trans t={t} i18nKey='landing.faq.linuxSupportAnswer'>
           <p key='p1'>This is not currently something that we have official support for.</p>
-          <p key='p2'>
-            However, there's a community-contributed integration of ShieldBattery with Wine. Check
-            out our{' '}
-            <a href={DISCORD_URL} target='_blank' rel='noopener'>
-              Discord
-            </a>{' '}
-            to learn how to run ShieldBattery on Wine.
-          </p>
         </Trans>
       ),
     },

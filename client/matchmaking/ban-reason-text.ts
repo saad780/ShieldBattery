@@ -13,7 +13,7 @@ export function matchmakingWarningText(t: TFunction, reason: MatchmakingBanReaso
     case 'left':
       return t(
         'matchmaking.banReason.warningLeft',
-        "You received a matchmaking warning for leaving a match before it started. Losing your connection to ShieldBattery counts as leaving. If a match fails to start because of you again soon, you'll be temporarily banned from matchmaking.",
+        "You received a matchmaking warning for leaving a match before it started. Losing your connection to Unspire counts as leaving. If a match fails to start because of you again soon, you'll be temporarily banned from matchmaking.",
       )
     case 'failedToLoad':
       return t(
@@ -41,7 +41,7 @@ export function matchmakingBanText(t: TFunction, reason: MatchmakingBanReason): 
     case 'left':
       return t(
         'matchmaking.banReason.banLeft',
-        "You've been temporarily banned from matchmaking for leaving a match before it started. Losing your connection to ShieldBattery counts as leaving.",
+        "You've been temporarily banned from matchmaking for leaving a match before it started. Losing your connection to Unspire counts as leaving.",
       )
     case 'failedToLoad':
       return t(
