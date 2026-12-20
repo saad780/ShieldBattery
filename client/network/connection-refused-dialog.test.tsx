@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { NO_UNSPIRE_UPDATE } from '../../common/unspire-update'
 import { dispatch } from '../dispatch-registry'
-import { addChangeHandler, getUpdateState, UpdateState } from '../download/updater-state'
+import { addChangeHandler, getUpdateState } from '../download/updater-state'
 import {
   dismissConnectionRefused,
   showConnectionRefused,
@@ -20,11 +21,7 @@ function dispatchedTypes() {
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.mocked(getUpdateState).mockReturnValue({
-    hasUpdate: false,
-    hasDownloadError: false,
-    readyToInstall: false,
-  })
+  vi.mocked(getUpdateState).mockReturnValue({ ...NO_UNSPIRE_UPDATE, promptOpen: false })
 })
 
 afterEach(() => {
@@ -40,9 +37,10 @@ test('failed verification is explained right away', () => {
 
 test('an outdated client is left to the update dialog when an update was found', () => {
   vi.mocked(getUpdateState).mockReturnValue({
-    hasUpdate: true,
-    hasDownloadError: false,
-    readyToInstall: false,
+    ...NO_UNSPIRE_UPDATE,
+    phase: 'available',
+    version: '12.9.1',
+    promptOpen: true,
   })
   showConnectionRefused('clientUpdate')
   vi.advanceTimersByTime(UPDATE_FALLBACK_DELAY_MS)
@@ -63,9 +61,9 @@ test('an update found after the fallback opened takes over from it', () => {
   const opened = vi.mocked(dispatch).mock.calls[0][0] as { meta: { id: string } }
   const onUpdateState = vi.mocked(addChangeHandler).mock.calls[0][0]
 
-  onUpdateState({ hasUpdate: false } as UpdateState)
+  onUpdateState({ ...NO_UNSPIRE_UPDATE, promptOpen: false })
   expect(dispatch).toHaveBeenCalledOnce()
-  onUpdateState({ hasUpdate: true } as UpdateState)
+  onUpdateState({ ...NO_UNSPIRE_UPDATE, phase: 'available', promptOpen: true })
   expect(vi.mocked(dispatch).mock.calls[1][0]).toEqual({
     type: '@dialogs/close',
     payload: { id: opened.meta.id },

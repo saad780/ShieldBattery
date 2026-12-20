@@ -1080,14 +1080,30 @@
       "contents": "Something went wrong while updating. Please visit <2>our website</2> to download the latest version.",
       "title": "Error while updating"
     },
+    "indicator": {
+      "available": "Unspire {{version}} is available",
+      "downloading": "Downloading Unspire {{version}}…",
+      "error": "Unspire {{version}} didn't download",
+      "installing": "Installing Unspire {{version}}…"
+    },
     "overlay": {
-      "errorBody": "There was an error downloading the update. Please restart and try again, or visit <2>our website</2> to download the latest version.",
-      "errorTitle": "Error downloading update",
-      "newUpdateDownloading": "A new update is being downloaded. Please wait for the download to complete in order to continue.",
-      "newUpdateReady": "A new update has been downloaded and is ready to install. Please restart the application to continue.",
-      "noErrorTitle": "Update available",
-      "progress": "{{transferred}} / {{total}} at {{perSecond}}/s",
-      "restartNow": "Restart now"
+      "progress": "{{transferred}} / {{total}} at {{perSecond}}/s"
+    },
+    "prompt": {
+      "available": "Unspire {{version}} is ready to install. Unspire closes for a moment, then opens again on the new version, connected to this server.",
+      "availableTitle": "Update available",
+      "downloading": "Downloading Unspire {{version}}…",
+      "downloadingTitle": "Updating Unspire",
+      "errorBody": "Unspire {{version}} couldn't be downloaded. Check your connection and try again.",
+      "errorTitle": "The update didn't download",
+      "hide": "Hide",
+      "inGame": "Finish your game first, then update.",
+      "installing": "Installing Unspire {{version}}. Unspire will open again in a moment.",
+      "later": "Later",
+      "required": "This server needs the new version before you can keep playing.",
+      "requiredTitle": "Update required",
+      "retry": "Try again",
+      "updateNow": "Update now"
     }
   },
   "comingSoon": {

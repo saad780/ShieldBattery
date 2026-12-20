@@ -35,6 +35,7 @@ import {
   ScrSettings,
 } from './settings/local-settings'
 import { ShieldBatteryFileResult } from './shieldbattery-file'
+import { UnspireUpdateState } from './unspire-update'
 import { ClientProof } from './users/client-proof'
 import { SbUserId } from './users/sb-user-id'
 
@@ -530,6 +531,7 @@ interface IpcRendererSendables {
   rendererReady: () => void
 
   updaterGetState: () => void
+  /** Downloads the available update if needed, then installs it and starts Unspire again. */
   updaterQuitAndInstall: () => void
 
   userAttentionRequired: () => void
@@ -620,15 +622,8 @@ interface IpcMainSendables {
   settingsLocalChanged: (settings: Readonly<Partial<LocalSettings>>) => void
   settingsScrChanged: (settings: Readonly<Partial<ScrSettings>>) => void
 
-  updaterDownloadError: () => void
-  updaterDownloadProgress: (progressInfo: {
-    bytesTransferred: number
-    totalBytes: number
-    bytesPerSecond: number
-  }) => void
-  updaterNewVersionDownloaded: () => void
-  updaterNewVersionFound: () => void
-  updaterUpToDate: () => void
+  /** Where an Unspire update stands, sent whenever that changes and in reply to `updaterGetState`. */
+  updaterState: (state: UnspireUpdateState) => void
 
   /** Sent whenever the user becomes idle or comes back (see `userIdleGetState`). */
   userIdleChanged: (idle: boolean) => void

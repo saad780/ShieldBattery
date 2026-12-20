@@ -20,7 +20,7 @@ let fallbackTimeout: ReturnType<typeof setTimeout> | undefined
 
 function onUpdateState(state: UpdateState) {
   // The update dialog takes over once an update turns up
-  if (state.hasUpdate) {
+  if (state.phase !== 'none') {
     dismissConnectionRefused()
   }
 }
@@ -72,7 +72,7 @@ export function showConnectionRefused(refusal: SiteConnectionRefusal) {
   dismissConnectionRefused()
   fallbackTimeout = setTimeout(() => {
     fallbackTimeout = undefined
-    if (!getUpdateState().hasUpdate) {
+    if (getUpdateState().phase === 'none') {
       open(
         i18n.t('network.clientUpdate.requiredTitle', 'Update required'),
         <ClientUpdateRequiredContent />,

@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { DEV_INDICATOR } from '../../common/flags'
 import { useIsAdmin } from '../admin/admin-permissions'
 import { AdminReportCounts } from '../admin/admin-report-counts'
+import { UpdateIndicator } from '../download/update-indicator'
 import { MaterialIcon } from '../icons/material/material-icon'
 import Mark from '../logos/logo-no-bg.svg?react'
 import Wordmark from '../logos/wordmark.svg?react'
@@ -101,6 +102,7 @@ export function SystemBar() {
           <Wordmark aria-hidden={true} />
         </Lockup>
         <VersionText />
+        <UpdateIndicator />
         <HistoryButtons />
         {DEV_INDICATOR ? (
           // TODO(tec27): Find a place for this + admin that will show up on the web version too

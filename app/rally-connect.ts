@@ -2,6 +2,7 @@ import { app, BrowserWindow, clipboard, net, Session, session } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { UNSPIRE_UPDATED_FLAG } from '../common/unspire-update'
 import currentSession from './current-session'
 import { serverOrigin } from './rally-server'
 import {
@@ -129,5 +130,11 @@ button{border:0;background:linear-gradient(135deg,#7448f0,#5631c2);color:#fff;fo
         if (!picker.isDestroyed()) picker.close()
       })
     })
+    // Started again by the updater: reconnect to the server it was using, as Connect would.
+    if (process.argv.includes(UNSPIRE_UPDATED_FLAG) && addresses[0]) {
+      submit('https://connect.invalid/?ip=' + encodeURIComponent(addresses[0])).catch(() => {
+        if (!picker.isDestroyed()) picker.close()
+      })
+    }
   })
 }

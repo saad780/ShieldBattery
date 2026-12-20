@@ -32,6 +32,7 @@ import { DEEP_LINK_SCHEMES, LEGACY_DEEP_LINK_SCHEMES } from '../common/deep-link
 import { getErrorStack } from '../common/errors'
 import { FsDirent, TwitchOauthFlowResult, TypedIpcMain, TypedIpcSender } from '../common/ipc'
 import { LocalSettings } from '../common/settings/local-settings'
+import { NO_UNSPIRE_UPDATE } from '../common/unspire-update'
 import { setAppId } from './app-id'
 import { APP_ROOT } from './app-paths'
 import { checkShieldBatteryFiles } from './check-shieldbattery-files'
@@ -62,6 +63,7 @@ import { LocalSettingsManager, ScrSettingsManager } from './settings'
 import type { NewInstanceNotification } from './single-instance'
 import SystemTray from './system-tray'
 import { hideToTray, showWindow } from './tray-window'
+import { UnspireUpdater } from './unspire-updater'
 import { getUserDataPath } from './user-data-path'
 import { DEFAULT_IDLE_THRESHOLD_MS, UserIdleWatcher } from './user-idle-watcher'
 
@@ -148,6 +150,7 @@ protocol.registerSchemesAsPrivileged([
 
 // Keep a reference to the window and system tray objects so they don't get GC'd and closed
 let mainWindow: BrowserWindow | null
+let updater: UnspireUpdater | undefined
 let systemTray: SystemTray
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 let gameServer: GameServer
@@ -692,7 +695,12 @@ function setupIpc(localSettings: LocalSettingsManager, scrSettings: ScrSettingsM
     })
 
   ipcMain.on('updaterGetState', event => {
-    TypedIpcSender.from(event.sender).send('updaterUpToDate')
+    TypedIpcSender.from(event.sender).send('updaterState', updater?.state() ?? NO_UNSPIRE_UPDATE)
+  })
+  ipcMain.on('updaterQuitAndInstall', () => {
+    updater?.install().catch(err => {
+      logger.error(`Error installing an Unspire update: ${getErrorStack(err)}`)
+    })
   })
 
   ipcMain.on('chatNewMessage', (event, data) => {
@@ -1630,6 +1638,23 @@ async function startRallyRoom() {
       }
 
       systemTray = new SystemTray(mainWindow, () => quitApp('tray menu'))
+
+      // Development builds run from a checkout, which an installer can't update.
+      if (!isDev && process.env.SB_SERVER) {
+        const activeGameManager = container.resolve(ActiveGameManager)
+        updater = new UnspireUpdater({
+          origin: process.env.SB_SERVER,
+          session: currentSession(),
+          inGame: () => {
+            const state = activeGameManager.getStatus()?.state
+            return state !== undefined && state !== 'finished' && state !== 'error'
+          },
+          publish: state =>
+            TypedIpcSender.from(mainWindow?.webContents).send('updaterState', state),
+          quit: quitApp,
+        })
+        updater.start()
+      }
 
       TypedIpcSender.from(mainWindow?.webContents).send(
         'windowMaximizedState',

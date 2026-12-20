@@ -118,4 +118,6 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ${RR_ROOT}/tls:/tls:ro
+      # Unspire releases for the in-app updater (deployment/unspire/release.mjs publish).
+      - ${RR_ROOT}/updates:/updates:ro
     depends_on: [web, graphql]

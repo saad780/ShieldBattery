@@ -109,6 +109,18 @@ deployment/unspire/check.sh "$RR_INSTANCE"
 
 Renew before expiry. Repeat the configuration command on renewal. When the IP is unchanged, reload only the gateway with `unspire_compose exec -T gateway nginx -s reload`. Validate access from a second network by connecting with the app and completing a two-player match. An HTTPS request alone cannot test UDP.
 
+### Updates
+
+Unspire 12.9.0 and later update themselves from the server they connect to. They check `https://<server>/updates/update.json` when they connect and every 30 minutes, and when a later release is there they offer it: **Update now** downloads the installer, checks it, installs it, and opens Unspire again connected to the same server. **Later** leaves a small download mark next to the version number in the title bar that brings the offer back. An update never starts during a game.
+
+The app installs only releases signed by the release key whose public half it ships (`app/unspire-release-key.ts`), so a server can't push software to the players who connect to it. Keep the release key with the operator who builds releases, out of Git and apart from the server certificate authority. Publish a built installer into the directory the gateway serves at `/updates/`:
+
+```sh
+node deployment/unspire/release.mjs publish "$RELEASE_KEY_DIR" "$RR_INSTANCE/updates" dist/Unspire-setup-<version>.exe
+```
+
+Add `--required` for a release players must install before they keep playing: the offer then has no **Later**. `publish` keeps the previous installer and removes older ones. A fork that builds its own releases creates its own key with `node deployment/unspire/release.mjs create-key "$RELEASE_KEY_DIR"` and puts the public key it prints in `app/unspire-release-key.ts`.
+
 ### Invitations
 
 ```sh

@@ -2,26 +2,22 @@ import { AnimatePresence, Transition, Variants } from 'motion/react'
 import * as m from 'motion/react-m'
 import prettyBytes from 'pretty-bytes'
 import * as React from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { TypedIpcRenderer } from '../../common/ipc'
+import { UnspireUpdateState } from '../../common/unspire-update'
 import { FocusTrap } from '../dom/focus-trap'
 import { KeyListenerBoundary } from '../keyboard/key-listener'
 import logger from '../logging/logger'
-import { FilledButton } from '../material/button'
+import { FilledButton, TextButton } from '../material/button'
 import { Dialog } from '../material/dialog'
 import { Portal } from '../material/portal'
 import { zIndexDialogScrim } from '../material/zindex'
 import { makeServerUrl } from '../network/server-url'
 import { LoadingDotsArea } from '../progress/dots'
 import { BodyLarge, BodyMedium, TitleLarge } from '../styles/typography'
-import {
-  addChangeHandler,
-  removeChangeHandler,
-  UpdateProgress,
-  UpdateStateChangeHandler,
-} from './updater-state'
+import { closeUpdatePrompt, UpdateProgress, useUpdateState } from './updater-state'
 
 const ipcRenderer = new TypedIpcRenderer()
 
@@ -157,37 +153,19 @@ const scrimTransition: Transition = {
 }
 
 export function UpdateOverlay() {
-  const [hasUpdate, setHasUpdate] = useState(false)
-  const [hasDownloadError, setHasDownloadError] = useState(false)
-  const [readyToInstall, setReadyToInstall] = useState(false)
-  const [progress, setProgress] = useState<UpdateProgress>()
+  const state = useUpdateState()
+  const open = state.promptOpen && state.phase !== 'none'
   const [focusableElem, setFocusableElem] = useState<HTMLSpanElement | null>(null)
 
-  const changeHandler = useCallback<UpdateStateChangeHandler>(state => {
-    setHasUpdate(state.hasUpdate)
-    setHasDownloadError(state.hasDownloadError)
-    setReadyToInstall(state.readyToInstall)
-    setProgress(state.progress)
-  }, [])
-
   useEffect(() => {
-    const handler = changeHandler
-    addChangeHandler(handler)
-
-    return () => {
-      removeChangeHandler(handler)
-    }
-  }, [changeHandler])
-
-  useEffect(() => {
-    if (hasUpdate) {
+    if (open) {
       focusableElem?.focus()
     }
-  }, [hasUpdate, focusableElem])
+  }, [open, focusableElem])
 
   return (
     <AnimatePresence>
-      {hasUpdate && (
+      {open && (
         <Portal open={true}>
           <Scrim
             variants={scrimVariants}
@@ -195,17 +173,17 @@ export function UpdateOverlay() {
             animate='visible'
             exit='hidden'
             transition={scrimTransition}
+            onClick={closeUpdatePrompt}
           />
 
-          {/* The overlay blocks the whole app, so keys must not reach page-level handlers beneath */}
+          {/* The prompt is modal while open, so keys must not reach page-level handlers beneath */}
           <KeyListenerBoundary>
             <FocusTrap focusableElem={focusableElem}>
               <span ref={setFocusableElem} tabIndex={-1}>
                 <UpdateDialog
-                  hasUpdate={hasUpdate}
-                  hasDownloadError={hasDownloadError}
-                  readyToInstall={readyToInstall}
-                  progress={progress}
+                  {...state}
+                  onLater={closeUpdatePrompt}
+                  onUpdate={() => ipcRenderer.send('updaterQuitAndInstall')}
                 />
               </span>
             </FocusTrap>
@@ -224,74 +202,134 @@ const StyledDialog = styled(Dialog)`
 const Content = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
 `
 
-export interface UpdateDialogProps {
-  hasUpdate: boolean
-  hasDownloadError: boolean
-  readyToInstall: boolean
-  progress?: UpdateProgress
+const Note = styled(BodyMedium)`
+  color: var(--theme-on-surface-variant);
+`
+
+export interface UpdateDialogProps extends Omit<UnspireUpdateState, 'progress'> {
+  progress?: Readonly<UpdateProgress>
+  onLater: () => void
+  onUpdate: () => void
 }
 
-// NOTE(tec27): This is *not* available as a normal connected Dialog, it is only rendered by the
-// `UpdateOverlay` component. We expose it for easier testing in dev pages.
+/**
+ * The update prompt: what the update is, and the choice to install it now or later. Rendered by
+ * `UpdateOverlay`, and exposed for the dev pages.
+ */
 export function UpdateDialog({
-  hasUpdate,
-  hasDownloadError,
-  readyToInstall,
+  phase,
+  version,
+  required,
   progress,
+  inGame,
+  onLater,
+  onUpdate,
 }: UpdateDialogProps) {
   const { t } = useTranslation()
-  const title = !hasDownloadError
-    ? t('clientUpdate.overlay.noErrorTitle', 'Update available')
-    : t('clientUpdate.overlay.errorTitle', 'Error downloading update')
-  let content = <span />
-  if (hasDownloadError) {
+  const busy = phase === 'downloading' || phase === 'installing'
+
+  let title: string
+  let content: React.ReactNode
+  if (phase === 'error') {
+    title = t('clientUpdate.prompt.errorTitle', "The update didn't download")
     content = (
       <BodyLarge>
-        <Trans t={t} i18nKey='clientUpdate.overlay.errorBody'>
-          There was an error downloading the update. Please restart and try again, or visit{' '}
-          <a href={makeServerUrl('/')} target='_blank' rel='noopener noreferrer'>
-            our website
-          </a>{' '}
-          to download the latest version.
-        </Trans>
+        {t(
+          'clientUpdate.prompt.errorBody',
+          "Unspire {{version}} couldn't be downloaded. Check your connection and try again.",
+          { version },
+        )}
       </BodyLarge>
     )
-  } else if (readyToInstall) {
+  } else if (phase === 'downloading') {
+    title = t('clientUpdate.prompt.downloadingTitle', 'Updating Unspire')
     content = (
       <Content>
         <BodyLarge>
-          {t(
-            'clientUpdate.overlay.newUpdateReady',
-            'A new update has been downloaded and is ready to install. ' +
-              'Please restart the application to continue.',
-          )}
-        </BodyLarge>
-        <FilledButton
-          onClick={() => ipcRenderer.send('updaterQuitAndInstall')}
-          label={t('clientUpdate.overlay.restartNow', 'Restart now')}
-        />
-      </Content>
-    )
-  } else if (hasUpdate) {
-    content = (
-      <Content>
-        <BodyLarge>
-          {t(
-            'clientUpdate.overlay.newUpdateDownloading',
-            'A new update is being downloaded. ' +
-              'Please wait for the download to complete in order to continue.',
-          )}
+          {t('clientUpdate.prompt.downloading', 'Downloading Unspire {{version}}…', { version })}
         </BodyLarge>
         {progress ? <UpdateProgressUi progress={progress} /> : <LoadingDotsArea />}
       </Content>
     )
+  } else if (phase === 'installing') {
+    title = t('clientUpdate.prompt.downloadingTitle', 'Updating Unspire')
+    content = (
+      <BodyLarge>
+        {t(
+          'clientUpdate.prompt.installing',
+          'Installing Unspire {{version}}. Unspire will open again in a moment.',
+          { version },
+        )}
+      </BodyLarge>
+    )
+  } else {
+    title = required
+      ? t('clientUpdate.prompt.requiredTitle', 'Update required')
+      : t('clientUpdate.prompt.availableTitle', 'Update available')
+    content = (
+      <Content>
+        <BodyLarge>
+          {t(
+            'clientUpdate.prompt.available',
+            'Unspire {{version}} is ready to install. Unspire closes for a moment, then opens ' +
+              'again on the new version, connected to this server.',
+            { version },
+          )}
+        </BodyLarge>
+        {required ? (
+          <Note>
+            {t(
+              'clientUpdate.prompt.required',
+              'This server needs the new version before you can keep playing.',
+            )}
+          </Note>
+        ) : null}
+        {inGame ? (
+          <Note>{t('clientUpdate.prompt.inGame', 'Finish your game first, then update.')}</Note>
+        ) : null}
+      </Content>
+    )
+  }
+
+  const buttons: React.ReactNode[] = []
+  if (!required && phase !== 'installing') {
+    buttons.push(
+      <TextButton
+        key='later'
+        label={
+          phase === 'downloading'
+            ? t('clientUpdate.prompt.hide', 'Hide')
+            : t('clientUpdate.prompt.later', 'Later')
+        }
+        onClick={onLater}
+      />,
+    )
+  }
+  if (phase !== 'downloading' && phase !== 'installing') {
+    buttons.push(
+      <FilledButton
+        key='update'
+        label={
+          phase === 'error'
+            ? t('clientUpdate.prompt.retry', 'Try again')
+            : t('clientUpdate.prompt.updateNow', 'Update now')
+        }
+        disabled={busy || inGame}
+        onClick={onUpdate}
+      />,
+    )
   }
 
   return (
-    <StyledDialog title={title} showCloseButton={false}>
+    <StyledDialog
+      title={title}
+      showCloseButton={false}
+      onCancel={required ? undefined : onLater}
+      buttons={buttons}
+      testName='update-prompt'>
       {content}
     </StyledDialog>
   )
@@ -300,8 +338,11 @@ export function UpdateDialog({
 const ProgressBar = styled.div`
   position: relative;
   width: 100%;
-  height: 12px;
+  height: 8px;
+  overflow: hidden;
+
   background-color: var(--theme-container-highest);
+  border-radius: 4px;
 `
 
 const FilledProgressBar = styled.div<{ $filledScale: number }>`
@@ -309,7 +350,7 @@ const FilledProgressBar = styled.div<{ $filledScale: number }>`
   top: 0;
   left: 0;
   width: 100%;
-  height: 12px;
+  height: 100%;
   background-color: var(--theme-amber);
   transform: ${props => `scaleX(${props.$filledScale})`};
   transform-origin: 0% 50%;
@@ -324,7 +365,7 @@ const ProgressContainer = styled.div`
   text-align: center;
 `
 
-function UpdateProgressUi({ progress }: { progress: UpdateProgress }) {
+function UpdateProgressUi({ progress }: { progress: Readonly<UpdateProgress> }) {
   const { t } = useTranslation()
   const { totalBytes, bytesTransferred, bytesPerSecond } = progress
 
@@ -335,7 +376,7 @@ function UpdateProgressUi({ progress }: { progress: UpdateProgress }) {
   return (
     <ProgressContainer>
       <ProgressBar>
-        <FilledProgressBar $filledScale={bytesTransferred / totalBytes} />
+        <FilledProgressBar $filledScale={totalBytes > 0 ? bytesTransferred / totalBytes : 0} />
       </ProgressBar>
       <BodyMedium>
         <Trans t={t} i18nKey='clientUpdate.overlay.progress'>

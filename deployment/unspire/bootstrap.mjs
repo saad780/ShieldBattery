@@ -75,6 +75,9 @@ config('regions', {
   ],
 })
 mkdirSync(root + '/tls', { mode: 0o700 })
+// Unspire releases the gateway serves to the in-app updater (deployment/unspire/release.mjs).
+mkdirSync(root + '/updates', { mode: 0o755 })
+chmodSync(root + '/updates', 0o755)
 execFileSync(process.execPath, [
   fileURLToPath(new URL('./private-certificate.mjs', import.meta.url)),
   root,
