@@ -161,7 +161,7 @@ export function changelogPage(builds) {
     active: 'changelog',
     body: `<section class="page-head">
   <h1>Changelog</h1>
-  <p class="lead">Every commit to Unspire is built automatically. Each build lists the changes since the one before it.</p>
+  <p class="lead">Unspire is built and tested automatically whenever its code changes. Each build lists the changes since the one before it.</p>
 </section>
 ${entries}`,
   })
