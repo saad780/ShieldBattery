@@ -67,13 +67,24 @@ unspire_compose ps -a
 deployment/unspire/check.sh "$RR_INSTANCE"
 ```
 
-Set `LAN_IPV4` to a local IPv4 address assigned to the server. Bootstrap runs once. The Compose project, database, image tags and instance directory keep their `rallyroom` names, so a server set up under that name keeps its volumes and data. Back up the entire private directory and the database and uploaded-files volumes. Put the directory outside the checkout. The migration container should exit successfully. Seven services stay up. The local check returns exit code 2 when a private certificate is required. For a private match, use the certificate file described below. A publicly trusted certificate allows IP-only setup.
+Set `LAN_IPV4` to a local IPv4 address assigned to the server. Bootstrap runs once. The Compose project, database, image tags and instance directory keep their `rallyroom` names, so a server set up under that name keeps its volumes and data. Back up the entire private directory and the database and uploaded-files volumes. Put the directory outside the checkout. The migration container should exit successfully. Seven services stay up. The local check returns exit code 2 when a private certificate is required. For a private match, use one of the certificate options below. A publicly trusted certificate allows IP-only setup.
 
 ### Direct Internet access
 
 Use a reachable public IPv4 address. If the server is behind a router, forward **TCP 443** and **UDP 14900** to its fixed LAN address. These are the gateway and the game relay. Keep the database, coordinator and monitoring ports private. Carrier-grade NAT requires arranging a reachable public address with the ISP. Clients on the same LAN as the server need a router that permits connections to its public address from inside.
 
-#### Option A — Private certificate
+#### Option A — Unspire authority
+
+Unspire 12.8.0 and later trust any server certificate the Unspire authority signed, so players only enter the server IP: no certificate file, no fingerprint check. The authority's public certificate ships in the app (`app/unspire-authority.ts`); its key stays with the operator who holds it. Issue the gateway's certificate from that key for each address players connect to, then reload the gateway:
+
+```sh
+node deployment/unspire/authority.mjs issue "$AUTHORITY_DIR" "$RR_INSTANCE/tls" "$PUBLIC_IPV4"
+unspire_compose exec -T gateway nginx -s reload
+```
+
+`issue` writes `key.pem` and `cert.pem` (the server certificate followed by the authority's), valid for two years. Issue a new one before it expires or when the address changes. Builds before 12.8.0 don't know the authority, so switch a server to an authority certificate only once every player runs 12.8.0 or later; until then they keep using the file from Option B, which 12.8.0 still accepts. A fork that runs its own servers creates its own authority with `node deployment/unspire/authority.mjs create "$AUTHORITY_DIR"` and puts the certificate it prints in `app/unspire-authority.ts`. Keep the authority key out of Git and off machines you don't control: anyone holding it can sign a certificate every player trusts.
+
+#### Option B — Per-player certificate file
 
 Bootstrap creates a self-signed certificate for the LAN IP. For a different advertised IP, set `PUBLIC_IPV4` locally and run these commands between matches.
 
@@ -82,9 +93,9 @@ node deployment/unspire/private-certificate.mjs "$RR_INSTANCE" "$PUBLIC_IPV4"
 unspire_compose up -d --force-recreate coordinator relay graphql web gateway
 ```
 
-Give each player **only** the public file named after the address, e.g. `192.0.2.1.der`. The player should compare its SHA-256 fingerprint with the operator through an independent trusted channel. On Windows use `Get-FileHash -Algorithm SHA256`. Put the verified file in `%USERPROFILE%\.unspire\` with its original name (files already in `%USERPROFILE%\.rallyroom\` keep working). Keep it out of the Windows certificate store. Restart Unspire and enter the server IP. Replace the file if the address or certificate changes and before the 180-day expiration. The app checks the exact leaf certificate, address and validity period. Delete the per-IP file to return to ordinary public trust.
+Give each player **only** the public file named after the address, e.g. `192.0.2.1.der`. The player should compare its SHA-256 fingerprint with the operator through an independent trusted channel. On Windows use `Get-FileHash -Algorithm SHA256`. Put the verified file in `%USERPROFILE%\.unspire\` with its original name (files already in `%USERPROFILE%\.rallyroom\` keep working). Keep it out of the Windows certificate store. Restart Unspire and enter the server IP. Replace the file if the address or certificate changes and before the 180-day expiration. The app checks the exact leaf certificate, address and validity period. Delete the per-IP file to return to the Unspire authority and ordinary public trust.
 
-#### Option B — Public certificate
+#### Option C — Public certificate
 
 Obtain a trusted TLS certificate that includes that IPv4 address in its subject alternative names. Keep the full chain and key outside Git. Certificate issuance can publish the address in certificate transparency logs. Sharing the address also reveals it to recipients. Consider this before making a home service reachable.
 

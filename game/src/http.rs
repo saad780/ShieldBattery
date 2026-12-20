@@ -27,6 +27,10 @@ use quick_error::quick_error;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use rally_point_client::transport::rustls::{
+    ClientConfig, RootCertStore, pki_types::CertificateDer,
+};
+
 use crate::http_proxy::ProxyConnector;
 
 /// Sent as `Origin` on every request; the server's origin check requires it for API calls that
@@ -85,14 +89,52 @@ static CLIENT: LazyLock<HyperClient> = LazyLock::new(|| {
     Client::builder(TokioExecutor::new()).build(https)
 });
 
-// Explicit private installations trust only the operator's local certificate for this IP.
+// A private server's certificate is trusted when the Unspire authority signed it, or when it is the
+// certificate placed for this IP (or, with none placed, one the public authorities vouch for).
 // rustls still validates the IP, validity and server authentication on every new connection.
 static PRIVATE_SERVER: OnceLock<(Uri, HyperClient)> = OnceLock::new();
 
+/// The source the app reads the Unspire authority's certificate from, so the launcher and the game
+/// always trust the same authority.
+const UNSPIRE_AUTHORITY_SOURCE: &str = include_str!("../../app/unspire-authority.ts");
+
+/// The DER of the first PEM certificate in `text`.
+fn pem_certificate(text: &str) -> Option<Vec<u8>> {
+    use base64::Engine;
+    const BEGIN: &str = "-----BEGIN CERTIFICATE-----";
+    const END: &str = "-----END CERTIFICATE-----";
+    let start = text.find(BEGIN)? + BEGIN.len();
+    let len = text[start..].find(END)?;
+    let body: String = text[start..start + len]
+        .chars()
+        .filter(|c| !c.is_ascii_whitespace())
+        .collect();
+    base64::engine::general_purpose::STANDARD.decode(body).ok()
+}
+
+/// What a private server's certificate is checked against: the Unspire authority, which vouches for
+/// any server it signed, and the certificate placed for the server (`pinned`) or, with none placed,
+/// the public authorities. `None` if the placed certificate can't be used.
+fn private_roots(pinned: Option<Vec<u8>>) -> Option<RootCertStore> {
+    let mut store = RootCertStore::empty();
+    match pinned {
+        Some(cert) => {
+            if store.add(CertificateDer::from(cert)).is_err() {
+                error!("Invalid private server certificate");
+                return None;
+            }
+        }
+        None => store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
+    }
+    let authority = pem_certificate(UNSPIRE_AUTHORITY_SOURCE)
+        .is_some_and(|der| store.add(CertificateDer::from(der)).is_ok());
+    if !authority {
+        error!("Invalid Unspire authority certificate");
+    }
+    Some(store)
+}
+
 pub fn configure_private_server(origin: &str, route: Option<std::net::Ipv4Addr>) {
-    use rally_point_client::transport::rustls::{
-        ClientConfig, RootCertStore, pki_types::CertificateDer,
-    };
     let Ok(uri) = origin.parse::<Uri>() else {
         return;
     };
@@ -120,14 +162,9 @@ pub fn configure_private_server(origin: &str, route: Option<std::net::Ipv4Addr>)
             Err(_) => return,
         }
     }
-    let Some(cert) = cert else {
+    let Some(store) = private_roots(cert) else {
         return;
     };
-    let mut store = RootCertStore::empty();
-    if store.add(CertificateDer::from(cert)).is_err() {
-        error!("Invalid private server certificate");
-        return;
-    }
     let config = ClientConfig::builder()
         .with_root_certificates(store)
         .with_no_client_auth();
@@ -529,4 +566,88 @@ fn map_preview_only_requests_the_configured_servers_map_images() {
     assert!(preview_uri(origin, &url.replace("5555", "4444")).is_none());
     assert!(preview_uri(origin, &url.replace("example.test", "other.test")).is_none());
     assert!(preview_uri(origin, &url.replace("/files/map_images/", "/api/")).is_none());
+}
+
+#[cfg(test)]
+mod authority_tests {
+    use std::net::Ipv4Addr;
+    use std::sync::Arc;
+
+    use rally_point_client::transport::rustls::client::WebPkiServerVerifier;
+    use rally_point_client::transport::rustls::client::danger::ServerCertVerifier;
+    use rally_point_client::transport::rustls::pki_types::{ServerName, UnixTime};
+
+    use super::*;
+
+    /// A server certificate the real Unspire authority signed for a documentation address, in the
+    /// profile deployment/unspire/authority.mjs issues. Valid from 2026-12-20 to 2028-12-19.
+    fn sample_server() -> CertificateDer<'static> {
+        CertificateDer::from(
+            pem_certificate(include_str!("../../app/testdata/unspire-sample-server.pem")).unwrap(),
+        )
+    }
+
+    fn verifies(roots: RootCertStore, ip: [u8; 4], at_secs: u64) -> bool {
+        let verifier = WebPkiServerVerifier::builder(Arc::new(roots))
+            .build()
+            .unwrap();
+        let name = ServerName::IpAddress(Ipv4Addr::from(ip).into());
+        let at = UnixTime::since_unix_epoch(Duration::from_secs(at_secs));
+        verifier
+            .verify_server_cert(&sample_server(), &[], &name, &[], at)
+            .is_ok()
+    }
+
+    /// 2027-01-15, inside the sample's validity.
+    const DURING: u64 = 1_800_000_000;
+    /// 2029-01-01, after it.
+    const AFTER: u64 = 1_861_920_000;
+
+    #[test]
+    fn the_built_in_authority_parses() {
+        let der = pem_certificate(UNSPIRE_AUTHORITY_SOURCE).unwrap();
+        let mut store = RootCertStore::empty();
+        assert!(store.add(CertificateDer::from(der)).is_ok());
+    }
+
+    #[test]
+    fn the_unspire_authority_vouches_for_a_server_it_signed_with_or_without_a_placed_certificate() {
+        assert!(verifies(
+            private_roots(None).unwrap(),
+            [192, 0, 2, 5],
+            DURING
+        ));
+        // A certificate placed for the server from before it was signed by the authority.
+        let placed = rcgen::generate_simple_self_signed(vec!["192.0.2.5".into()])
+            .unwrap()
+            .cert
+            .der()
+            .to_vec();
+        assert!(verifies(
+            private_roots(Some(placed)).unwrap(),
+            [192, 0, 2, 5],
+            DURING
+        ));
+    }
+
+    #[test]
+    fn the_unspire_authority_vouches_only_for_the_address_and_dates_it_signed() {
+        assert!(!verifies(
+            private_roots(None).unwrap(),
+            [192, 0, 2, 6],
+            DURING
+        ));
+        assert!(!verifies(
+            private_roots(None).unwrap(),
+            [192, 0, 2, 5],
+            AFTER
+        ));
+    }
+
+    #[test]
+    fn without_the_authority_a_server_it_signed_is_not_trusted() {
+        let mut store = RootCertStore::empty();
+        store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        assert!(!verifies(store, [192, 0, 2, 5], DURING));
+    }
 }

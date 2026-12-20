@@ -4729,6 +4729,7 @@ dependencies = [
  "tokio-stream",
  "tokio-tungstenite",
  "tower-service",
+ "webpki-roots",
  "whack",
  "winapi",
  "zeroize",

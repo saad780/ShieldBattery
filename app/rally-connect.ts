@@ -4,7 +4,11 @@ import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import currentSession from './current-session'
 import { serverOrigin } from './rally-server'
-import { privateCertificate, verifyPrivateCertificate } from './rally-trust'
+import {
+  privateCertificate,
+  verifyAuthorityCertificate,
+  verifyPrivateCertificate,
+} from './rally-trust'
 
 /** Runs before the site renderer, without network access, preload or access to saved accounts. */
 export async function chooseServer() {
@@ -67,20 +71,21 @@ button{border:0;background:linear-gradient(135deg,#7448f0,#5631c2);color:#fff;fo
         const ip = new URL(origin).hostname
         const pin = await privateCertificate(ip)
         const configureTrust = (target: Session) => {
-          if (!pin) {
-            target.setCertificateVerifyProc(null)
-            return
-          }
           target.setCertificateVerifyProc((req, done) => {
-            // Preserve normal validation everywhere except the explicitly provisioned host.
+            // Preserve normal validation everywhere except the server being connected to.
             if (req.hostname !== ip) {
               done(req.errorCode)
               return
             }
-            // Chromium's ERR_CERT_AUTHORITY_INVALID is expected for a private self-signed leaf.
+            // Chromium knows neither the Unspire authority nor a private self-signed leaf, so
+            // ERR_CERT_AUTHORITY_INVALID is expected for both. A certificate the authority signed
+            // is trusted for any server. Otherwise a certificate placed for this IP is required
+            // when there is one, and Chromium's own public trust decides when there is none.
+            const certificate = req.certificate.data
             const trusted =
               (req.errorCode === 0 || req.errorCode === -202) &&
-              verifyPrivateCertificate(ip, pin, req.certificate.data)
+              (verifyAuthorityCertificate(ip, certificate) ||
+                (pin ? verifyPrivateCertificate(ip, pin, certificate) : req.errorCode === 0))
             done(trusted ? 0 : -2)
           })
         }

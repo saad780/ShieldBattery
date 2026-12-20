@@ -98,6 +98,9 @@ tokio-debouncer = "0.3"
 tokio-stream = "0.1"
 tokio-tungstenite = "0.30"
 tower-service = "0.3"
+# Public authorities a private server's client trusts when no certificate is placed for it (http.rs).
+# Already in the dependency graph via hyper-rustls's webpki-roots feature.
+webpki-roots = "1.0"
 zeroize = "1.9"
 zstd = "0.14"
 
