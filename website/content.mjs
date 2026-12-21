@@ -314,6 +314,12 @@ export const CREDITS = [
         license: 'Creative Commons Attribution 4.0',
       },
       {
+        name: 'Interface Sounds by Kenney',
+        url: 'https://kenney.nl/assets/interface-sounds',
+        text: 'Clicks, alerts, the play button and the lobby countdown.',
+        license: 'CC0',
+      },
+      {
         name: '"Ticking Clock, A" by InspectorJ',
         url: 'https://freesound.org/s/343130/',
         text: 'The countdown ticks.',

@@ -82,6 +82,14 @@ const SOUNDS: BundledAsset[] = [
     source: 'https://freesound.org/people/funnyman850/sounds/194812/',
     license: 'CC0-1.0',
   },
+  {
+    name: 'Interface Sounds',
+    author: 'Kenney (www.kenney.nl)',
+    source: 'https://kenney.nl/assets/interface-sounds',
+    license: 'CC0-1.0',
+    modifications:
+      'Level-matched and re-encoded; the lobby countdown is put together from its ticks and a bong.',
+  },
 ]
 
 /** Icon sets in `client/icons` that aren't our own. */
