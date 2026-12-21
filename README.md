@@ -8,7 +8,7 @@ Hosts can switch between Classic and Casual, set a 12–48 unit limit, and choos
 controls. Players can toggle available controls in the F10 menu. Replay continuation is
 experimental. Temporary disconnects can reconnect, but a crashed game cannot yet rejoin in place.
 
-[Server setup and controls](deployment/unspire/README.md) · [Windows builds](https://github.com/saad780/ShieldBattery/actions/workflows/unspire.yml)
+[Server setup and controls](deployment/unspire/README.md) · [Download](https://unspire.phaise.com) · [Releases](https://github.com/saad780/unspire/releases)
 
 Windows builds are experimental and unsigned.
 

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 // Unspire builds, as the build pipeline publishes them: one GitHub release per build, tagged
 // unspire-<version>-<commit>, with the installer and the build's third-party list attached.
 
-export const REPO = process.env.UNSPIRE_REPO ?? 'saad780/ShieldBattery'
+export const REPO = process.env.UNSPIRE_REPO ?? 'saad780/unspire'
 export const BRANCH = process.env.UNSPIRE_BRANCH ?? 'rallyroom'
 const TAG = /^unspire-(\d+\.\d+\.\d+)-([0-9a-f]{7,40})$/
 const FRESH_MS = 5 * 60 * 1000
