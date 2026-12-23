@@ -1014,6 +1014,7 @@ impl BwScr {
                                 percent,
                                 [target.width, target.height],
                                 &areas,
+                                &split_hud::button_draws(commands, vertex_buffer, 1),
                             )
                         {
                             return Some(layout);

@@ -152,10 +152,27 @@ pub struct Layout {
     /// The console's size, in shares of SC:R's own: what a tooltip is shown at.
     pub scale: f32,
     places: [Place; ELEMENTS],
-    /// Where each element takes clicks, as shown: `[left, bottom, right, top]`. Empty for one that
-    /// takes none of its own.
-    hits: [[f32; 4]; ELEMENTS],
+    hits: [Option<HitArea>; ELEMENTS],
     pub art: Art,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct HitArea {
+    /// The button or control as shown, and its original interactive area, both in screen shares
+    /// `[left, bottom, right, top]`. The artwork and the original hit area can have different sizes.
+    shown: [f32; 4],
+    console: [f32; 4],
+}
+
+impl HitArea {
+    fn to_console(self, [x, y]: [f32; 2]) -> [f32; 2] {
+        let [left, bottom, right, top] = self.shown;
+        let [l, b, r, t] = self.console;
+        [
+            l + (x - left) / (right - left) * (r - l),
+            b + (y - bottom) / (top - bottom) * (t - b),
+        ]
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -261,7 +278,10 @@ impl Layout {
                 .map(Hit::Element),
             Art::Race(art) => {
                 // The controls' windows first, then the art around them.
-                if let Some(element) = (0..ELEMENTS).rev().find(|&e| inside(self.hits[e])) {
+                if let Some(element) = (0..ELEMENTS)
+                    .rev()
+                    .find(|&e| self.hits[e].is_some_and(|hit| inside(hit.shown)))
+                {
                     return Some(Hit::Element(element));
                 }
                 (0..hud_skin::PICTURES)
@@ -278,7 +298,10 @@ impl Layout {
     /// Where the game has a point that is shown over `hit`.
     fn to_console_hit(&self, hit: Hit, point: [f32; 2]) -> [f32; 2] {
         match (hit, &self.art) {
-            (Hit::Element(element), _) => self.to_console(element, point),
+            (Hit::Element(element), Art::Race(_)) => {
+                self.hits[element].map_or(point, |hit| hit.to_console(point))
+            }
+            (Hit::Element(element), Art::Native { .. }) => self.to_console(element, point),
             (Hit::Art, Art::Race(art)) => art.dead,
             (Hit::Art, Art::Native { .. }) => point,
         }
@@ -287,6 +310,13 @@ impl Layout {
     /// How a tooltip brought up over an element is shown: moved with the element, at the
     /// console's size.
     fn tooltip_place(&self, element: usize) -> Place {
+        if let Some(hit) = self.hits[element] {
+            return Place {
+                from: [hit.console[0], hit.console[1]],
+                to: [hit.shown[0], hit.shown[1]],
+                scale: self.scale,
+            };
+        }
         Place {
             scale: self.scale,
             ..self.places[element]
@@ -474,7 +504,7 @@ pub fn layout(
     Some(Layout {
         scale,
         places,
-        hits: [[0.0; 4]; ELEMENTS],
+        hits: [None; ELEMENTS],
         art: Art::Native {
             pieces,
             fade: across(FADE_UNITS),
@@ -515,6 +545,7 @@ pub fn race_layout(
     scale_percent: u8,
     target: [u32; 2],
     areas: &Areas,
+    button_draws: &[Option<[f32; 4]>; ELEMENTS],
 ) -> Option<Layout> {
     let skin = hud_skin::skin(race);
     let w = &skin.windows;
@@ -566,8 +597,16 @@ pub fn race_layout(
     };
 
     let mut places = [Place::default(); ELEMENTS];
-    let mut hits = [[0.0; 4]; ELEMENTS];
-    let mut place = |element: usize, src: [f32; 4], window: [f32; 4], takes_clicks: bool| {
+    let mut hits = [None; ELEMENTS];
+    let mut place = |element: usize, area: [f32; 4], window: [f32; 4], takes_clicks: bool| {
+        let src = button_draws[element].map_or(area, |[l, b, r, t]| {
+            [
+                l * ui_width,
+                (1.0 - t) * 480.0,
+                r * ui_width,
+                (1.0 - b) * 480.0,
+            ]
+        });
         let (scale, fitted) = fit(src, window);
         places[element] = Place {
             from: share([src[0], src[3]]),
@@ -575,7 +614,10 @@ pub fn race_layout(
             scale,
         };
         if takes_clicks {
-            hits[element] = shown_rect(fitted);
+            hits[element] = Some(HitArea {
+                shown: shown_rect(fitted),
+                console: shown_rect(area),
+            });
         }
     };
     let window = |picture: usize, r: hud_skin::Window, by: f32| in_units(picture, inset(r, by));
@@ -942,6 +984,59 @@ impl Vertices {
             })
         }
     }
+}
+
+/// The visible bounds of each button's textured quads, in screen shares. SC:R can draw the
+/// button art outside its control's click area, depending on the race's console.
+pub unsafe fn button_draws(
+    commands: *mut scr::DrawCommands,
+    vertex_buf: *mut scr::VertexBuffer,
+    ui_target_id: u32,
+) -> [Option<[f32; 4]>; ELEMENTS] {
+    let mut bounds: [Option<[f32; 4]>; ELEMENTS] = [None; ELEMENTS];
+    let frame = FRAME.lock();
+    unsafe {
+        for &(start, end, origin) in &frame.tags {
+            let Origin::Element(element) = origin else {
+                continue;
+            };
+            if element < MENU {
+                continue;
+            }
+            for index in start..end {
+                let command = &mut (*commands).commands[index as usize];
+                if command.render_target_id != ui_target_id
+                    || command.shader_id != 0
+                    || command.used_vertex_count != 4
+                    || draws_offscreen(command)
+                {
+                    continue;
+                }
+                let Some(vertices) = Vertices::of(command, vertex_buf) else {
+                    continue;
+                };
+                let vertices = std::slice::from_raw_parts(vertices.data, 16);
+                let Some(quad) = plain_quad(command, vertices) else {
+                    continue;
+                };
+                let [mut l, mut b, mut r, mut t] = quad.rect;
+                if let Some(clip) = scissor(command) {
+                    let [x, y, w, h] = *clip;
+                    l = l.max(x);
+                    b = b.max(y);
+                    r = r.min(x + w);
+                    t = t.min(y + h);
+                }
+                if l < r && b < t {
+                    bounds[element] = Some(match bounds[element] {
+                        Some([x0, y0, x1, y1]) => [l.min(x0), b.min(y0), r.max(x1), t.max(y1)],
+                        None => [l, b, r, t],
+                    });
+                }
+            }
+        }
+    }
+    bounds
 }
 
 /// The status panel's own art as queued this frame, `[left, right, top]`: the widest picture of the
@@ -1635,7 +1730,7 @@ mod tests {
         let areas = areas();
         for race in [Race::Zerg, Race::Terran, Race::Protoss] {
             for (target, percent) in [([1920, 1080], 70), ([2560, 1440], 50), ([3840, 2160], 100)] {
-                let layout = race_layout(race, percent, target, &areas).unwrap();
+                let layout = race_layout(race, percent, target, &areas, &[None; ELEMENTS]).unwrap();
                 let Art::Race(art) = &layout.art else {
                     panic!("the race's art");
                 };
@@ -1659,6 +1754,7 @@ mod tests {
                     (PORTRAIT, areas.portrait_view.unwrap()),
                     (MENU, areas.menu.unwrap()),
                     (MINIMAP_BUTTONS[0], areas.minimap_buttons[0].unwrap()),
+                    (MINIMAP_BUTTONS[1], areas.minimap_buttons[1].unwrap()),
                 ];
                 for (i, button) in areas.buttons.iter().enumerate() {
                     controls.push((COMMAND_BUTTONS + i, button.unwrap()));
@@ -1690,14 +1786,76 @@ mod tests {
     }
 
     #[test]
+    fn offset_button_art_is_centered_and_clickable_across_its_bounds() {
+        let mut areas = areas();
+        let [width, height] = [2560, 1440];
+        let ui_width = 480.0 * width as f32 / height as f32;
+        let mut draws = [None; ELEMENTS];
+        let mut buttons = Vec::new();
+        for (i, button) in areas.buttons.iter_mut().enumerate() {
+            let art = button.unwrap();
+            *button = Some(rect(
+                art.left - 5,
+                art.top + 3,
+                art.right - 5,
+                art.bottom + 3,
+            ));
+            buttons.push((COMMAND_BUTTONS + i, art, 2, i));
+        }
+        buttons.push((MINIMAP_BUTTONS[0], rect(7, 318, 63, 341), 0, 0));
+        buttons.push((MINIMAP_BUTTONS[1], rect(70, 316, 126, 339), 0, 1));
+        for &(element, art, _, _) in &buttons {
+            draws[element] = Some([
+                f32::from(art.left) / ui_width,
+                1.0 - f32::from(art.bottom) / 480.0,
+                f32::from(art.right) / ui_width,
+                1.0 - f32::from(art.top) / 480.0,
+            ]);
+        }
+        for race in [Race::Zerg, Race::Terran, Race::Protoss] {
+            let skin = hud_skin::skin(race);
+            for percent in [50, 70, 100] {
+                let layout = race_layout(race, percent, [width, height], &areas, &draws).unwrap();
+                let Art::Race(race_art) = &layout.art else {
+                    panic!("the race's art");
+                };
+                for &(element, art, picture, i) in &buttons {
+                    let [x0, y0, x1, y1] = race_art.shown[picture];
+                    let [w, h] = skin.pictures[picture].size.map(|v| v as f32);
+                    let [l, t, r, b] = if picture == 0 {
+                        skin.windows.minimap_buttons[i]
+                    } else {
+                        skin.windows.wells[i]
+                    };
+                    let [x, y] = layout.to_screen(element, center(art, ui_width));
+                    assert!((x - (x0 + (x1 - x0) * (l + r) / (2.0 * w))).abs() < 1e-5);
+                    assert!((y - (y1 - (y1 - y0) * (t + b) / (2.0 * h))).abs() < 1e-5);
+
+                    let hit_area = layout.hits[element].unwrap();
+                    let [l, b, r, t] = hit_area.shown;
+                    for fraction in [0.02, 0.5, 0.98] {
+                        let point = [l + fraction * (r - l), b + fraction * (t - b)];
+                        let hit = layout.hit_at(point).unwrap();
+                        assert_eq!(hit, Hit::Element(element));
+                        let [x, y] = layout.to_console_hit(hit, point);
+                        let [l, b, r, t] = hit_area.console;
+                        assert!((l..r).contains(&x) && (b..t).contains(&y));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_click_on_the_art_between_windows_goes_nowhere() {
         let areas = areas();
-        let layout = race_layout(Race::Terran, 70, [2560, 1440], &areas).unwrap();
+        let layout =
+            race_layout(Race::Terran, 70, [2560, 1440], &areas, &[None; ELEMENTS]).unwrap();
         let Art::Race(art) = &layout.art else {
             panic!("the race's art");
         };
         // The command card's picture, between its first two wells.
-        let well = |i: usize| layout.hits[COMMAND_BUTTONS + i];
+        let well = |i: usize| layout.hits[COMMAND_BUTTONS + i].unwrap().shown;
         let between = [
             (well(0)[2] + well(1)[0]) / 2.0,
             (well(0)[1] + well(0)[3]) / 2.0,
