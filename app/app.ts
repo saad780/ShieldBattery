@@ -14,6 +14,7 @@ import {
 } from 'electron'
 import isDev from 'electron-is-dev'
 import localShortcut from 'electron-localshortcut'
+import { openLanWindow } from './lan/window'
 import { chooseServer } from './rally-connect'
 
 import { readFile } from 'fs/promises'
@@ -1557,9 +1558,22 @@ async function createWindow() {
 }
 
 async function startRallyRoom() {
-  const picker = await chooseServer()
+  const picker = process.argv.includes('--lan') ? { lan: undefined } : await chooseServer()
   if (!picker) {
     app.quit()
+    return
+  }
+
+  if ('lan' in picker) {
+    process.env.SB_SESSION = 'lan'
+    const local = new LocalSettingsManager(path.join(getUserDataPath(), 'settings-lan.json'))
+    const [scr] = await Promise.all([createScrSettings(), local.untilInitialized()])
+    const maps = new MapStore(path.join(getUserDataPath(), 'maps'))
+    const manager = new ActiveGameManager(maps, local, scr)
+    container.register(ActiveGameManager, { useValue: manager })
+    gameServer = createGameServer(local, scr)
+    mainWindow = await openLanWindow(local, manager, maps)
+    picker.lan?.destroy()
     return
   }
 
@@ -1637,7 +1651,18 @@ async function startRallyRoom() {
         logger.error(`Error setting up the replay library: ${getErrorStack(err)}`)
       }
 
-      systemTray = new SystemTray(mainWindow, () => quitApp('tray menu'))
+      systemTray = new SystemTray(
+        mainWindow,
+        () => quitApp('tray menu'),
+        () => {
+          if (container.resolve(ActiveGameManager).getStatus()) {
+            bringWindowForward()
+            return
+          }
+          app.relaunch({ args: ['--lan'] })
+          quitApp('switch to LAN')
+        },
+      )
 
       // Development builds run from a checkout, which an installer can't update.
       if (!isDev && process.env.SB_SERVER) {

@@ -14,12 +14,12 @@ export const GETTING_STARTED = [
     text: 'Install StarCraft: Remastered first, then download and run Unspire on the same PC.',
   },
   {
-    title: 'Join your group’s server',
-    text: 'Ask the host for the server address and a one-time invitation. Connect in Unspire and use the invitation to create an account.',
+    title: 'Playing on the same network?',
+    text: 'Choose Play on LAN. One player hosts a melee map. Everyone else picks the game from the list and clicks Join. The map transfers automatically.',
   },
   {
-    title: 'Open Play and join a lobby',
-    text: 'Pick an open game or create one. Right-click a friend’s name to invite them to your lobby.',
+    title: 'Playing over the internet?',
+    text: 'Ask the host for a server address and a one-time invitation. Connect, create your account and open Play to join a lobby.',
   },
 ]
 
@@ -82,6 +82,10 @@ export const FEATURES = [
   {
     title: 'Servers, accounts and updates',
     items: [
+      {
+        name: 'LAN play',
+        text: 'Play with two to eight people on your local network. The host’s PC runs the match. No account, server setup or port forwarding needed.',
+      },
       {
         name: 'Private servers',
         text: 'Accounts require an invitation. Only members can open recordings and their links. Each server has its own accounts and the launcher remembers your server addresses.',

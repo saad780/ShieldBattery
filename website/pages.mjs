@@ -149,13 +149,13 @@ export function homePage(builds) {
   return layout({
     title: 'Unspire — private multiplayer for StarCraft: Remastered',
     description:
-      'Play StarCraft: Remastered with friends on a private server. Download Unspire for Windows, preview the race HUDs and learn how to host a match.',
+      'Play StarCraft: Remastered with friends on LAN or a private server. Download Unspire for Windows, preview the race HUDs and learn how to host a match.',
     active: 'home',
     body: `<section class="hero">
   <div class="wrap">
     <div class="intro">
-      <h1>StarCraft on<br>your own server.</h1>
-      <p class="lead">Unspire is a free launcher for StarCraft: Remastered. Play with friends using classic controls or select up to 48 units at once.</p>
+      <h1>StarCraft with<br>your friends.</h1>
+      <p class="lead">Unspire is a free launcher for StarCraft: Remastered. Play on LAN or a private server. Keep the classic controls or select up to 48 units at once.</p>
       ${downloadBlock(builds[0])}
     </div>
     ${landscapes()}
@@ -171,7 +171,7 @@ ${racePreview()}
 </section>
 <section class="spread wrap" id="play">
   <div><h2>How to play</h2>
-    <p>Hosting for your group? The server runs on Linux with Docker Compose.</p>
+    <p>On LAN, the host just needs the Windows launcher. For internet play, run a private server on Linux with Docker Compose.</p>
     <a class="guide-link" href="${OPERATOR_GUIDE}#host-a-server">Server setup guide</a>
   </div>
   <ol class="steps">${steps}</ol>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Unspire · LAN</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="lan.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg width="35" height="35" viewBox="0 0 64 64" aria-hidden="true">
+        <path
+          fill="#9270ff"
+          d="M4 2 L21.5 28 L32 50 L32 62 L13 36 Z M60 2 L42.5 28 L32 50 L32 62 L51 36 Z" />
+        <path fill="#d0c2ff" d="M21.5 5 L42.5 5 L32 40 Z" />
+      </svg>
+      <b>Unspire</b><small id="version"></small>
+      <button id="back">Server browser</button>
+    </header>
+    <main>
+      <section id="browser">
+        <div class="row">
+          <h1>LAN games</h1>
+          <button id="host" class="primary">Host a game</button>
+        </div>
+        <div class="options">
+          <label
+            >Player name<input id="name" maxlength="15" autocomplete="off" spellcheck="false"
+          /></label>
+          <label
+            >Race<select id="race">
+              <option value="r">Random</option>
+              <option value="p">Protoss</option>
+              <option value="t">Terran</option>
+              <option value="z">Zerg</option>
+            </select></label
+          >
+          <label
+            >When hosting<select id="rules">
+              <option value="casual">Casual</option>
+              <option value="classic">Classic</option>
+            </select></label
+          >
+        </div>
+        <div class="columns">
+          <span>Host</span><span>Map</span><span>Players</span><span></span>
+        </div>
+        <div id="rooms"></div>
+        <div id="empty">
+          <svg
+            width="68"
+            height="48"
+            viewBox="0 0 68 48"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true">
+            <path d="M6 15Q34 -7 62 15M14 24Q34 8 54 24M23 33Q34 24 45 33" />
+            <circle cx="34" cy="41" r="3" fill="currentColor" />
+          </svg>
+          <strong>Looking for nearby games…</strong>
+          <p>
+            Host a map or wait for someone on this network to open a lobby.<br />Games appear here
+            automatically.
+          </p>
+        </div>
+      </section>
+      <section id="lobby" hidden>
+        <div class="row">
+          <h1 id="title"></h1>
+          <button id="leave">Leave lobby</button>
+        </div>
+        <p id="details"></p>
+        <div class="columns players"><span>Player</span><span>Race</span><span>Status</span></div>
+        <div id="seats"></div>
+        <div class="row footer">
+          <span id="status" role="status"></span><button id="play" class="primary">Ready</button>
+        </div>
+      </section>
+      <p id="error" role="alert"></p>
+    </main>
+  </body>
+</html>

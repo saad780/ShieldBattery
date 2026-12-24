@@ -145,6 +145,10 @@ export interface InGameReportResult {
 
 /** RPCs that can be invoked by the renderer process to run code in the main process. */
 interface IpcInvokeables {
+  'lan-action': (
+    action: 'host' | 'join' | 'leave' | 'online' | 'race' | 'ready' | 'start',
+    data?: string | { name: string; race: string; classic?: boolean; id?: string },
+  ) => void
   /**
    * Tells the active game (if `gameId` is still the active game) that a block or unblock it asked
    * for via `activeGameSetUserBlocked` couldn't be saved, so it can undo it and tell the user.
@@ -543,6 +547,30 @@ interface IpcRendererSendables {
 
 /** Events that can be sent from the main process to a renderer process. */
 interface IpcMainSendables {
+  'lan-state': (state: {
+    version: string
+    rooms: Array<{
+      id: string
+      name: string
+      map: string
+      version: string
+      used: number
+      capacity: number
+    }>
+    error: string
+    pending: boolean
+    lobby?: {
+      hosting: boolean
+      map?: { name: string; slots: number; width: number; height: number }
+      classic: boolean
+      players: Array<{ name: string; race: string; loaded: boolean; ready: boolean }>
+      local: number
+      active: boolean
+      status: string
+      canStart: boolean
+      ready: boolean
+    }
+  }) => void
   /**
    * A game that was set to launch through the Battle.net app is launching without it, so it won't
    * have the licenses Battle.net's sign-in grants.

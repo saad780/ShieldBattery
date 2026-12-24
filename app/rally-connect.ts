@@ -25,7 +25,7 @@ export async function chooseServer() {
     : []
   const picker = new BrowserWindow({
     width: 525,
-    height: 465,
+    height: 528,
     resizable: false,
     autoHideMenuBar: true,
     title: 'Unspire',
@@ -45,9 +45,9 @@ button{border:0;background:linear-gradient(135deg,#7448f0,#5631c2);color:#fff;fo
 </style><header><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 64 64"> <defs>  <linearGradient id="arm" x1="0" y1="0" x2="0" y2="1">   <stop offset="0" stop-color="#7ef0ff"/>   <stop offset="0.5" stop-color="#8f66ff"/>   <stop offset="1" stop-color="#5b30da"/>  </linearGradient>  <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">   <stop offset="0" stop-color="#f1ecff"/>   <stop offset="1" stop-color="#b49aff"/>  </linearGradient> </defs> <path d="M4 2 L21.5 28 L32 50 L32 62 L13 36 Z" fill="url(#arm)"/> <path d="M60 2 L42.5 28 L32 50 L32 62 L51 36 Z" fill="url(#arm)"/> <path d="M21.5 5 L42.5 5 L32 40 Z" fill="url(#core)"/></svg><h1 aria-label="Unspire"><svg xmlns="http://www.w3.org/2000/svg" width="168" height="36" viewBox="-2 -5 98 21"> <g fill="none" stroke="#f2eeff" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.4">  <path d="M1 1 V13 H9 V1"/>  <path d="M16 13 V1 L24 13 V1"/>  <path d="M39 1 H31 V7 H39 V13 H31"/>  <path d="M46 13 V1 H54 V7 H46"/>  <path d="M70 13 V1 H78 V7 H70 M74.5 8.2 L78 13"/>  <path d="M93 1 H85 V13 H93 M85 7 H91"/> </g> <path d="M60 14.2 L62.2 -4 L64.4 14.2 Z" fill="#f2eeff"/></svg></h1></header><p>Private multiplayer for StarCraft</p>
 <form action="https://connect.invalid/"><label>Server IP address<input autofocus required autocomplete="off" name="ip" list="previous" placeholder="192.0.2.1 or 192.0.2.1:443" maxlength="21" value="${addresses[0] ?? ''}"></label>
 <datalist id="previous">${addresses.map(a => '<option value="' + a + '">').join('')}</datalist>
-<button>Connect to server</button><button name="copy" value="1" style="margin-top:8px;background:#241d3a;color:#f2eeff">Copy server address</button><output id="status" aria-live="polite"></output></form></html>`
+<button>Connect to server</button><button name="copy" value="1" style="margin-top:8px;background:#241d3a;color:#f2eeff">Copy server address</button><button formnovalidate name="lan" value="1" style="margin-top:18px;background:transparent;border:1px solid #66528d;color:#7ef0ff">Play on LAN</button><output id="status" aria-live="polite"></output></form></html>`
   await picker.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page))
-  return new Promise<BrowserWindow | undefined>(resolve => {
+  return new Promise<BrowserWindow | { lan: BrowserWindow } | undefined>(resolve => {
     picker.once('closed', () => resolve(undefined))
     let pending = false
     const status = (message: string) =>
@@ -56,6 +56,12 @@ button{border:0;background:linear-gradient(135deg,#7448f0,#5631c2);color:#fff;fo
       )
     const submit = async (url: string) => {
       if (pending || !url.startsWith('https://connect.invalid/?')) return
+      if (new URL(url).searchParams.has('lan')) {
+        pending = true
+        picker.hide()
+        resolve({ lan: picker })
+        return
+      }
       const origin = serverOrigin(new URL(url).searchParams.get('ip') ?? '')
       if (!origin) {
         await status('Enter a valid IPv4 address and optional port.')

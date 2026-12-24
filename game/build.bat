@@ -92,6 +92,21 @@ if [%is64%]==[1] (
     if errorlevel 1 goto exit
 )
 
+@rem The 64-bit launcher hosts LAN matches for either game architecture.
+if [%is64%]==[1] (
+    cargo build -p unspire-lan %target% %cargoflags%
+    if errorlevel 1 goto exit
+    if [%cargoflags%]==[--release] (
+        set lansrc=%scriptroot%\target\x86_64-pc-windows-msvc\release\unspire-lan.exe
+    ) else (
+        set lansrc=%scriptroot%\target\x86_64-pc-windows-msvc\debug\unspire-lan.exe
+    )
+)
+if [%is64%]==[1] (
+    copy "%lansrc%" "%scriptroot%\dist\unspire-lan.exe" /y
+    if errorlevel 1 goto exit
+)
+
 @rem the license notices for everything the DLL includes ship next to it. Only release builds
 @rem generate them, so debug builds don't need cargo-about installed
 if [%cargoflags%]==[--release] call :notices
@@ -111,7 +126,7 @@ if errorlevel 1 (
 )
 @rem --fail makes a dependency whose license can't be determined an error rather than silently
 @rem leaving it out of the notices
-cargo about generate --locked --fail -o "%scriptroot%\target\crate-notices.txt" "%scriptroot%\about.hbs"
+cargo about generate --workspace --locked --fail -o "%scriptroot%\target\crate-notices.txt" "%scriptroot%\about.hbs"
 if errorlevel 1 exit /b 1
 (
   type "%scriptroot%\target\crate-notices.txt"

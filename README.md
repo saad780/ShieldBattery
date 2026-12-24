@@ -4,7 +4,11 @@ Unspire is a private multiplayer server and Windows launcher for StarCraft: Rema
 needs their own installation of StarCraft: Remastered; Unspire does not include the game or connect
 to Battle.net.
 
-Hosts can switch between Classic and Casual, set a 12–48 unit limit, and choose individual
+On the same local network, choose **Play on LAN**. One player hosts a melee map and the other
+players select **Join**. Unspire discovers games and transfers the map directly, without an
+account or a separate server. See [LAN play](deployment/unspire/README.md#play-on-lan).
+
+On a private server, hosts can switch between Classic and Casual, set a 12–48 unit limit, and choose individual
 controls. Players can toggle available controls in the F10 menu. Replay continuation is
 experimental. Temporary disconnects can reconnect, but a crashed game cannot yet rejoin in place.
 

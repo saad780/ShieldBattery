@@ -35,6 +35,7 @@ export default class SystemTray {
   constructor(
     readonly mainWindow: BrowserWindow | null,
     readonly onQuitClick: () => void,
+    readonly onLanClick: () => void,
   ) {
     this.systemTray = new Tray(NORMAL_ICON)
     this.systemTray.setToolTip('Unspire')
@@ -45,6 +46,7 @@ export default class SystemTray {
   buildContextMenu = () => {
     return Menu.buildFromTemplate([
       { label: 'Restore', type: 'normal', click: this.onTrayClick },
+      { label: 'Play on LAN', type: 'normal', click: this.onLanClick },
       { label: 'Open Logs Folder', type: 'normal', click: this.onOpenLogs },
       { label: `Quit ${app.name}`, type: 'normal', click: this.onQuitClick },
     ])

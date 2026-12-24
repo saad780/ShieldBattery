@@ -80,6 +80,7 @@ export default defineConfig([
       // The replay library's DB, watcher and parser run in a worker thread; this is its entry,
       // loaded via `new Worker(...)` from the main bundle.
       'db-worker': path.join(ROOT, 'app/replay-library/worker/db-worker.ts'),
+      'lan-map': path.join(ROOT, 'app/lan/map-worker.ts'),
     },
     plugins: [
       mainAddons,

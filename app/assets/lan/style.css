@@ -1,0 +1,165 @@
+:root {
+  color-scheme: dark;
+  font:
+    15px 'Segoe UI',
+    sans-serif;
+  background: #100e19;
+  color: #f3f0fb;
+  --muted: #aaa5bd;
+  --line: #312d40;
+  --cyan: #8ae9dd;
+}
+body,
+h1,
+p {
+  margin: 0;
+}
+header,
+.row,
+.options {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  padding: 15px 5%;
+  border-bottom: 1px solid var(--line);
+  background: #161321;
+}
+header b {
+  font-size: 21px;
+  letter-spacing: 0.5px;
+}
+small,
+p,
+label {
+  color: var(--muted);
+}
+button,
+input,
+select {
+  box-sizing: border-box;
+  border: 1px solid #49405e;
+  border-radius: 5px;
+  color: inherit;
+  padding: 9px 14px;
+  font: inherit;
+  background: #211d2f;
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:enabled:hover {
+  filter: brightness(1.25);
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cyan);
+}
+button.primary {
+  background: #6743d4;
+  border-color: #8565ef;
+  padding: 11px 24px;
+  color: white;
+}
+#back,
+#leave {
+  margin-left: auto;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  color: #c8bdec;
+}
+main {
+  width: 90%;
+  margin: 30px auto;
+  max-width: 920px;
+}
+.row {
+  justify-content: space-between;
+}
+h1 {
+  font-size: 30px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.7px;
+}
+.options {
+  margin: 25px 0 31px;
+}
+label {
+  font-size: 14px;
+  flex: 1;
+}
+label:first-child {
+  flex: 1.5;
+}
+input,
+select {
+  color: #fff;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 15px;
+}
+.columns,
+.entry {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr 72px 112px;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.columns {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.players {
+  grid-template-columns: 1.5fr 1fr 1fr;
+}
+.entry {
+  min-height: 37px;
+}
+.entry select {
+  margin: 0;
+  max-width: 150px;
+  padding: 6px;
+}
+#empty {
+  text-align: center;
+  padding: 45px 0 8px;
+}
+#empty svg {
+  color: #9c84ff;
+}
+strong {
+  display: block;
+  margin: 16px 0 8px;
+  font-size: 18px;
+}
+p {
+  line-height: 1.55;
+}
+#details {
+  margin: 6px 0 23px;
+}
+#status,
+.ready {
+  color: var(--cyan);
+}
+.footer {
+  margin: 22px 0;
+}
+#error {
+  margin: 16px 0;
+  color: #ffaf95;
+}

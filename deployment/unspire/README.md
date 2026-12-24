@@ -1,6 +1,18 @@
 # Unspire operator guide
 
-Unspire is a private multiplayer server and Windows launcher for StarCraft: Remastered, built on [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The server runs on Linux. Each player runs the same Windows build alongside a separately installed StarCraft: Remastered. Each PC simulates the match. The server handles accounts, maps, lobbies, recordings and a [rally-point2](https://github.com/ShieldBattery/rally-point2) relay for game commands. Only the server needs incoming ports.
+Unspire is a private multiplayer server and Windows launcher for StarCraft: Remastered, built on [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery). The server runs on Linux. Each player runs the same Windows build alongside a separately installed StarCraft: Remastered. Each PC simulates the match. The server handles accounts, maps, lobbies, recordings and a [rally-point2](https://github.com/ShieldBattery/rally-point2) relay for game commands. Only the server needs incoming ports for this mode.
+
+## Play on LAN
+
+Use the same Windows release on each PC and connect to the same trusted local network. Each player needs their own supported StarCraft installation. LAN play runs without a private server, invitation or account.
+
+1. Choose **Play on LAN** in the launcher or its tray menu. If Windows asks, allow Unspire and its LAN helper on **Private** networks.
+2. One player picks **Host a game** and selects a standard melee map (SCM or SCX, up to 16 MB). Choose a map you can share. Anyone on the local subnet can see the lobby and join an open slot.
+3. The other players select **Join** beside the host, choose a race and click **Ready**. The host supplies the map automatically. After all guests are ready, the host selects **Start game**.
+
+Games support two to eight players, up to the map’s capacity. Classic and Casual are available. Server recordings, recovery and rejoining after a crash are unavailable. Keep the host launcher open until everyone finishes.
+
+Discovery uses IPv4 multicast and broadcast on UDP 43762. Lobby and map traffic use TLS, and the host runs a local QUIC relay for the match. No router port forwarding is needed. Use a network that lets devices communicate directly. Guest Wi-Fi isolation or a firewall block can prevent discovery or joining. LAN players choose their own names, so join only a host you trust.
 
 ## Play
 
