@@ -33,7 +33,7 @@ export const FEATURES = [
       },
       {
         name: 'Camera',
-        text: 'Double-tap a group number to center the view on it. In HD, wider view starts at 1.5× and the mouse wheel zooms from 1× to 2×.',
+        text: 'Double-tap a group number to center the view on it. In HD, the map fills ultrawide screens. With wider view on, use the mouse wheel to zoom from 1× to 2×.',
       },
       {
         name: 'Hotkeys',

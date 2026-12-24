@@ -12,6 +12,8 @@ cbuffer constants
     // computed it. Only draws to the backbuffer carry one, so the curve applies once to everything
     // shown, after it has been composited.
     float brightnessExponent;
+    // Upper fraction of the UI texture presented by the final blit.
+    float viewHeight;
 };
 
 // `color` with the brightness curve applied. Colors are straight (not premultiplied) alpha, as

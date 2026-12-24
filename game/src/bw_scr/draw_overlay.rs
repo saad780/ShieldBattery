@@ -296,7 +296,8 @@ fn scaled_mouse_pos_to_egui(
     (screen_w, screen_h): (f32, f32),
 ) -> Pos2 {
     const GAME_HEIGHT: f32 = 480.0;
-    let game_w = (GAME_HEIGHT * screen_w / screen_h.max(1.0))
+    // Ultrawide output still takes input through SC:R's 16:9 cursor box.
+    let game_w = (GAME_HEIGHT * (screen_w / screen_h.max(1.0)).min(16.0 / 9.0))
         .round()
         .max(1.0);
     // Halved the way the game halves it, in whole pixels rounded towards zero.
@@ -312,6 +313,8 @@ fn scaled_mouse_pos_to_egui(
 
 /// Bw globals used by OverlayState::step
 pub struct BwVars {
+    /// Fraction of the native HD render target that covers the physical display.
+    pub view_height: f32,
     pub is_replay_or_obs: bool,
     pub is_replay: bool,
     pub is_shared_control: bool,
@@ -989,6 +992,7 @@ impl OverlayState {
             use super::split_hud::Race;
             self.rally
                 .split_console(bw)
+                .or_else(|| (bw.view_height < 1.0).then_some((100, false)))
                 .and_then(|(percent, race_art)| {
                     let race = match stats::player_race(bw, bw.local_player_id).1 {
                         overlay_ui::observer::RaceView::Zerg => Race::Zerg,

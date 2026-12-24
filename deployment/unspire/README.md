@@ -11,9 +11,11 @@ Unspire is a private multiplayer server and Windows launcher for StarCraft: Rema
 5. **Casual** enables the wider view, 48-unit selection, multiple buildings, extended control groups, shortcuts and recovery options. **Disable all** selects **Classic**. Check individual options or set a limit from 12 to 48 to customize the lobby. **Save preset** stores one custom preset locally. The host decides what is available to everyone.
 6. During play, open the **F10** menu to switch permitted controls off or back on locally. Recovery and the disconnect timer stay fixed at match start.
 
+On an ultrawide monitor, use **HD** graphics and leave **Pillarbox (4:3 aspect ratio)** off in Video settings. The game fills the window automatically. For windowed play, choose a 21:9 or 32:9 size. The minimap and command card stay in the corners. With **Split console** off, the game uses full-size original console art in three pieces on ultrawide screens.
+
 | Control | Effect when enabled |
 | --- | --- |
-| Wider view | In HD, start at 1.5× width. Scroll down over the map to zoom out to 2× or up to return to 1×. The F10 readout shows the measured width. Small maps limit the maximum. |
+| Wider view | In HD, start at 1.5× width on a 16:9 screen. Ultrawide screens start farther out, up to 2×. At the width limit, or when the host disables wider view, you see less of the map vertically. Scroll down over the map to zoom out to 2× or up to return to 1×. The F10 readout shows the measured width. Small maps limit the maximum. |
 | F10 → Split console | Your race's console split into three pieces along the bottom: the minimap on the left, the status panel, portrait and APM count in the middle, and the command card on the right. The map runs between and behind them. They show SC:R's own console art, scaled down; turn on **Race art** to frame them in Unspire's own art for your race instead. On by default at 70%. Adjust it from 50% to 100% or turn it off; the choices are kept for later games. HD graphics only. |
 | Drag over units | Select up to the lobby limit. Mobile units take priority in mixed boxes. |
 | Double-click a unit | Select your matching units on screen, up to the lobby limit of 12–48. |

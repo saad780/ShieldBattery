@@ -39,7 +39,7 @@ impl BwScr {
     /// The game view runs to the bottom of the screen under a split console, between and behind
     /// its pieces, as it does under a hidden one. The zoom the view is at is kept through the
     /// resize.
-    pub unsafe fn set_split_console(&self, split: bool) {
+    pub unsafe fn set_split_console(&self, split: bool, view_height: f32) {
         unsafe {
             let was = self.split_console.swap(split, Ordering::Relaxed);
             if self.console_hidden() {
@@ -52,7 +52,11 @@ impl BwScr {
             if !(original > 0.0 && original <= 1.0) {
                 return;
             }
-            let height = if split { 1.0 } else { original };
+            let height = if split || view_height < 1.0 {
+                view_height
+            } else {
+                original
+            };
             // A map load gives the view the map's own height back, which a split console undoes.
             let current = self.game_screen_height_ratio.as_ref().map(|r| r.resolve());
             if was != split || current.is_some_and(|current| current != height) {
@@ -97,7 +101,12 @@ impl BwScr {
     /// showing also resizes it. Hiding a dialog stops it drawing but not responding, so
     /// `bw_scr::dialog_hook` hooks these same dialogs and drops their events while this state says
     /// they are hidden.
-    pub unsafe fn set_console_visible(&self, first_dialog: Option<Dialog>, visible: bool) {
+    pub unsafe fn set_console_visible(
+        &self,
+        first_dialog: Option<Dialog>,
+        visible: bool,
+        view_height: f32,
+    ) {
         unsafe {
             for dialog in bw::iter_dialogs(first_dialog) {
                 // The command panel goes with the console band like the rest of it, but the
@@ -118,7 +127,7 @@ impl BwScr {
                         .load(Ordering::Relaxed),
                 )
             } else {
-                1.0
+                view_height
             };
             self.set_game_screen_height(height);
         }
@@ -173,12 +182,12 @@ impl BwScr {
     /// handles itself reloads the map and makes the console dialogs anew, so a hidden console has to
     /// be hidden again after either: otherwise the view stops where the console was, over a black
     /// band.
-    pub fn console_space_returned(&self) -> bool {
+    pub fn console_space_returned(&self, view_height: f32) -> bool {
         self.console_hidden()
             && self
                 .game_screen_height_ratio
                 .as_ref()
-                .is_some_and(|ratio| unsafe { ratio.resolve() } != 1.0)
+                .is_some_and(|ratio| unsafe { ratio.resolve() } != view_height)
     }
 
     unsafe fn set_game_screen_height(&self, value: f32) {

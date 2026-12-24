@@ -149,6 +149,8 @@ impl Place {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
+    /// Fraction of the native UI texture visible from the top of the display.
+    pub view_height: f32,
     /// The console's size, in shares of SC:R's own: what a tooltip is shown at.
     pub scale: f32,
     places: [Place; ELEMENTS],
@@ -257,12 +259,16 @@ impl Layout {
         }
     }
 
+    pub fn shown_top(&self, piece: usize) -> f32 {
+        1.0 - (1.0 - self.solid(piece)[2]) / self.view_height
+    }
+
     /// How high the art of a piece reaches on screen.
     pub fn art_top(&self, piece: usize) -> f32 {
         match &self.art {
             // The console's art rises a little past its dialogs.
-            Art::Native { .. } => self.solid(piece)[2] + 0.035 * self.scale,
-            Art::Race(art) => art.shown[picture_of(piece)][3],
+            Art::Native { .. } => self.shown_top(piece) + 0.035 * self.scale / self.view_height,
+            Art::Race(_) => self.shown_top(piece),
         }
     }
 
@@ -502,6 +508,7 @@ pub fn layout(
         }
     });
     Some(Layout {
+        view_height: 1.0,
         scale,
         places,
         hits: [None; ELEMENTS],
@@ -682,6 +689,7 @@ pub fn race_layout(
     let fluff = units(areas.fluff?);
     let dead = share([(fluff[0] + fluff[2]) / 2.0, (fluff[1] + fluff[3]) / 2.0]);
     Some(Layout {
+        view_height: 1.0,
         scale: units_per_art * art_per_unit,
         places,
         hits,
@@ -782,6 +790,8 @@ type LayerDrawFn = unsafe extern "C" fn(usize, usize, *mut std::ffi::c_void, *co
 struct Frame {
     /// Draw command ranges, `start..end` in the commands array, and what queued them.
     tags: Vec<(u16, u16, Origin)>,
+    /// Scratch space for excluding split-console draws from the native HUD pass.
+    placed: Vec<bool>,
     /// The draw function each wrapped control had, by control address, and its element.
     controls: HashMap<usize, (usize, usize)>,
     /// The tooltip layer's own draw function.
@@ -791,6 +801,7 @@ struct Frame {
 static FRAME: LazyLock<Mutex<Frame>> = LazyLock::new(|| {
     Mutex::new(Frame {
         tags: Vec::new(),
+        placed: Vec::new(),
         controls: HashMap::new(),
         tooltip_draw: None,
     })
@@ -1476,9 +1487,121 @@ unsafe fn duplicate(
     }
 }
 
+/// SC:R centers a 16:9 viewport even when the backbuffer is wider. Keep its horizontal
+/// projection and use the matching fraction of the 480 rows, starting at the top. A 4:3
+/// surface belongs to SD or the player's explicit pillarbox choice.
+pub fn view_height(back: &scr::RenderTarget, ui: &scr::RenderTarget) -> f32 {
+    if back.x <= 0
+        || back.y != 0
+        || back.width == 0
+        || back.height == 0
+        || ui.height == 0
+        || (ui.width as f32 / ui.height as f32 - 16.0 / 9.0).abs() > 0.005
+    {
+        return 1.0;
+    }
+    let fraction = back.height as f32 * (16.0 / 9.0) / back.width as f32;
+    if fraction < 0.999 { fraction } else { 1.0 }
+}
+
+/// Place native UI elements inside the part of the game texture shown on screen. Both
+/// axes use the same scale so text, minimap tiles and command buttons retain their shape.
+fn fit_to_view(anchor: f32, height: f32) -> Place {
+    Place {
+        from: [anchor, 1.0],
+        to: [anchor, 1.0],
+        scale: height,
+    }
+}
+
+impl Layout {
+    fn fit_to_view(&mut self, height: f32) {
+        self.view_height = height;
+        self.scale *= height;
+        let fit_rect = |rect: &mut [f32; 4], anchor| {
+            let [x, y, r, t] = *rect;
+            let place = fit_to_view(anchor, height);
+            let [x, y] = place.to_screen([x, y]);
+            let [r, t] = place.to_screen([r, t]);
+            *rect = [x, y, r, t];
+        };
+        for (i, place) in self.places.iter_mut().enumerate() {
+            let anchor = picture_of(piece_of(i)) as f32 * 0.5;
+            place.to = fit_to_view(anchor, height).to_screen(place.to);
+            place.scale *= height;
+            if let Some(hit) = &mut self.hits[i] {
+                fit_rect(&mut hit.shown, anchor);
+            }
+        }
+        if let Art::Race(art) = &mut self.art {
+            for (i, rect) in art.shown.iter_mut().enumerate() {
+                fit_rect(rect, i as f32 * 0.5);
+            }
+            fit_rect(&mut art.apm.0, 0.5);
+            art.apm.1 *= height;
+        }
+    }
+}
+
+pub unsafe fn fit_hud(
+    commands: *mut scr::DrawCommands,
+    vertex_buf: *mut scr::VertexBuffer,
+    layout: Option<&mut Layout>,
+    height: f32,
+) {
+    unsafe {
+        let mut frame = FRAME.lock();
+        let Frame { tags, placed, .. } = &mut *frame;
+        placed.clear();
+        placed.resize(usize::from((*commands).draw_command_count), false);
+        if let Some(layout) = layout {
+            layout.fit_to_view(height);
+            // The split console transforms these draws together with their hit areas.
+            for &(start, end, origin) in tags.iter() {
+                if !matches!(origin, Origin::Tooltip) || tooltip_element().is_some() {
+                    placed[usize::from(start)..usize::from(end)].fill(true);
+                }
+            }
+        }
+        let sort = addr_of_mut!((*commands).draw_sort_vector) as *mut scr::BwVector;
+        let sorts =
+            std::slice::from_raw_parts((*sort).data as *const scr::DrawSort, (*sort).length);
+        for entry in sorts {
+            let cmd = entry.command;
+            if !(0x14..=0x1e).contains(&entry.layer)
+                || (*cmd).render_target_id != 1
+                || draws_offscreen(&*cmd)
+                || (*cmd).used_vertex_count == 0
+            {
+                continue;
+            }
+            let index = (cmd as usize - (*commands).commands.as_ptr() as usize)
+                / size_of::<scr::DrawCommand>();
+            if placed.get(index).copied() != Some(false) {
+                continue;
+            }
+            // Resource icons and text share the top right corner. Native modal dialogs
+            // stay centered, including their clips.
+            let first = ((*vertex_buf).buffer.data as *const u8)
+                .add((*cmd).vertex_buffer_offset_bytes) as *const f32;
+            let anchor = match entry.layer {
+                // StatRes occupies the first 20 of the 480 dialog rows.
+                0x16 if first.add(1).read_unaligned() > 0.95 => 1.0,
+                // A watcher can keep the native minimap without the rest of the console.
+                0x1a => 0.0,
+                _ => 0.5,
+            };
+            move_draw(cmd, vertex_buf, &fit_to_view(anchor, height));
+        }
+    }
+}
+
 /// What the cursor mapping knows of the screen, as of the last frame drawn.
 struct CursorMap {
-    layout: Layout,
+    layout: Option<Layout>,
+    height: f32,
+    menu: bool,
+    scaled: bool,
     /// The part of the game window's client area the game is shown in, in screen pixels: what the
     /// layout's shares of the screen are shares of.
     window: [i32; 4],
@@ -1495,8 +1618,8 @@ static OVER_PIECE: AtomicBool = AtomicBool::new(false);
 static HELD: AtomicU8 = AtomicU8::new(0);
 /// The element the cursor was last moved into, for the tooltip it brings up.
 static LAST_ELEMENT: AtomicU8 = AtomicU8::new(u8::MAX);
-/// How far the position SC:R last read was moved, in shares of the screen, from where the cursor
-/// is shown to where the game has it: what a cursor the game draws itself is moved back by.
+/// Translation from a software cursor's native hotspot to its displayed position
+/// after scaling its width for the screen.
 static CURSOR_SHIFT: Mutex<[f32; 2]> = Mutex::new([0.0, 0.0]);
 
 /// The part of a window's client area `[left, top, right, bottom]` that the game is shown in, given
@@ -1515,15 +1638,35 @@ fn shown_part([left, top, right, bottom]: [i32; 4], ui_size: [u32; 2]) -> [i32; 
 
 /// Publishes the layout the cursor is mapped through, or that there is none. `ui_size` is the size
 /// of the game's UI target, which has the shape of the part of the window the game is shown in.
-pub fn set_cursor_layout(layout: Option<Layout>, ui_size: [u32; 2]) {
+pub fn set_cursor_layout(
+    layout: Option<Layout>,
+    ui_size: [u32; 2],
+    height: f32,
+    menu: bool,
+    scaled: bool,
+) {
     let window = crate::forge::game_window_handle()
         .and_then(crate::forge::window_client_screen_rect)
-        .map(|r| shown_part([r.left, r.top, r.right, r.bottom], ui_size));
-    let map = layout
-        .zip(window)
-        .map(|(layout, window)| CursorMap { layout, window });
-    ACTIVE.store(map.is_some(), Ordering::Relaxed);
-    if map.is_none() {
+        .map(|r| {
+            let full = [r.left, r.top, r.right, r.bottom];
+            if height < 1.0 {
+                full
+            } else {
+                shown_part(full, ui_size)
+            }
+        });
+    let split = layout.is_some();
+    let map = window
+        .filter(|_| split || height < 1.0)
+        .map(|window| CursorMap {
+            layout,
+            window,
+            height,
+            menu,
+            scaled,
+        });
+    ACTIVE.store(split && map.is_some(), Ordering::Relaxed);
+    if !split || map.is_none() {
         MOVED.store(false, Ordering::Relaxed);
         OVER_PIECE.store(false, Ordering::Relaxed);
         HELD.store(0, Ordering::Relaxed);
@@ -1533,7 +1676,14 @@ pub fn set_cursor_layout(layout: Option<Layout>, ui_size: [u32; 2]) {
 
 /// The layout the console was last split by, while it is split.
 pub fn current_layout() -> Option<Layout> {
-    CURSOR_MAP.lock().as_ref().map(|map| map.layout.clone())
+    CURSOR_MAP
+        .lock()
+        .as_ref()
+        .and_then(|map| map.layout.clone())
+}
+
+pub fn current_view_height() -> f32 {
+    CURSOR_MAP.lock().as_ref().map_or(1.0, |map| map.height)
 }
 
 /// Whether SC:R last read the cursor as being over the console's controls, which is when the
@@ -1560,8 +1710,8 @@ fn mouse_held() -> bool {
         .any(|&key| unsafe { GetAsyncKeyState(key) } as u16 & 0x8000 != 0)
 }
 
-/// Moves a cursor position SC:R reads, in screen pixels, from the console as shown to where the
-/// game has that part of the console. Positions anywhere else are left alone.
+/// Translate a position on the display to native dialog coordinates. Over the game
+/// view, preserve the last row for edge scrolling and project other rows onto the map.
 pub fn map_cursor(x: &mut i32, y: &mut i32) {
     let map = CURSOR_MAP.lock();
     let Some(map) = map.as_ref() else {
@@ -1572,8 +1722,20 @@ pub fn map_cursor(x: &mut i32, y: &mut i32) {
     if w <= 0.0 || h <= 0.0 {
         return;
     }
+    let (w, h, left, top) = if map.scaled && map.height < 1.0 {
+        let size = (480.0_f32 * 16.0 / 9.0).round();
+        (
+            size,
+            480.0,
+            left + ((w - size) * 0.5) as i32,
+            top + ((h - 480.0) * 0.5) as i32,
+        )
+    } else {
+        (w, h, left, top)
+    };
     let at = [(*x - left) as f32 / w, 1.0 - (*y - top) as f32 / h];
-    let under = map.layout.hit_at(at);
+    let view = [at[0], 1.0 - (1.0 - at[1]) * map.height];
+    let under = map.layout.as_ref().and_then(|layout| layout.hit_at(view));
     OVER_PIECE.store(under.is_some(), Ordering::Relaxed);
     let bound = |hit: Option<Hit>| match hit {
         None => 1,
@@ -1597,16 +1759,22 @@ pub fn map_cursor(x: &mut i32, y: &mut i32) {
         under
     };
     MOVED.store(hit.is_some(), Ordering::Relaxed);
-    let Some(hit) = hit else {
+    if let Some(Hit::Element(element)) = hit {
+        LAST_ELEMENT.store(element as u8, Ordering::Relaxed);
+    }
+    let [cx, cy] = if let (Some(hit), Some(layout)) = (hit, &map.layout) {
+        layout.to_console_hit(hit, view)
+    } else if map.height < 1.0 && map.menu {
+        [(at[0] - 0.5) / map.height + 0.5, at[1]]
+    } else if map.height < 1.0 {
+        if at[1] <= 1.01 / h { at } else { view }
+    } else {
         *CURSOR_SHIFT.lock() = [0.0, 0.0];
         return;
     };
-    if let Hit::Element(element) = hit {
-        LAST_ELEMENT.store(element as u8, Ordering::Relaxed);
-    }
-    let [cx, cy] = map.layout.to_console_hit(hit, at);
-    *CURSOR_SHIFT.lock() = [cx - at[0], cy - at[1]];
-    *x = left + (cx * w).round() as i32;
+    *CURSOR_SHIFT.lock() = [cx * map.height - at[0], cy - at[1]];
+    let fraction = if map.scaled { 1.0 } else { map.height };
+    *x = left + ((0.5 + (cx - 0.5) * fraction) * w).round() as i32;
     *y = top + ((1.0 - cy) * h).round() as i32;
 }
 
@@ -1618,7 +1786,8 @@ pub unsafe fn place_software_cursor(
     range: std::ops::Range<u16>,
 ) {
     unsafe {
-        if !active() || !cursor_in_console() {
+        let height = current_view_height();
+        if height == 1.0 && (!active() || !cursor_in_console()) {
             return;
         }
         let [dx, dy] = *CURSOR_SHIFT.lock();
@@ -1626,7 +1795,7 @@ pub unsafe fn place_software_cursor(
             let command = addr_of_mut!((*commands).commands[index as usize]);
             if let Some(vertices) = Vertices::of(&*command, vertex_buf) {
                 for p in vertices.positions() {
-                    *p = [(*p)[0] - dx, (*p)[1] - dy];
+                    *p = [(*p)[0] * height - dx, (*p)[1] - dy];
                 }
             }
         }
@@ -1700,6 +1869,58 @@ mod tests {
                     assert_eq!(layout.hit_at(shown), Some(Hit::Element(piece)));
                     let back = layout.to_console(piece, shown);
                     assert!((back[0] - point[0]).abs() < 1e-5 && (back[1] - point[1]).abs() < 1e-5);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_wider_hd_displays_change_projection() {
+        let target = |x, width, height| scr::RenderTarget {
+            x,
+            y: 0,
+            width,
+            height,
+            attachments: 0,
+            unk14: [0; 2],
+            backend_target: std::ptr::null_mut(),
+        };
+        let hd = target(0, 3412, 1920);
+        let wide = target(440, 3440, 1440);
+        assert_eq!(view_height(&wide, &hd), 2560.0 / 3440.0);
+        assert_eq!(view_height(&target(1280, 5120, 1440), &hd), 0.5);
+        assert_eq!(view_height(&target(0, 2560, 1440), &hd), 1.0);
+        assert_eq!(view_height(&wide, &target(0, 2560, 1920)), 1.0);
+        assert_eq!(view_height(&target(0, 3440, 1440), &hd), 1.0);
+        assert_eq!(view_height(&target(440, 0, 0), &hd), 1.0);
+    }
+
+    #[test]
+    fn ultrawide_hud_keeps_native_height_and_projects_button_hits() {
+        let areas = areas();
+        let ui = [3412, 1920];
+        let width = 480.0 * ui[0] as f32 / ui[1] as f32;
+        for height in [1600.0 / 2150.0, 0.5] {
+            for race in [Race::Zerg, Race::Terran, Race::Protoss] {
+                for percent in [50, 70, 100] {
+                    let mut layout =
+                        race_layout(race, percent, ui, &areas, &[None; ELEMENTS]).unwrap();
+                    let native = layout.art_top(MINIMAP);
+                    layout.fit_to_view(height);
+                    assert!((layout.art_top(MINIMAP) - native).abs() < 1e-5);
+                    assert_eq!(layout.solid(MINIMAP)[0], 0.0);
+                    assert!((layout.solid(COMMANDS)[1] - 1.0).abs() < 1e-5);
+                    for (i, button) in areas.buttons.iter().enumerate() {
+                        let source = center(button.unwrap(), width);
+                        let shown = layout.to_screen(COMMAND_BUTTONS + i, source);
+                        assert!(shown[1] >= 1.0 - height);
+                        let hit = layout.hit_at(shown).unwrap();
+                        assert_eq!(hit, Hit::Element(COMMAND_BUTTONS + i));
+                        let at = layout.to_console_hit(hit, shown);
+                        assert!(
+                            (at[0] - source[0]).abs() < 1e-5 && (at[1] - source[1]).abs() < 1e-5
+                        );
+                    }
                 }
             }
         }

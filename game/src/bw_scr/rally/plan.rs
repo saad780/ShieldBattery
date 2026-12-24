@@ -54,6 +54,7 @@ pub(super) const MAX_VIEW_WIDTH: f32 = 2.0;
 pub(super) struct CameraZoom {
     pub width: f32,
     normal: Option<f32>,
+    framing: f32,
     base_width: u32,
     visible: u32,
     rejected: Option<f32>,
@@ -64,6 +65,7 @@ impl Default for CameraZoom {
         Self {
             width: DEFAULT_VIEW_WIDTH,
             normal: None,
+            framing: 1.0,
             base_width: 0,
             visible: 0,
             rejected: None,
@@ -72,6 +74,15 @@ impl Default for CameraZoom {
 }
 
 impl CameraZoom {
+    /// Fit the default camera to the monitor while keeping the lobby's zoom limit.
+    /// A manually selected width stays fixed when the window changes shape.
+    pub fn fit_window(&mut self, height: f32) {
+        if self.width == (DEFAULT_VIEW_WIDTH / self.framing).min(MAX_VIEW_WIDTH) {
+            self.width = (DEFAULT_VIEW_WIDTH / height).min(MAX_VIEW_WIDTH);
+        }
+        self.framing = height;
+    }
+
     pub fn scroll(&mut self, delta: i16) {
         self.rejected = None;
         self.width = (self.width - f32::from(delta) / 1200.0).clamp(1.0, MAX_VIEW_WIDTH);
@@ -179,6 +190,21 @@ pub(super) fn shortest(queues: &[(u32, usize)], cursor: &mut usize) -> Option<u3
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_default_wide_view_follows_resizing_until_the_player_zooms() {
+        let mut camera = CameraZoom::default();
+        camera.fit_window(1600.0 / 2150.0);
+        assert_eq!(camera.width, MAX_VIEW_WIDTH);
+        camera.fit_window(0.5);
+        assert_eq!(camera.width, MAX_VIEW_WIDTH);
+        camera.fit_window(1.0);
+        assert_eq!(camera.width, DEFAULT_VIEW_WIDTH);
+        camera.scroll(120);
+        let manual = camera.width;
+        camera.fit_window(0.5);
+        assert_eq!(camera.width, manual);
+    }
 
     #[test]
     fn zoom_uses_the_original_scale_and_recovers_from_display_resets() {

@@ -473,6 +473,7 @@ impl Controls {
             self.start = None;
             self.building_click = None;
         }
+        self.camera.fit_window(bw.view_height);
         self.zoom(bw);
         let Some(array) = bw.units else {
             return;
@@ -909,7 +910,8 @@ impl Controls {
                     }
                     if ui.button("Lobby defaults").clicked() {
                         self.enabled = self.allowed;
-                        self.camera.width = DEFAULT_VIEW_WIDTH;
+                        self.camera.width =
+                            (DEFAULT_VIEW_WIDTH / bw.view_height).min(MAX_VIEW_WIDTH);
                         self.split = true;
                         self.console_percent = split_hud::DEFAULT_SCALE_PERCENT;
                         self.race_art = false;
@@ -927,8 +929,8 @@ impl Controls {
 fn shown_in_piece(layout: &Layout, piece: usize, rect: Rect, screen: Rect) -> Rect {
     let (w, h) = (screen.width().max(1.0), screen.height().max(1.0));
     let shown = |p: Pos2| {
-        let [x, y] = layout.to_screen(piece, [p.x / w, 1.0 - p.y / h]);
-        pos2(x * w, (1.0 - y) * h)
+        let [x, y] = layout.to_screen(piece, [p.x / (w * layout.view_height), 1.0 - p.y / h]);
+        pos2(x * w, (1.0 - y) * h / layout.view_height)
     };
     Rect::from_two_pos(shown(rect.min), shown(rect.max))
 }

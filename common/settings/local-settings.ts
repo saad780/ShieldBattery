@@ -91,7 +91,7 @@ export interface GameWindowPresetGroup {
 }
 
 /**
- * Preset play area sizes up to 4K, grouped by shape. 4:3 comes first since it's the game's native
+ * Preset play area sizes grouped by shape. 4:3 comes first since it's the game's native
  * aspect ratio, and includes the exact multiples of its 640x480 resolution.
  */
 export const GAME_WINDOW_PRESET_GROUPS: ReadonlyArray<Readonly<GameWindowPresetGroup>> = [
@@ -114,6 +114,21 @@ export const GAME_WINDOW_PRESET_GROUPS: ReadonlyArray<Readonly<GameWindowPresetG
       { width: 1920, height: 1080 },
       { width: 2560, height: 1440 },
       { width: 3840, height: 2160 },
+    ],
+  },
+  {
+    aspectRatio: '21:9',
+    sizes: [
+      { width: 2560, height: 1080 },
+      { width: 3440, height: 1440 },
+      { width: 3840, height: 1600 },
+    ],
+  },
+  {
+    aspectRatio: '32:9',
+    sizes: [
+      { width: 3840, height: 1080 },
+      { width: 5120, height: 1440 },
     ],
   },
 ]

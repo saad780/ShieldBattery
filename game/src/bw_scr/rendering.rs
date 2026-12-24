@@ -297,7 +297,18 @@ impl BwScr {
                     // pass scales it onto the backbuffer. The backbuffer's backend target can't
                     // tell the renderers apart, being null under Prism's DX11 as well.
                     let backbuffer_drawable = self.is_prism_renderer(renderer);
-                    let render_target = if backbuffer_drawable {
+                    let view_height = if game_started
+                        && is_hd
+                        && backbuffer_drawable
+                        && self.game_screen_height_ratio.is_some()
+                    {
+                        super::split_hud::view_height(&*backbuffer, &*ui_target)
+                    } else {
+                        1.0
+                    };
+                    let render_target = if view_height < 1.0 {
+                        draw_inject::RenderTarget::whole(backbuffer, 0)
+                    } else if backbuffer_drawable {
                         draw_inject::RenderTarget::backbuffer(backbuffer, ui_target)
                     } else {
                         warn_once!(
@@ -306,8 +317,10 @@ impl BwScr {
                         );
                         draw_inject::RenderTarget::whole(ui_target, 1)
                     };
-                    let ui_render_target =
+                    let mut ui_render_target =
                         draw_inject::RenderTarget::sharing_points(ui_target, 1, &render_target);
+                    // The minimap background is drawn into the cropped UI surface.
+                    ui_render_target.h_recip *= view_height;
                     if let Some(mut render_state) = self.render_state.lock() {
                         let countdown_start = *self.countdown_start.lock();
                         let apm_guard = self.apm_state.lock();
@@ -370,6 +383,7 @@ impl BwScr {
                                     is_replay_or_obs,
                                     is_replay,
                                     is_shared_control,
+                                    view_height,
                                     game,
                                     players,
                                     main_palette,
@@ -495,7 +509,7 @@ impl BwScr {
                             // The view can scroll the map's bottom edge out from under a split
                             // console's middle piece, as with the observer's panels.
                             let split_overpan = super::split_hud::current_layout()
-                                .map_or(0.0, |l| l.solid(super::split_hud::STATUS)[2]);
+                                .map_or(0.0, |l| l.shown_top(super::split_hud::STATUS));
                             self.set_bottom_overpan(
                                 overlay_out.bottom_overpan_share.max(split_overpan),
                             );
@@ -510,16 +524,20 @@ impl BwScr {
                             if game_started
                                 && (overlay_out.console_visible != console_shown
                                     || (!overlay_out.console_visible
-                                        && self.console_space_returned()))
+                                        && self.console_space_returned(view_height)))
                             {
-                                self.set_console_visible(first_dialog, overlay_out.console_visible);
+                                self.set_console_visible(
+                                    first_dialog,
+                                    overlay_out.console_visible,
+                                    view_height,
+                                );
                             }
                             // HD only: the pieces are cut along the HD console's art.
                             let split = overlay_out
                                 .split_console
                                 .filter(|_| game_started && !is_replay_or_obs && is_hd);
                             if game_started && !is_replay_or_obs {
-                                self.set_split_console(split.is_some());
+                                self.set_split_console(split.is_some(), view_height);
                             }
                             self.split_console_draws(
                                 split,
@@ -527,6 +545,7 @@ impl BwScr {
                                 commands,
                                 vertex_buffer,
                                 ui_target,
+                                view_height,
                                 |race, sizes| {
                                     render_state.render.race_art_textures(renderer, race, sizes)
                                 },
@@ -866,9 +885,22 @@ impl BwScr {
                     };
                     let vertex_buffer = self.vertex_buffer.resolve();
                     let brightness_exponent = crate::forge::gamma::shader_brightness_exponent();
+                    let view_height = super::split_hud::current_view_height();
                     let mut edge_bindings = smallvec::SmallVec::<[(*mut usize, usize); 2]>::new();
                     for i in 0..draw_command_count {
                         let cmd = &raw mut (*commands).commands[i];
+                        if (*cmd).shader_id == 0 {
+                            (*cmd).shader_constants[SHADER_CONSTANT_VIEW_HEIGHT] =
+                                if (*cmd).render_target_id == 0
+                                    && (*cmd).is_hd != 0
+                                    && !cursor.contains(&i)
+                                    && !overlay.contains(&i)
+                                {
+                                    view_height
+                                } else {
+                                    1.0
+                                };
+                        }
                         if BRIGHTNESS_SHADER_IDS.contains(&(*cmd).shader_id) {
                             // Everything drawn to the backbuffer, and nothing drawn anywhere else,
                             // so the curve applies once to what is shown, whatever composited it.
@@ -907,10 +939,19 @@ impl BwScr {
                             fog_style.write_shader_constants(c, is_minimap, tileset);
                         }
                     }
+                    // The inset also governs SC:R's mouse conversion. Clear it only while
+                    // presenting this frame, then let the engine keep its native coordinates.
+                    let inset = (view_height < 1.0).then(|| {
+                        let backbuffer = (self.get_render_target)(0);
+                        (backbuffer, (&raw mut (*backbuffer).x).replace(0))
+                    });
                     let ret = {
                         let _timing = crate::frame_timing::render();
                         orig(renderer, commands, width, height)
                     };
+                    if let Some((backbuffer, x)) = inset {
+                        (*backbuffer).x = x;
+                    }
                     // The strip belongs to ShieldBattery's renderer state, which replaces it
                     // when the scenario reloads. Keep its binding within this renderer call.
                     for (slot, previous) in edge_bindings {
@@ -977,6 +1018,8 @@ const BRIGHTNESS_SHADER_IDS: [u32; 2] = [0x00, 0x04];
 /// The shader constant holding the exponent of the brightness curve, `cb0[4].x`, which SC:R's own
 /// versions of [`BRIGHTNESS_SHADER_IDS`] don't read. 0 leaves colors as they are.
 const SHADER_CONSTANT_BRIGHTNESS: usize = 16;
+/// Fraction of the texture sampled by the final blit, cb0[4].y in texture.hlsl.
+const SHADER_CONSTANT_VIEW_HEIGHT: usize = 17;
 
 impl BwScr {
     /// Whether `renderer` is SC:R's Prism renderer, the one that draws the brightness curve and
@@ -992,6 +1035,7 @@ impl BwScr {
         commands: *mut scr::DrawCommands,
         vertex_buffer: *mut scr::VertexBuffer,
         ui_target: *mut scr::RenderTarget,
+        view_height: f32,
         race_art_textures: impl FnOnce(
             super::split_hud::Race,
             [[u32; 2]; super::hud_skin::PICTURES],
@@ -999,7 +1043,7 @@ impl BwScr {
     ) {
         use super::split_hud;
         unsafe {
-            let layout =
+            let mut layout =
                 split
                     .filter(|_| !ui_target.is_null())
                     .and_then(|(race, percent, race_art)| {
@@ -1026,6 +1070,9 @@ impl BwScr {
                         let art = split_hud::status_art(commands, vertex_buffer, status_middle);
                         split_hud::layout(race, percent, ui_width, &areas, art)
                     });
+            if view_height < 1.0 {
+                split_hud::fit_hud(commands, vertex_buffer, layout.as_mut(), view_height);
+            }
             if let Some(layout) = &layout {
                 let textures = match &layout.art {
                     split_hud::Art::Race(art) => race_art_textures(art.race, art.pixels),
@@ -1045,7 +1092,14 @@ impl BwScr {
             } else {
                 [(*ui_target).width, (*ui_target).height]
             };
-            split_hud::set_cursor_layout(layout, ui_size);
+            let menu = first_dialog.is_some_and(|d| d.as_control().string() != "Minimap");
+            split_hud::set_cursor_layout(
+                layout,
+                ui_size,
+                view_height,
+                menu,
+                self.options.lock().mouse_scaling_on,
+            );
         }
     }
 

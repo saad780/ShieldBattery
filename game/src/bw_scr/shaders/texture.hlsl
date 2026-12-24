@@ -13,5 +13,6 @@ struct VS_OUTPUT
 
 float4 main(VS_OUTPUT v) : SV_Target0
 {
-    return withBrightness(tex.Sample(textureSampler, v.texCoord) * solidColor);
+    float2 uv = float2(v.texCoord.x, v.texCoord.y * viewHeight);
+    return withBrightness(tex.Sample(textureSampler, uv) * solidColor);
 }

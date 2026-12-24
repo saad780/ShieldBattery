@@ -284,6 +284,27 @@ unsafe extern "system" fn wnd_proc_scr(
                         return Some(0);
                     }
                 WM_HOTKEY | WM_TIMER => msg_timer(window, wparam),
+                WM_WINDOWPOSCHANGING if is_forge_window(window) && lparam != 0 => {
+                    // SC:R responds to WM_SIZE by requesting a no-redraw resize to cut
+                    // its width to 16:9. Keep the size the user gave the window.
+                    let pos = &mut *(lparam as *mut WINDOWPOS);
+                    let mut outer: RECT = mem::zeroed();
+                    let mut client: RECT = mem::zeroed();
+                    if pos.flags & (SWP_NOSIZE | SWP_NOREDRAW) == SWP_NOREDRAW
+                        && GetWindowLongA(window, GWL_STYLE) as u32 & WS_CAPTION != 0
+                        && GetWindowRect(window, &mut outer) != 0
+                        && GetClientRect(window, &mut client) != 0
+                        && pos.cy == outer.bottom - outer.top
+                        && is_wide_clamp(
+                            client.right,
+                            client.bottom,
+                            pos.cx - (outer.right - outer.left - client.right),
+                        )
+                    {
+                        pos.flags |= SWP_NOSIZE;
+                        return Some(0);
+                    }
+                }
                 WM_WINDOWPOSCHANGED => {
                     let new_pos = lparam as *const WINDOWPOS;
 
@@ -590,6 +611,13 @@ fn set_cursor_pos(x: i32, y: i32, orig: unsafe extern "C" fn(i32, i32) -> i32) -
     unsafe { orig(x, y) }
 }
 
+/// Whether the game is limiting a wider client area to a centered HD viewport.
+/// The width can be rounded down to an even number of pixels.
+fn is_wide_clamp(width: i32, height: i32, limited: i32) -> bool {
+    let hd = (i64::from(height) * 16 + 4) / 9;
+    height > 0 && i64::from(width) > hd + 2 && (i64::from(limited) - hd).abs() <= 2
+}
+
 /// Drops mouse confinement while the game has to [`stay_in_background`], so a game window that
 /// isn't in front can't trap the cursor, including confinement SC:R applies from inside SB code
 /// that runs its window procedure with the hooks disabled. Releasing the confinement always goes
@@ -606,7 +634,20 @@ fn clip_cursor(rect: *const RECT, orig: unsafe extern "C" fn(*const RECT) -> i32
     with_scr_hooks_disabled(|| unsafe {
         let mut before: POINT = mem::zeroed();
         GetCursorPos(&mut before);
-        let result = orig(rect);
+        let requested = &*rect;
+        let full = game_window_handle()
+            .and_then(window_client_screen_rect)
+            .filter(|area| {
+                requested.top == area.top
+                    && requested.bottom == area.bottom
+                    && ((requested.left - area.left) - (area.right - requested.right)).abs() <= 1
+                    && is_wide_clamp(
+                        area.right - area.left,
+                        area.bottom - area.top,
+                        requested.right - requested.left,
+                    )
+            });
+        let result = orig(full.as_ref().unwrap_or(requested));
         let mut after: POINT = mem::zeroed();
         GetCursorPos(&mut after);
         if (before.x, before.y) != (after.x, after.y) {
@@ -1481,7 +1522,17 @@ pub fn restore_saved_window_pos() {
 mod test {
     use winapi::shared::windef::RECT;
 
-    use super::point_inside;
+    use super::{is_wide_clamp, point_inside};
+
+    #[test]
+    fn only_the_native_hd_limit_is_widened() {
+        assert!(is_wide_clamp(3440, 1440, 2560));
+        assert!(is_wide_clamp(5120, 1440, 2560));
+        assert!(is_wide_clamp(3840, 1600, 2844));
+        assert!(!is_wide_clamp(2560, 1440, 2560));
+        assert!(!is_wide_clamp(3440, 1440, 1920));
+        assert!(!is_wide_clamp(2150, 900, 853));
+    }
 
     const WINDOW: RECT = RECT {
         left: 100,

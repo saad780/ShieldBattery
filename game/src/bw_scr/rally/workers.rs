@@ -26,7 +26,7 @@ pub(super) fn position_resources(bw: &BwVars, screen: egui::Rect, enabled: bool)
     else {
         return false;
     };
-    let width = screen.width() * 480.0 / screen.height();
+    let width = screen.width() * bw.view_height * 480.0 / screen.height();
     let mut area = dialog.as_control().dialog_coords();
     let shift = resource_shift(area.right, width, enabled);
     if shift != 0 {
