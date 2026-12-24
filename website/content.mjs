@@ -10,155 +10,93 @@ export const TRADEMARKS =
 
 export const GETTING_STARTED = [
   {
-    title: 'Install Unspire',
-    text: 'Download the installer and run it. You need Windows 10 or 11 and StarCraft: Remastered.',
+    title: 'Install the Windows launcher',
+    text: 'Install StarCraft: Remastered first, then download and run Unspire on the same PC.',
   },
   {
-    title: 'Get invited',
-    text:
-      "Ask whoever hosts your group's server for its address and a one-time invitation code, " +
-      'then create your account.',
+    title: 'Join your group’s server',
+    text: 'Ask the host for the server address and a one-time invitation. Connect in Unspire and use the invitation to create an account.',
   },
   {
-    title: 'Play',
-    text:
-      'Open a lobby with your friends. When a new version is out, Unspire offers to update ' +
-      'itself in one click.',
+    title: 'Open Play and join a lobby',
+    text: 'Pick an open game or create one. Right-click a friend’s name to invite them to your lobby.',
   },
 ]
 
 export const FEATURES = [
   {
-    title: 'In-game controls',
+    title: 'Selection and shortcuts',
     items: [
       {
-        name: 'Casual or Classic',
-        text:
-          'Each lobby picks Casual, Classic or a saved preset of the controls below, and any ' +
-          'player can switch them off for themselves with F10.',
+        name: 'Larger groups',
+        text: 'Hosts set a limit of 12 to 48 units for drag selection, double-clicks and control groups. Every portrait stays clickable.',
       },
       {
-        name: 'Bigger selections',
-        text:
-          'Drag, double-click and control groups go past 12 units, up to a limit of 12 to 48 ' +
-          'that the host sets.',
+        name: 'Camera',
+        text: 'Double-tap a group number to center the view on it. In HD, wider view starts at 1.5× and the mouse wheel zooms from 1× to 2×.',
       },
       {
-        name: 'Every portrait',
-        text: 'With more than 12 units selected, the console shows every one, and each is clickable.',
-      },
-      {
-        name: 'Wider view',
-        text: 'In HD the map starts 1.5 times wider, and the mouse wheel zooms between 1× and 2×.',
-      },
-      {
-        name: 'Multiple buildings',
-        text:
-          'Select several buildings at once. Double-click a Hatchery to select every Hatchery, ' +
-          'Lair and Hive on screen.',
-      },
-      {
-        name: 'Production that spreads itself',
-        text:
-          'Each unit you train goes to the matching building with the shortest queue, and each ' +
-          'upgrade to a free one.',
-      },
-      {
-        name: 'Select Larva',
-        text: 'Press S to select the larvae of every selected Hatchery, Lair and Hive.',
-      },
-      {
-        name: 'Jump to a group',
-        text: "Press a control group's number twice to move the view to it.",
-      },
-      {
-        name: 'Shortcuts',
-        text: 'F2 selects your army, F3 your next idle worker, and Tab cycles through unit types.',
-      },
-      {
-        name: 'Auto-mine',
-        text: 'Workers rallied to a mineral patch or gas building start gathering on their own.',
-      },
-    ],
-  },
-  {
-    title: 'HUD and look',
-    items: [
-      {
-        name: 'Split console',
-        text:
-          "StarCraft's console, split into three smaller pieces along the bottom, with the " +
-          'battlefield showing between them. Sized from 50% to 100%, in HD.',
-      },
-      {
-        name: 'Race art',
-        text: 'Optional frames for the split console, made for each race.',
+        name: 'Hotkeys',
+        text: 'F2 selects your army. F3 finds the next idle worker. Tab cycles through unit types in your selection.',
       },
       {
         name: 'Worker count',
-        text:
-          'A count of all your workers next to your minerals, and an idle-worker button above ' +
-          'the minimap.',
+        text: 'Check your total beside the mineral counter. Click the idle count above the minimap to jump to an idle worker.',
       },
       {
-        name: 'A new look',
-        text: 'A dark violet theme across the launcher and the in-game overlay.',
+        name: 'Personal controls',
+        text: 'Press F10 during a match to turn individual controls off or back on within the host’s rules.',
       },
     ],
   },
   {
-    title: 'Your own server',
+    title: 'Buildings and production',
     items: [
       {
-        name: 'Host it yourself',
-        text:
-          'Run an Unspire server at home or on a small machine with Docker Compose. Players ' +
-          'connect by its address.',
+        name: 'Multiple buildings',
+        text: 'Select several buildings and train units together. Orders go to the shortest queue and upgrades go to a free building.',
       },
       {
-        name: 'Invite-only',
-        text:
-          'New accounts need a one-time invitation, and recordings and their links are for ' +
-          'members only.',
+        name: 'Zerg larvae',
+        text: 'Double-click a Hatchery, Lair or Hive to select all three types on screen. Press S to select their larvae.',
       },
       {
-        name: 'Secure without setup',
-        text:
-          'Connections are encrypted, and on a server signed by the Unspire authority players ' +
-          "don't install certificate files.",
-      },
-      {
-        name: 'Made for playing with friends',
-        text:
-          'Ranked play is out of the way: Play opens the lobbies, and chat and whispers are in ' +
-          'the main menu.',
-      },
-      {
-        name: 'Continue a recording',
-        text: 'Experimental: take control of a recorded game at any point and play on from there.',
-      },
-      {
-        name: 'Patient with drops',
-        text: 'Wait up to five minutes for a disconnected player instead of 45 seconds.',
-      },
-      {
-        name: 'Add friends by name',
-        text: 'Send a friend request by typing a name.',
+        name: 'Auto-mine',
+        text: 'Rally a building to a mineral patch or gas building. New workers start gathering there as soon as they arrive.',
       },
     ],
   },
   {
-    title: 'Launcher',
+    title: 'Replays and disconnects',
     items: [
       {
-        name: 'Updates itself',
-        text:
-          'New versions come from your server: Update now installs and reopens Unspire, ' +
-          "reconnected. Never during a game, and only releases signed by Unspire's release key.",
+        name: 'Take control',
+        text: 'In a recording made with recovery enabled, pick a time before anyone left and start a new game from that point. This feature is experimental.',
       },
       {
-        name: 'Your servers, remembered',
-        text: 'Unspire remembers the servers you use and keeps a separate account on each.',
+        name: 'Disconnect timer',
+        text: 'Give a disconnected player up to five minutes to recover their connection before a drop, up from 45 seconds.',
+      },
+    ],
+  },
+  {
+    title: 'Servers, accounts and updates',
+    items: [
+      {
+        name: 'Private servers',
+        text: 'Accounts require an invitation. Only members can open recordings and their links. Each server has its own accounts and the launcher remembers your server addresses.',
+      },
+      {
+        name: 'Connections',
+        text: 'Unspire encrypts connections. Servers signed by the Unspire authority need no extra certificate setup on players’ PCs.',
+      },
+      {
+        name: 'Friends',
+        text: 'Add a friend by name, chat in a channel or send a whisper from the main menu. Play opens the lobby browser.',
+      },
+      {
+        name: 'Updates',
+        text: 'When your server offers a new release, Unspire checks its signature and lets you update between games. The launcher reconnects after installation.',
       },
     ],
   },

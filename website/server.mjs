@@ -9,11 +9,18 @@ import { changelogPage, creditsPage, homePage, notFoundPage } from './pages.mjs'
 
 const PORT = Number(process.env.PORT ?? 8080)
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'assets')
-const TYPES = { '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' }
+const TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+}
 
 const SECURITY_HEADERS = {
   'content-security-policy':
-    "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; " +
+    "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; " +
     "form-action 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
@@ -77,8 +84,8 @@ async function route(req, res) {
       send(res, 200, 'ok', { 'content-type': 'text/plain' })
       return
   }
-  const asset = /^\/assets\/([a-z0-9-]+\.(css|svg|png))$/.exec(url.pathname)
-  if (asset) {
+  const asset = /^\/assets\/([a-z0-9-]+\.[a-z0-9]+)$/.exec(url.pathname)
+  if (asset && Object.hasOwn(TYPES, path.extname(asset[1]))) {
     try {
       const body = await readFile(path.join(ASSETS, asset[1]))
       send(res, 200, body, {

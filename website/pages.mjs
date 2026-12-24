@@ -29,9 +29,14 @@ function megabytes(bytes) {
 
 const WORDMARK = `<svg class="wordmark" viewBox="-2 -5 98 21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.4"><path d="M1 1 V13 H9 V1"/><path d="M16 13 V1 L24 13 V1"/><path d="M39 1 H31 V7 H39 V13 H31"/><path d="M46 13 V1 H54 V7 H46"/><path d="M70 13 V1 H78 V7 H70 M74.5 8.2 L78 13"/><path d="M93 1 H85 V13 H93 M85 7 H91"/></g><path d="M60 14.2 L62.2 -4 L64.4 14.2 Z" fill="currentColor"/></svg>`
 
+const WINDOWS = `<svg viewBox="0 0 20 20" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M0 0h9.4v9.4H0zm10.6 0H20v9.4h-9.4zM0 10.6h9.4V20H0zm10.6 0H20V20h-9.4z"/></svg>`
+const EXPAND = `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg>`
+const LOGO = `<a class="lockup" href="/" aria-label="Unspire home"><img src="/assets/mark.svg" alt="" width="32" height="32">${WORDMARK}</a>`
+
 function layout({ title, description, active, body }) {
   const nav = [
     ['/#features', 'Features', 'features'],
+    ['/#play', 'How to play', 'play'],
     ['/changelog', 'Changelog', 'changelog'],
     ['/credits', 'Credits', 'credits'],
   ]
@@ -49,19 +54,34 @@ function layout({ title, description, active, body }) {
 <meta name="description" content="${esc(description)}">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="preload" href="/assets/sofia.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=2">
 </head>
 <body>
+<a href="#main" class="skip">Skip to content</a>
 <header class="site-header">
-  <a class="lockup" href="/" aria-label="Unspire home"><img src="/assets/mark.svg" alt="" width="28" height="28">${WORDMARK}</a>
-  <nav>${nav}<a href="${GITHUB}" rel="noopener">GitHub</a></nav>
+  <div class="wrap">
+    ${LOGO}
+    <nav aria-label="Main">${nav}</nav>
+    <a class="github" href="${GITHUB}" aria-label="Unspire on GitHub" rel="noopener">
+      <img width="20" height="20" src="/assets/github.svg" alt=""><span>GitHub</span>
+    </a>
+  </div>
 </header>
-<main>
+<main id="main" class="${active === 'home' ? 'home' : 'reference'}">
 ${body}
 </main>
 <footer class="site-footer">
-  <p>Unspire is free and open source under the MIT License, built on <a href="https://github.com/ShieldBattery/ShieldBattery" rel="noopener">ShieldBattery</a>. <a href="/credits">Credits</a> · <a href="${SOURCE}" rel="noopener">Source</a></p>
-  <p class="fine">${esc(TRADEMARKS)}</p>
+  <div class="wrap">
+    <div class="footer-line">
+      ${LOGO}
+      <a href="/changelog">Changelog</a>
+      <a href="/credits">Credits</a>
+      <a href="${SOURCE}" rel="noopener">Source code</a>
+    </div>
+    <p>Unspire is a free, open-source fork of <a href="https://github.com/ShieldBattery/ShieldBattery" rel="noopener">ShieldBattery</a> under the <a href="${GITHUB}/blob/${BRANCH}/LICENSE">MIT License</a>.</p>
+    <p class="fine">${esc(TRADEMARKS)}</p>
+  </div>
 </footer>
 </body>
 </html>`
@@ -69,53 +89,92 @@ ${body}
 
 function downloadBlock(latest) {
   if (!latest) {
-    return `<p class="download-note">The first build is on its way. Check back in a few minutes, or <a href="${SOURCE}" rel="noopener">build it from source</a>.</p>`
+    return `<p class="unavailable">Download information is unavailable. <a href="${GITHUB}/releases">Check GitHub releases</a> or <a href="${SOURCE}">build from source</a>.</p>`
   }
-  return `<div class="download">
-  <a class="button primary" href="/download">Download for Windows</a>
-  <a class="button" href="${GITHUB}" rel="noopener">View on GitHub</a>
+  return `<div class="actions">
+  <a class="download" href="/download">${WINDOWS}Download for Windows</a>
+  <a class="guide-link" href="#play">How to play</a>
 </div>
-<p class="download-note">Unspire ${esc(latest.version)} · built ${esc(date(latest.date))} from <a href="${GITHUB}/commit/${esc(latest.commit)}" rel="noopener"><code>${esc(latest.commit.slice(0, 7))}</code></a> · ${esc(megabytes(latest.installer.size))} · <a href="/changelog">What's new</a></p>
-<p class="download-note">Needs Windows 10 or 11 and StarCraft: Remastered. Unspire updates itself after that.</p>`
+<p class="download-note"><a href="/changelog" aria-label="Unspire ${esc(latest.version)} release notes">v${esc(latest.version)}</a>
+  <span>${esc(megabytes(latest.installer.size))}</span><span>Windows 10 or 11</span></p>`
+}
+
+function landscapes() {
+  return `<fieldset class="landscapes">
+    <legend class="sr-only">Choose a map backdrop</legend>
+    ${['Ashworld', 'Jungle', 'Ice', 'Space']
+      .map((name, i) => {
+        const id = name.toLowerCase()
+        return `<input class="sr-only" type="radio" name="landscape" aria-label="${name}" value="${id}" id="${id}"${i === 0 ? ' checked' : ''}>
+        <label for="${id}" title="${name}"><img width="64" height="40" src="/assets/${id}-thumb.webp" alt=""><span>${name}</span></label>`
+      })
+      .join('')}
+  </fieldset>`
+}
+
+function racePreview() {
+  const races = ['Terran', 'Zerg', 'Protoss']
+  const choices = races.map((name, i) => {
+    const id = name.toLowerCase()
+    return `<input class="sr-only" type="radio" name="race" id="${id}" value="${id}"${i === 0 ? ' checked' : ''}>
+      <label for="${id}"><img src="/assets/${id}.svg" width="26" height="26" alt="">${name}</label>
+      <a class="capture" href="/assets/hud-${id}.webp" target="_blank" rel="noopener" aria-label="Open full-size ${name} HUD screenshot in a new tab">
+        <img src="/assets/hud-${id}.webp" alt="${name} split console at 100% with a worker selected" width="1600" height="800"${i ? ' loading="lazy"' : ''}>
+        <span>${EXPAND}</span>
+      </a>`
+  })
+  return `<section class="showcase wrap" id="features" aria-labelledby="hud-heading">
+  <div class="hud-copy">
+    <h2 id="hud-heading">The split console</h2>
+    <p>The minimap, unit panel and command grid sit in separate frames, leaving more of the battlefield visible.</p>
+    <p>In HD, press <kbd>F10</kbd> to resize the console from 50% to 100% or turn on <strong>Race art</strong> for the frames shown here.</p>
+  </div>
+  <fieldset class="race-preview">
+    <legend class="sr-only">Preview a race HUD</legend>
+    ${choices.join('\n')}
+  </fieldset>
+</section>`
 }
 
 export function homePage(builds) {
-  const latest = builds[0]
   const steps = GETTING_STARTED.map(
-    (s, i) =>
-      `<li><span class="step">${i + 1}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`,
+    s => `<li><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`,
   ).join('')
   const groups = FEATURES.map(
-    g => `<section class="feature-group">
-  <h3>${esc(g.title)}</h3>
-  <ul class="features">${g.items
-    .map(f => `<li><h4>${esc(f.name)}</h4><p>${esc(f.text)}</p></li>`)
-    .join('')}</ul>
-</section>`,
+    g => `<details class="feature-group">
+  <summary>${esc(g.title)}</summary>
+  <dl>${g.items.map(f => `<div><dt>${esc(f.name)}</dt><dd>${esc(f.text)}</dd></div>`).join('')}</dl>
+</details>`,
   ).join('\n')
   return layout({
     title: 'Unspire — private multiplayer for StarCraft: Remastered',
     description:
-      'Unspire is a free, open-source fork of ShieldBattery for playing StarCraft: Remastered with friends on a server you host.',
+      'Play StarCraft: Remastered with friends on a private server. Download Unspire for Windows, preview the race HUDs and learn how to host a match.',
     active: 'home',
     body: `<section class="hero">
-  <p class="eyebrow">Private multiplayer for StarCraft: Remastered</p>
-  <h1>Play StarCraft with your friends, on your own server.</h1>
-  <p class="lead">Unspire is a free, open-source fork of ShieldBattery. It adds casual controls and a split console on top of the classic game, and runs on a server you host yourself.</p>
-  ${downloadBlock(latest)}
+  <div class="wrap">
+    <div class="intro">
+      <h1>StarCraft on<br>your own server.</h1>
+      <p class="lead">Unspire is a free launcher for StarCraft: Remastered. Play with friends using classic controls or select up to 48 units at once.</p>
+      ${downloadBlock(builds[0])}
+    </div>
+    ${landscapes()}
+  </div>
 </section>
-<section class="steps">
-  <h2>Getting started</h2>
-  <ol>${steps}</ol>
+${racePreview()}
+<section class="spread wrap">
+  <div>
+    <h2>Game settings</h2>
+    <p>Choose <strong>Classic</strong> for the original controls or <strong>Casual</strong> for larger selections and extra shortcuts. Hosts can save their own mix as a preset.</p>
+  </div>
+  <div>${groups}</div>
 </section>
-<section id="features">
-  <h2>What Unspire adds to ShieldBattery</h2>
-  ${groups}
-</section>
-<section class="host">
-  <h2>Host your own server</h2>
-  <p>An Unspire server is a handful of containers you run at home or on a small machine. The operator guide covers setup, invitations, certificates and publishing updates.</p>
-  <p><a class="button" href="${OPERATOR_GUIDE}" rel="noopener">Read the operator guide</a></p>
+<section class="spread wrap" id="play">
+  <div><h2>How to play</h2>
+    <p>Hosting for your group? The server runs on Linux with Docker Compose.</p>
+    <a class="guide-link" href="${OPERATOR_GUIDE}#host-a-server">Server setup guide</a>
+  </div>
+  <ol class="steps">${steps}</ol>
 </section>`,
   })
 }
@@ -145,23 +204,24 @@ export function changelogPage(builds) {
   const entries = builds.length
     ? builds
         .map(
-          (b, i) => `<article class="build">
+          (b, i) => `<article class="build wrap">
   <header>
     <h2>Unspire ${esc(b.version)}${i === 0 ? ' <span class="badge">Latest</span>' : ''}</h2>
-    <p class="meta">${esc(date(b.date))} · <a href="${GITHUB}/commit/${esc(b.commit)}" rel="noopener"><code>${esc(b.commit.slice(0, 7))}</code></a> · <a href="${esc(b.installer.url)}">Download (${esc(megabytes(b.installer.size))})</a> · <a href="${esc(b.page)}" rel="noopener">Release</a></p>
+    <p class="meta">${esc(date(b.date))} · <a href="${GITHUB}/commit/${esc(b.commit)}" rel="noopener"><code>${esc(b.commit.slice(0, 7))}</code></a> · <a href="${esc(b.page)}" rel="noopener">GitHub release</a></p>
+    <a class="installer" href="${esc(b.installer.url)}">${WINDOWS}Download (${esc(megabytes(b.installer.size))})</a>
   </header>
-  ${notes(b.notes)}
+  <div class="notes">${notes(b.notes)}</div>
 </article>`,
         )
         .join('\n')
-    : '<p>No builds have been published yet.</p>'
+    : '<p class="wrap">No release information is available right now.</p>'
   return layout({
     title: 'Changelog — Unspire',
     description: 'Every Unspire build, with what changed.',
     active: 'changelog',
-    body: `<section class="page-head">
+    body: `<section class="page-head wrap">
   <h1>Changelog</h1>
-  <p class="lead">Unspire is built and tested automatically whenever its code changes. Each build lists the changes since the one before it.</p>
+  <p class="lead">Release notes and Windows installers for each published build.</p>
 </section>
 ${entries}`,
   })
@@ -183,13 +243,13 @@ function packageTable(title, packages) {
 
 export function creditsPage(thirdParty) {
   const sections = CREDITS.map(
-    s => `<section class="credit-group">
+    s => `<section class="credit-group wrap">
   <h2>${esc(s.title)}</h2>
   ${s.intro ? `<p>${esc(s.intro)}</p>` : ''}
   <ul class="credits">${s.items
     .map(
       c => `<li><h3>${c.url ? `<a href="${esc(c.url)}" rel="noopener">${esc(c.name)}</a>` : esc(c.name)}</h3>
-    <p>${esc(c.text)}</p>${c.license ? `<p class="license">${esc(c.license)}</p>` : ''}</li>`,
+    <div><p>${esc(c.text)}</p>${c.license ? `<p class="license">${esc(c.license)}</p>` : ''}</div></li>`,
     )
     .join('')}</ul>
 </section>`,
@@ -198,18 +258,23 @@ export function creditsPage(thirdParty) {
     ? `<p>Every open-source package in Unspire ${esc(thirdParty.version)} (<code>${esc(thirdParty.commit.slice(0, 7))}</code>), listed by the build itself. Each installer also carries the full license texts.</p>
 ${packageTable('Rust crates (game DLL)', thirdParty.rust)}
 ${packageTable('JavaScript packages (app, client and server)', thirdParty.npm)}`
-    : `<p>The full package list appears here once the first automated build is published. Each installer carries the full license texts.</p>`
+    : `<p>The package list is unavailable right now. Each installer includes the full license texts.</p>`
   return layout({
     title: 'Credits — Unspire',
     description: 'The projects, people and packages Unspire is built on.',
     active: 'credits',
-    body: `<section class="page-head">
+    body: `<section class="page-head wrap">
   <h1>Credits</h1>
-  <p class="lead">Unspire stands on a lot of other people's work. This page credits everything Unspire uses that it didn't write itself.</p>
+  <p class="lead">The people, projects and licenses behind Unspire.</p>
 </section>
 ${sections}
-<section class="credit-group">
-  <h2>Every open-source package</h2>
+<section class="credit-group wrap">
+  <h2>Website assets</h2>
+  <p>The map landscapes and race icons come from ShieldBattery. The game screenshots show Unspire’s custom race consoles.</p>
+  <p>Website fonts are subsets of <a href="/assets/inter-license.txt">Inter</a> and <a href="/assets/sofia-license.txt">Sofia Sans</a>, used under the SIL Open Font License.</p>
+</section>
+<section class="credit-group wrap">
+  <h2>Open-source packages</h2>
   ${generated}
 </section>`,
   })
@@ -220,6 +285,6 @@ export function notFoundPage(message = "That page doesn't exist.") {
     title: 'Unspire',
     description: 'Unspire',
     active: '',
-    body: `<section class="page-head"><h1>${esc(message)}</h1><p><a href="/">Back to the home page</a></p></section>`,
+    body: `<section class="page-head wrap"><h1>${esc(message)}</h1><p><a href="/">Back to the home page</a></p></section>`,
   })
 }
