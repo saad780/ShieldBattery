@@ -35,7 +35,9 @@ function send(res, status, body, headers = {}) {
 function html(res, status, body) {
   send(res, status, body, {
     'content-type': 'text/html; charset=utf-8',
-    'cache-control': 'public, max-age=60',
+    // The site's CSP forbids injected scripts. During a rolling deploy, an older instance
+    // may also return a temporary 404 for assets referenced by a newer instance.
+    'cache-control': status === 200 ? 'public, max-age=60, no-transform' : 'no-store, no-transform',
   })
 }
 
