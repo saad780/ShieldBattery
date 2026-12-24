@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu, type Session } from 'electron'
 import path from 'node:path'
 import { TypedIpcMain, TypedIpcSender } from '../../common/ipc'
 import { APP_ROOT } from '../app-paths'
@@ -14,6 +14,7 @@ export async function openLanWindow(
   local: LocalSettingsManager,
   manager: ActiveGameManager,
   store: MapStore,
+  session: Session,
 ) {
   const ipcMain = new TypedIpcMain()
   const assets = path.join(APP_ROOT, 'assets', 'lan')
@@ -30,7 +31,7 @@ export async function openLanWindow(
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
-      partition: 'persist:lan',
+      session,
     },
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -167,7 +168,9 @@ export async function openLanWindow(
     discovery.close()
     lobby?.close()
   })
-  await window.loadFile(path.join(assets, 'index.html'))
+  // Packaged clients disable file protocol privileges. Use the same ASAR-aware
+  // asset handler as the main client in a separate session with no server cookies.
+  await window.loadURL('shieldbattery://lan/assets/lan/index.html')
   discovery.start()
   draw()
   return window

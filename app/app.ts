@@ -10,6 +10,7 @@ import {
   protocol,
   screen,
   Session,
+  session,
   shell,
 } from 'electron'
 import isDev from 'electron-is-dev'
@@ -1572,7 +1573,9 @@ async function startRallyRoom() {
     const manager = new ActiveGameManager(maps, local, scr)
     container.register(ActiveGameManager, { useValue: manager })
     gameServer = createGameServer(local, scr)
-    mainWindow = await openLanWindow(local, manager, maps)
+    const lanSession = session.fromPartition('persist:lan')
+    setupCspProtocol(lanSession)
+    mainWindow = await openLanWindow(local, manager, maps, lanSession)
     picker.lan?.destroy()
     return
   }
