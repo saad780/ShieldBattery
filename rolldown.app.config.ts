@@ -80,7 +80,6 @@ export default defineConfig([
       // The replay library's DB, watcher and parser run in a worker thread; this is its entry,
       // loaded via `new Worker(...)` from the main bundle.
       'db-worker': path.join(ROOT, 'app/replay-library/worker/db-worker.ts'),
-      'lan-map': path.join(ROOT, 'app/lan/map-worker.ts'),
     },
     plugins: [
       mainAddons,
@@ -95,6 +94,19 @@ export default defineConfig([
         // file next to itself.
         { test: /broodrep[\\/]pkg-node[\\/]broodrep_wasm\.js$/, files: ['broodrep_wasm_bg.wasm'] },
       ]),
+    ],
+  },
+  {
+    ...shared,
+    input: { 'lan-map': path.join(ROOT, 'app/lan/map-worker.ts') },
+    // Minifying the CommonJS stream modules used by scm-extractor breaks their
+    // circular imports during initialization. Keep only this worker unminified.
+    output: { ...output, minify: false },
+    plugins: [
+      thirdPartyLicenses({
+        build: 'app-lan-map',
+        destination: path.join(OUT_DIR, 'third-party-licenses', 'app-lan-map.json'),
+      }),
     ],
   },
   {

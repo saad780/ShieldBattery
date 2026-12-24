@@ -1,6 +1,6 @@
 {
   "name": "shieldbattery",
-  "version": "12.10.1",
+  "version": "12.10.2",
   "private": true,
   "description": "The modern way to play StarCraft: Brood War.",
   "keywords": [
@@ -25,7 +25,7 @@
   "scripts": {
     "app": "pnpm run build-app-main && SB_HOT=1 electron app",
     "build-app-main": "node tools/prebuild.mjs && NODE_ENV=development rolldown -c rolldown.app.config.ts",
-    "build-app-client": "vite build -c vite.electron.config.ts && rolldown -c rolldown.app.config.ts",
+    "build-app-client": "vite build -c vite.electron.config.ts && rolldown -c rolldown.app.config.ts && node tools/check-lan-worker.mjs",
     "build-game": "cmd /c \"game\\build.bat release x86\" && cmd /c \"game\\build.bat release x86_64\"",
     "build-server": "tsdown -c tsdown.server.config.ts",
     "build-web-client": "vite build",
