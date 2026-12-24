@@ -3,7 +3,7 @@
   "productName": "Unspire-Local",
   "productFilename": "Unspire-Local",
   "private": true,
-  "version": "12.9.4",
+  "version": "12.9.5",
   "description": "Unspire private multiplayer for StarCraft: Remastered",
   "main": "dist/index.js",
   "license": "MIT",

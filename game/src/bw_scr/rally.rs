@@ -737,7 +737,14 @@ impl Controls {
     }
 
     pub(super) fn draw_workers(&mut self, ui: &egui::Ui, bw: &BwVars) -> Option<Rect> {
-        if !self.can_use_keys || self.enabled & IDLE == 0 || bw.units.is_none() {
+        if self.allowed & IDLE == 0 || bw.units.is_none() {
+            return None;
+        }
+        let enabled = self.enabled & IDLE != 0;
+        if !workers::position_resources(bw, ui.ctx().viewport_rect(), enabled)
+            || !enabled
+            || !self.can_use_keys
+        {
             return None;
         }
         // Over the minimap's piece of a split console, which is lower than the console's minimap.

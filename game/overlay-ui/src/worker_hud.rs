@@ -1,17 +1,18 @@
-//! Local worker totals beside minerals and an idle-worker shortcut above the minimap.
+//! Local worker totals after supply and an idle-worker shortcut above the minimap.
 use crate::kit::text::{self, BodyWeight};
 use crate::kit::widgets::{ColumnGlyph, paint_column_glyph};
 use crate::observer::{ProductionIcon, minimap_reserve};
 use crate::tr_plural;
 use egui::{Align2, Color32, Pos2, Rect, Response, Sense, StrokeKind, Ui, Vec2, vec2};
 
-/// SC:R lays the three resource icons out from the right on a 480-high console.
-/// Reserve a fourth equal cell before minerals, independent of all four values.
+/// Width of one resource cell in SC:R's 480-high dialog coordinates. The native bar
+/// moves left by this amount to leave the rightmost cell for the worker total.
+pub const RESOURCE_PITCH: i16 = 68;
+
 fn worker_icon_rect(screen: Rect) -> Rect {
     let unit = screen.height() / 480.0;
-    let pitch = 68.0;
     Rect::from_min_size(
-        screen.right_top() + vec2(-4.0 * pitch, 3.0) * unit,
+        screen.right_top() + vec2(-f32::from(RESOURCE_PITCH), 3.0) * unit,
         Vec2::splat(14.0 * unit),
     )
 }
@@ -142,9 +143,9 @@ mod tests {
                 .clear();
             let screen = Rect::from_min_size(Pos2::ZERO, vec2(width, height) / density);
             let unit = screen.height() / 480.0;
-            let minerals = screen.right() - 204.0 * unit;
+            let supply = screen.right() - 136.0 * unit;
             let icon = worker_icon_rect(screen);
-            assert!((minerals - icon.left() - 68.0 * unit).abs() < 0.001);
+            assert!((icon.left() - supply - 68.0 * unit).abs() < 0.001);
             assert!((icon.width() - 14.0 * unit).abs() < 0.001);
             assert!((icon.center().y - 10.0 * unit).abs() < 0.001);
             for total in [0, 6, 88, 120, 200, 600] {
@@ -169,7 +170,7 @@ mod tests {
                             let bounds = t.visual_bounding_rect();
                             assert!(screen.contains_rect(bounds));
                             assert!(bounds.left() >= icon.right());
-                            assert!(bounds.right() < minerals);
+                            assert!(bounds.right() < screen.right());
                             assert!(bounds.top() > 0.0 && bounds.bottom() < 18.0 * unit);
                             found = true;
                         }

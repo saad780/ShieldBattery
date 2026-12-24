@@ -41,7 +41,7 @@ export const FEATURES = [
       },
       {
         name: 'Worker count',
-        text: 'Check your total beside the mineral counter. Click the idle count above the minimap to jump to an idle worker.',
+        text: 'Your worker total appears to the right of supply. Click the idle count above the minimap to jump to an idle worker.',
       },
       {
         name: 'Personal controls',
